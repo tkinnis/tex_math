@@ -163,7 +163,8 @@ void main() {
       final MathNode chem = parseTex(
         r'\ce{^{238}_{92}U -> ^{234}_{90}Th + ^{4}_{2}He^{2+}}',
       );
-      expect(mathNodeToMathMl(chem), contains('<msubsup>'));
+      // The numbers of a nuclide stand before it.
+      expect('<mprescripts/>'.allMatches(mathNodeToMathMl(chem)), hasLength(3));
 
       const TexMathOptions physOpts = TexMathOptions(
         packages: <String>['base', 'ams', 'physics'],

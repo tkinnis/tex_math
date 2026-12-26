@@ -545,10 +545,12 @@ void main() {
         ('A', 0.24, 0.52, _script),
         ('A', 0.82, 0.00, 1.0),
       ]);
+      // As deep as nesting may go, each level still draws one letter.
+      expect(glyphsOf(nestedNuclide(20)), hasLength(21));
       for (final int levels in <int>[20, 30, 40, 60]) {
         for (final String tex in <String>[
           nestedUnit(levels),
-          nestedNuclide(levels),
+          if (levels > 20) nestedNuclide(levels),
         ]) {
           expect(
             () => engine.render(tex),
@@ -575,6 +577,9 @@ void main() {
           translateMhchemToTex(input, isPhysicalUnits: false);
           if (watch.elapsed < best) {
             best = watch.elapsed;
+          }
+          if (best > const Duration(seconds: 1)) {
+            break;
           }
         }
         return best;
@@ -622,7 +627,7 @@ void main() {
         nuclide,
         stringContainsInOrder(<String>['<mmultiscripts>', '<mprescripts/>']),
       );
-      expect('<mn>9</mn>'.allMatches(nuclide), hasLength(1));
+      expect('>9</mn>'.allMatches(nuclide), hasLength(1));
       expect(
         mathNodeToMathMl(parseTex(r'\vphantom{A}\hphantom{B}\llap{C}')),
         allOf(

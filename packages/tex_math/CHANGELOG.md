@@ -12,6 +12,7 @@
 - Added `\rule`, `\raise`, `\lower`, `\vcenter`, `\strut`, and `\mathstrut`.
 - `\ce` typesets the labels of a reaction arrow as chemistry, so `\ce{A ->[H2O] B}` lowers the 2 and charges in a label are raised. `->T[...]` and `->C[...]` read a label as text or as chemistry, `<=>>`, `<<=>`, and `<-->` draw arrows of their own, `*` and ` . ` draw the dot of a hydrate, and nuclide numbers line up on the right. An unknown `\bond` type and an unclosed `$` are refused with `TexMathSyntaxError`.
 - `\pu` raises the powers of numbers and units (`\pu{1.2e3 kJ mol-1}`), sets `//` as a fraction, keeps `/` on the line, and groups the digits of long numbers by three.
+- MathML export writes the numbers before a nuclide as `mmultiscripts` with `mprescripts`.
 - MathML export writes `\mathchoice` once, and gives `\vphantom`, `\hphantom`, `\smash`, `\llap`, `\rlap`, and `\clap` the size they are laid out with. Spoken text says one style of a `\mathchoice` and skips scripts that hold only placeholders.
 - `\dots` sits on the axis before a relation or a binary operator and on the baseline elsewhere, and all dots but `\vdots` have the thin space of an inner atom around them.
 - A typed `:` is spaced as a relation, so `\{x : x > 0\}` and `a := b` read as in LaTeX. `\colon` stays punctuation.
