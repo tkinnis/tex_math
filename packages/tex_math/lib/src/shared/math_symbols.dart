@@ -416,6 +416,10 @@ String? mathMlVariantForTextStyle(String? styleCommand) {
   }
 }
 
+/// Whether the text command [cmd] sets its box at text size wherever it stands,
+/// where `\text` takes the size of the script around it.
+bool isTextSizeBox(String? cmd) => cmd == 'mbox' || cmd == 'hbox';
+
 /// Maps a text-mode style command to the matching [TexMathFontVariant],
 /// preserving MathJax `textmacros`/`bboldx` compatibility.
 TexMathFontVariant? textStyleFontVariant(String? cmd) {

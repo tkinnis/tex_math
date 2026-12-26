@@ -2981,7 +2981,11 @@ class _AppendixGLayoutEngine {
     );
   }
 
-  MathBox _layoutTextNode(TextNode node, _LayoutState state) {
+  MathBox _layoutTextNode(TextNode node, _LayoutState outerState) {
+    // `\mbox` and `\hbox` leave the size of the script they stand in.
+    final _LayoutState state = isTextSizeBox(node.styleCommand)
+        ? outerState.copyWith(style: TexMathStyle.text)
+        : outerState;
     final TexMathFontVariant? textVariant = node.styleCommand == null
         ? state.fontVariant
         : textStyleFontVariant(node.styleCommand);

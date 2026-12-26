@@ -87,6 +87,28 @@ void main() {
       expect(glyph(operator, '𝑥').xEm, closeTo(2.167, _toleranceEm));
     });
 
+    test('a box of text leaves the size of its script', () {
+      final DisplayList list = render(r'x_{\mbox{训练}}');
+      expect(textsOf(list).single.sizeEm, closeTo(1.0, 1e-9));
+      expect(textsOf(list).single.widthEm, closeTo(2.0, 1e-9));
+      expect(
+        textsOf(render(r'x_{\text{训练}}')).single.sizeEm,
+        closeTo(0.7, 1e-9),
+      );
+      List<double> scales(String tex) => render(
+        tex,
+      ).items.whereType<GlyphItem>().map((GlyphItem g) => g.scaleX).toList();
+      expect(scales(r'x_{\mbox{a$y_z$}}'), <double>[1.0, 1.0, 1.0, 0.7]);
+      expect(scales(r'x_{\hbox{a}}'), <double>[1.0, 1.0]);
+      expect(scales(r'x_{\text{a}}'), <double>[1.0, 0.7]);
+      // Mathematics in it is set in text style.
+      expect(scales(r'\mbox{$\frac12$}'), <double>[0.7, 0.7]);
+      expect(
+        engine.toMathMl(r'x_{\mbox{a}}'),
+        contains('<mstyle displaystyle="false" scriptlevel="0"><mtext>a'),
+      );
+    });
+
     test('type style, size and colour carry over', () {
       TexMathTextRun runOf(String tex) => textsOf(render(tex)).single.run;
       expect(runOf(r'\textbf{损}'), const TexMathTextRun('损', isBold: true));

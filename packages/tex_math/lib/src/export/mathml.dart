@@ -534,6 +534,15 @@ void _writeMathMlNode(
 
     case SpaceNode(isLineBreak: true):
       out.write('<mspace linebreak="newline"/>');
+      if (isTextSizeBox(styleCommand)) {
+        out.write('<mstyle displaystyle="false" scriptlevel="0">');
+        _writeMathMlNode(
+          out,
+          TextNode(span: node.span, text: text, children: children),
+        );
+        out.write('</mstyle>');
+        return;
+      }
 
     case SpaceNode(:final double widthEm):
       out.write('<mspace width="');
