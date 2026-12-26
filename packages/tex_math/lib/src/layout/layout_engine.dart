@@ -1057,6 +1057,15 @@ class _AppendixGLayoutEngine {
             return _layoutNode(node.children[idx], innerState);
           }
           return KernBox(widthEm: 0.0, span: node.span);
+        case 'textfraction':
+          return _layoutNode(
+            node.children.single,
+            isDisplayStyle(state.style)
+                ? innerState.copyWith(style: TexMathStyle.text)
+                : innerState,
+          ).withMetadata(atomClass: TexMathAtomClass.ord);
+        case 'leftscripts':
+          return _layoutLeftScripts(node, innerState);
         case 'sideset':
           return _layoutSidesetNode(node, innerState);
         case 'not':
@@ -1424,6 +1433,63 @@ class _AppendixGLayoutEngine {
     return HBox(
       children: <MathBox>[leftBox, centerBox, rightBox],
       atomClass: TexMathAtomClass.op,
+      span: node.span,
+    );
+  }
+
+  /// Lays out scripts that stand before a symbol and end where it begins, so
+  /// that the narrower one stands right.
+  MathBox _layoutLeftScripts(MathGroupNode node, _LayoutState state) {
+    final ScriptNode scripts = node.children.single as ScriptNode;
+    final double scale = _scale(state);
+    final MathBox base = _layoutNode(scripts.base, state);
+    final _LayoutState supState = state.nested(
+      style: superscriptStyle(state.style),
+    );
+    final _LayoutState subState = state.nested(
+      style: subscriptStyle(state.style),
+    );
+    final MathBox sup = _layoutNode(scripts.superscript!, supState);
+    final MathBox sub = _layoutNode(scripts.subscript!, subState);
+
+    // Each script is placed as if it held a digit, whatever it holds, so that
+    // the scripts of one formula stand on the same two lines: a superscript has
+    // at least the depth of a digit, and a subscript has its height.
+    MathBox digitIn(_LayoutState state) =>
+        _layoutNode(SymbolNode(span: node.span, value: '2'), state);
+    MathBox placedAs({required double heightEm, required double depthEm}) =>
+        KernBox(
+          widthEm: 0.0,
+          heightEm: heightEm,
+          depthEm: depthEm,
+          span: node.span,
+        );
+    final MathBox subDigit = digitIn(subState);
+    final (double u, double v) = _computeSideScriptOffsets(
+      baseHeightEm: base.heightEm,
+      baseDepthEm: base.depthEm,
+      supBox: placedAs(
+        heightEm: sup.heightEm,
+        depthEm: math.max(digitIn(supState).depthEm, sup.depthEm),
+      ),
+      subBox: placedAs(
+        heightEm: subDigit.heightEm,
+        depthEm: math.max(subDigit.depthEm, sub.depthEm),
+      ),
+      state: state,
+    );
+
+    final double spaceAfter = (constants.spaceAfterScript / upem) * scale;
+    final double right =
+        math.max(sup.widthEm, sub.widthEm) + spaceAfter - 1.5 / 18.0 * scale;
+    return VBox.positioned(
+      children: <VBoxChild>[
+        VBoxChild(box: base),
+        VBoxChild(box: sup, xEm: right - sup.widthEm, yEm: u),
+        VBoxChild(box: sub, xEm: right - sub.widthEm, yEm: -v),
+      ],
+      widthEm: right + spaceAfter,
+      atomClass: TexMathAtomClass.ord,
       span: node.span,
     );
   }

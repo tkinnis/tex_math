@@ -79,6 +79,25 @@ void _writeMathMlNode(
         _writeMathMlNode(out, children.first);
         return;
       }
+      if (role == 'textfraction') {
+        out.write('<mstyle displaystyle="false">');
+        _writeMathMlList(out, children);
+        out.write('</mstyle>');
+        return;
+      }
+      if (role == 'leftscripts') {
+        final ScriptNode scripts = children.single as ScriptNode;
+        _writeMathMlNode(
+          out,
+          ScriptNode(
+            span: scripts.span,
+            base: scripts.base,
+            presubscript: scripts.subscript,
+            presuperscript: scripts.superscript,
+          ),
+        );
+        return;
+      }
       if (role == 'boxed') {
         out.write('<menclose notation="box">');
         _writeMathMlList(out, children);
@@ -515,6 +534,15 @@ void _writeMathMlNode(
       :final String? styleCommand,
       :final List<MathNode> children,
     ):
+      if (isTextSizeBox(styleCommand)) {
+        out.write('<mstyle displaystyle="false" scriptlevel="0">');
+        _writeMathMlNode(
+          out,
+          TextNode(span: node.span, text: text, children: children),
+        );
+        out.write('</mstyle>');
+        return;
+      }
       if (children.isNotEmpty) {
         out.write('<mrow>');
         _writeMathMlList(out, children);
@@ -534,15 +562,6 @@ void _writeMathMlNode(
 
     case SpaceNode(isLineBreak: true):
       out.write('<mspace linebreak="newline"/>');
-      if (isTextSizeBox(styleCommand)) {
-        out.write('<mstyle displaystyle="false" scriptlevel="0">');
-        _writeMathMlNode(
-          out,
-          TextNode(span: node.span, text: text, children: children),
-        );
-        out.write('</mstyle>');
-        return;
-      }
 
     case SpaceNode(:final double widthEm):
       out.write('<mspace width="');

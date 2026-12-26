@@ -4,15 +4,30 @@ library;
 
 import '../error.dart';
 import '../options.dart';
+import '../source_span.dart';
+
+/// Name of the command that sets its two arguments as a fraction, in text size
+/// in display style and in the size of its surroundings elsewhere.
+///
+/// Only the output of [translateMhchemToTex] may use it and
+/// [mhchemLeftScripts]. Each takes its operands once, where mhchem's own TeX
+/// repeats them, so that the output grows with the input and not with a power
+/// of its nesting.
+const String mhchemTextFraction = 'mhchemtextfraction';
+
+/// Name of the command that takes a base, a superscript and a subscript, and
+/// sets the scripts so that both end where the next symbol begins.
+const String mhchemLeftScripts = 'mhchemleftscripts';
 
 /// Converts the body of `\ce{...}` or `\pu{...}` into TeX math source while
-/// enforcing [maxNestingDepth].
+/// enforcing [maxNestingDepth]. Errors carry [span].
 String translateMhchemToTex(
   String input, {
   required bool isPhysicalUnits,
   int maxNestingDepth = TexMathBudgets.defaultMaxNestingDepth,
+  SourceSpan? span,
 }) {
-  final _Nesting nesting = _Nesting(maxNestingDepth);
+  final _Nesting nesting = _Nesting(maxNestingDepth, span);
   final String normalized = _normalizeMhchemInput(input);
   return isPhysicalUnits
       ? _translateQuantity(normalized, nesting)
@@ -21,9 +36,13 @@ String translateMhchemToTex(
 
 /// Depth of the chemistry or unit groups around the text being translated.
 final class _Nesting {
-  _Nesting(this.limit);
+  _Nesting(this.limit, this.span);
 
   final int limit;
+
+  /// Where the command being translated stands, for errors.
+  final SourceSpan? span;
+
   int _depth = 0;
 
   T enter<T>(T Function() body) {
@@ -34,6 +53,7 @@ final class _Nesting {
         budgetName: 'maxNestingDepth',
         limit: limit,
         actual: _depth,
+        span: span,
       );
     }
     try {
@@ -46,8 +66,10 @@ final class _Nesting {
 
 final RegExp _dashPattern = RegExp('[\u2212\u2013\u2014]');
 
+final RegExp _lineBreakPattern = RegExp('[\n\r\u2028\u2029]');
+
 String _normalizeMhchemInput(String input) => input
-    .replaceAll('\n', ' ')
+    .replaceAll(_lineBreakPattern, ' ')
     .replaceAll(_dashPattern, '-')
     .replaceAll('\u2026', '...');
 
@@ -59,12 +81,8 @@ String _superscript(String content) => '$_scriptBase^{$content}';
 
 String _subscript(String content) => '${_scriptBase}_{\\smash[t]{$content}}';
 
-/// A fraction that is set in text size in display style and in the size of
-/// its surroundings elsewhere.
-String _textFraction(String numerator, String denominator) {
-  final String fraction = '\\frac{$numerator}{$denominator}';
-  return '\\mathchoice{\\textstyle$fraction}{$fraction}{$fraction}{$fraction}';
-}
+String _textFraction(String numerator, String denominator) =>
+    '\\$mhchemTextFraction{$numerator}{$denominator}';
 
 // ---------------------------------------------------------------------------
 // Chemical formulas
@@ -116,7 +134,10 @@ final RegExp _bareSubscriptPattern = RegExp(r'[+-]?\d+|[^\s{}\\]');
 final RegExp _phasePattern = RegExp(
   r'\(((?:\\ca\s*)?(?:[a-z]{1,3}|\$[^$]*\$)(?:,(?:[^()$]|\$[^$]*\$)*)?)\)',
 );
-final RegExp _phasePiecePattern = RegExp(r'\\ca\s*|\$([^$]*)\$|[a-z]+|.');
+final RegExp _phasePiecePattern = RegExp(
+  r'\\ca\s*|\$([^$]*)\$|[a-z]+|.',
+  dotAll: true,
+);
 
 final RegExp _openDelimiterPattern = RegExp(
   r'\\left(?![a-zA-Z])\s*(?:\\[a-zA-Z]+|\\.|.)|\\\{|[(\[]',
@@ -141,6 +162,7 @@ final RegExp _oxidationPattern = RegExp(r'^[+-]?[IVX]+$');
 /// decimal number, letters, or any other character.
 final RegExp _scriptPiecePattern = RegExp(
   r'\$([^$]*)\$|(\\)|(\d+|[a-z])/(\d+)|(\d+[.,]\d+)|([A-Za-z]+)|.',
+  dotAll: true,
 );
 
 /// What follows a single letter that names a species and is not a variable.
@@ -195,7 +217,7 @@ final class _Term {
   String? leftSuperscript;
   String? leftSubscript;
   String symbol = '';
-  String? superscript;
+  StringBuffer? superscript;
   String? subscript;
 
   /// The symbol is a Greek letter, mathematics or an orbital, whose hyphen
@@ -217,9 +239,11 @@ final class _Term {
 }
 
 final class _FormulaTranslator {
-  _FormulaTranslator(this._source, this._nesting);
+  _FormulaTranslator(this._source, this._nesting)
+    : _brackets = _Brackets(_source);
 
   final String _source;
+  final _Brackets _brackets;
   final _Nesting _nesting;
   final StringBuffer _out = StringBuffer();
   int _pos = 0;
@@ -340,26 +364,18 @@ final class _FormulaTranslator {
       if (isBeside) {
         _out.write(r'\mkern2mu');
       }
-      _writeLeftScripts(term.leftSuperscript ?? '', term.leftSubscript ?? '');
+      _out.write(
+        '\\$mhchemLeftScripts$_scriptBase'
+        '{${term.leftSuperscript ?? ''}}{${term.leftSubscript ?? ''}}',
+      );
     }
     _out.write(term.symbol);
     _writeScripts(term);
     _before = _Before.content;
   }
 
-  /// Writes scripts that end where the symbol begins, so that the narrower
-  /// one stands right.
-  void _writeLeftScripts(String superscript, String subscript) {
-    _out.write(
-      '$_scriptBase^{\\hphantom{$superscript}}_{\\hphantom{$subscript}}'
-      r'\mkern-1.5mu'
-      '$_scriptBase^{\\smash[t]{\\vphantom{2}}\\llap{$superscript}}'
-      '_{\\vphantom{2}\\llap{\\smash[t]{$subscript}}}',
-    );
-  }
-
   void _writeScripts(_Term term) {
-    final String? superscript = term.superscript;
+    final String? superscript = term.superscript?.toString();
     final String? subscript = term.subscript;
     if (superscript != null && subscript != null && term.isStacked) {
       _out.write('$_scriptBase^{$superscript}_{\\smash[t]{$subscript}}');
@@ -414,7 +430,7 @@ final class _FormulaTranslator {
 
   /// Reads `$...$` and returns the mathematics inside.
   String _readDollars() {
-    final int close = _closingDollar(_source, _pos);
+    final int close = _closingDollar(_source, _pos, _nesting.span);
     final String content = _source.substring(_pos + 1, close);
     _pos = close + 1;
     return content;
@@ -474,7 +490,7 @@ final class _FormulaTranslator {
     if (!_source.startsWith('[', open)) {
       return '';
     }
-    final int close = _findMatchingBracket(_source, open);
+    final int close = _brackets.closeOf(open);
     if (close >= _source.length) {
       return '';
     }
@@ -637,7 +653,7 @@ final class _FormulaTranslator {
           _addSubscript(math);
         }
       case r'\':
-        final int end = _argumentsEnd(_source, _commandEnd(_source, _pos));
+        final int end = _argumentsEnd(_brackets, _commandEnd(_source, _pos));
         final String command = _source.substring(_pos, end);
         _pos = end;
         _addScript(
@@ -723,8 +739,8 @@ final class _FormulaTranslator {
     if (_term.isOxidationState || _term.isStacked) {
       _endTerm();
     }
+    (_term.superscript ??= StringBuffer()).write(tex);
     _term
-      ..superscript = (_term.superscript ?? '') + tex
       ..isBracedSuperscript = isBraced
       ..isOxidationState = isOxidationState;
   }
@@ -745,6 +761,8 @@ final class _FormulaTranslator {
   /// a dot in a superscript is a radical and `x` there is a neutral charge.
   String _script(String content, {required bool isSuperscript}) {
     final StringBuffer out = StringBuffer();
+    final _Brackets brackets = _Brackets(content);
+    final bool hasSigns = _signsPattern.hasMatch(content);
     int i = 0;
     while (i < content.length) {
       final Match piece = _scriptPiecePattern.matchAsPrefix(content, i)!;
@@ -753,7 +771,7 @@ final class _FormulaTranslator {
       if (piece.group(1) case final String math) {
         out.write('$math ');
       } else if (piece.group(2) != null) {
-        final (:String tex, :int end) = _scriptCommand(content, piece.start);
+        final (:String tex, :int end) = _scriptCommand(brackets, piece.start);
         out.write(tex);
         i = end;
       } else if (piece.group(3) case final String numerator) {
@@ -762,7 +780,13 @@ final class _FormulaTranslator {
         out.write(number.replaceAll(',', '{,}'));
       } else if (piece.group(6) case final String letters) {
         out.write(
-          _scriptLetters(letters, content, i, isSuperscript: isSuperscript),
+          _scriptLetters(
+            letters,
+            content,
+            i,
+            isSuperscript: isSuperscript,
+            hasSigns: hasSigns,
+          ),
         );
       } else {
         switch (text) {
@@ -790,10 +814,11 @@ final class _FormulaTranslator {
     String content,
     int end, {
     required bool isSuperscript,
+    required bool hasSigns,
   }) {
     if (isSuperscript &&
         letters.codeUnits.every((int unit) => unit == 0x78) &&
-        !_signsPattern.hasMatch(content)) {
+        !hasSigns) {
       return r'{\times}' * letters.length;
     }
     final bool isVariable =
@@ -805,13 +830,14 @@ final class _FormulaTranslator {
     return isVariable ? '$letters ' : '\\mathrm{$letters}';
   }
 
-  ({String tex, int end}) _scriptCommand(String content, int start) {
+  ({String tex, int end}) _scriptCommand(_Brackets brackets, int start) {
+    final String content = brackets.source;
     final Match? greek = _greekCommandPattern.matchAsPrefix(content, start);
     if (greek != null) {
       return (tex: '\\mathrm{${greek.group(0)}}', end: greek.end);
     }
     final int nameEnd = _commandEnd(content, start);
-    final int end = _argumentsEnd(content, nameEnd);
+    final int end = _argumentsEnd(brackets, nameEnd);
     final String command = content.substring(start, end);
     if (command.startsWith(r'\ce{') && command.endsWith('}')) {
       return (
@@ -961,7 +987,7 @@ final class _FormulaTranslator {
       _term = _Term()
         ..amount = _term.amount
         ..isAmountSpaced = _term.isAmountSpaced
-        ..leftSuperscript = _term.superscript
+        ..leftSuperscript = _term.superscript?.toString()
         ..leftSubscript = _term.subscript;
     } else if (!_term.isBareAmount) {
       _endTerm();
@@ -1030,6 +1056,7 @@ final class _FormulaTranslator {
       return '\\mathrm{${content.replaceAll(' ', '~')}}';
     }
     final StringBuffer out = StringBuffer();
+    final _Brackets brackets = _Brackets(content);
     int i = 0;
     while (i < content.length) {
       final Match? piece = _groupPiecePattern.matchAsPrefix(content, i);
@@ -1044,7 +1071,7 @@ final class _FormulaTranslator {
         out.write('\\mathrm{$greek}');
       } else if (piece.group(3) != null) {
         final int nameEnd = _commandEnd(content, piece.start);
-        i = _argumentsEnd(content, nameEnd);
+        i = _argumentsEnd(brackets, nameEnd);
         out.write(
           _separated(content.substring(piece.start, i), nameEnd - piece.start),
         );
@@ -1069,7 +1096,7 @@ final class _FormulaTranslator {
         _skipSpace();
         _writeContent(r'{\sim}');
       case 'bond' when hasArgument:
-        _writeContent('{${_bond(_readBraces().trim())}}');
+        _writeContent('{${_bond(_readBraces().trim(), _nesting.span)}}');
       case 'ce' when hasArgument:
         _writeContent(_formula(_readBraces()));
       case 'pu' when hasArgument:
@@ -1103,7 +1130,7 @@ final class _FormulaTranslator {
         }
         _writeContent('\\underbrace{$body}$label');
       default:
-        _pos = _argumentsEnd(_source, nameEnd);
+        _pos = _argumentsEnd(_brackets, nameEnd);
         final String command = _separated(
           _source.substring(start, _pos),
           nameEnd - start,
@@ -1131,7 +1158,7 @@ final class _FormulaTranslator {
 const String _tripleDash = r'\tripledash ';
 
 /// The TeX of a `\bond{...}` specification.
-String _bond(String specification) => switch (specification) {
+String _bond(String specification, SourceSpan? span) => switch (specification) {
   '-' || '1' => '-',
   '=' || '2' => '=',
   '#' || '3' => r'\equiv ',
@@ -1147,6 +1174,7 @@ String _bond(String specification) => switch (specification) {
   '>' => '>',
   _ => throw TexMathSyntaxError(
     'Unknown bond type "$specification" in \\bond.',
+    span: span,
   ),
 };
 
@@ -1304,17 +1332,18 @@ String _threes(String digits, {required bool isFraction}) {
 /// Translates unit symbols joined by spaces, dots and slashes. Digits after a
 /// symbol are its power.
 final class _UnitTranslator {
-  _UnitTranslator(this._source, this._nesting);
+  _UnitTranslator(this._source, this._nesting) : _brackets = _Brackets(_source);
 
   final String _source;
+  final _Brackets _brackets;
   final _Nesting _nesting;
   int _pos = 0;
 
-  String translate() => _translateProduct(isTopLevel: true).tex;
+  String translate() => _translateProduct().tex;
 
   /// Translates up to the end of the source, with everything after a slash as
   /// its denominator.
-  ({String tex, bool isSingle}) _translateProduct({required bool isTopLevel}) {
+  ({String tex, bool isSingle}) _translateProduct() {
     final StringBuffer out = StringBuffer();
     int units = 0;
     if (_source.startsWith('/', _pos)) {
@@ -1345,13 +1374,11 @@ final class _UnitTranslator {
         }
         final bool isFraction = mark == '//';
         final ({String tex, bool isSingle}) denominator = _nesting.enter(
-          () => _translateProduct(isTopLevel: isTopLevel && !isFraction),
+          _translateProduct,
         );
         if (isFraction) {
           return (
-            tex: isTopLevel
-                ? _textFraction(out.toString(), denominator.tex)
-                : '\\frac{$out}{${denominator.tex}}',
+            tex: _textFraction(out.toString(), denominator.tex),
             isSingle: true,
           );
         }
@@ -1408,13 +1435,13 @@ final class _UnitTranslator {
             hasSymbol = true;
           }
         case r'$':
-          final int close = _closingDollar(_source, _pos);
+          final int close = _closingDollar(_source, _pos, _nesting.span);
           out.write('\\text{\$${_source.substring(_pos + 1, close)}\$}');
           _pos = close + 1;
           hasSymbol = true;
         case r'\':
           final int nameEnd = _commandEnd(_source, _pos);
-          final int end = _argumentsEnd(_source, nameEnd);
+          final int end = _argumentsEnd(_brackets, nameEnd);
           final String command = _source.substring(_pos, end);
           _pos = end;
           if (end == nameEnd && _isAsciiAlpha(command.codeUnits.last)) {
@@ -1444,10 +1471,13 @@ final class _UnitTranslator {
 // ---------------------------------------------------------------------------
 
 /// The dollar that ends the mathematics starting at [open].
-int _closingDollar(String input, int open) {
+int _closingDollar(String input, int open, SourceSpan? span) {
   final int close = _findClosingDollar(input, open + 1);
   if (close >= input.length) {
-    throw const TexMathSyntaxError('Math mode is not properly terminated.');
+    throw TexMathSyntaxError(
+      'Math mode is not properly terminated.',
+      span: span,
+    );
   }
   return close;
 }
@@ -1462,11 +1492,12 @@ int _skipSpaces(String input, int index) {
 
 /// The end of the arguments in braces and brackets directly after a command
 /// name that ends at [nameEnd].
-int _argumentsEnd(String input, int nameEnd) {
+int _argumentsEnd(_Brackets brackets, int nameEnd) {
+  final String input = brackets.source;
   int end = nameEnd;
   if (input.startsWith('[', end)) {
-    final int close = _findMatchingBracket(input, end);
-    if (!input.startsWith('{', close + 1)) {
+    final int close = brackets.closeOf(end);
+    if (close >= input.length || !input.startsWith('{', close + 1)) {
       return end;
     }
     end = close + 1;
@@ -1501,25 +1532,47 @@ int _findMatchingBrace(String input, int openIndex) {
   return input.length;
 }
 
-int _findMatchingBracket(String input, int openIndex) {
-  int braceDepth = 0;
-  for (int i = openIndex + 1; i < input.length; i++) {
-    final int cu = input.codeUnitAt(i);
-    if (cu == 0x5C) {
-      i++;
-      continue;
-    }
-    if (cu == 0x7B) {
-      braceDepth++;
-    } else if (cu == 0x7D) {
-      if (braceDepth > 0) {
-        braceDepth--;
+/// Finds the end of the bracket arguments of [source].
+///
+/// All of them are found in one pass, since text with many opening brackets and
+/// no closing one would otherwise be scanned to its end for each.
+final class _Brackets {
+  _Brackets(this.source);
+
+  final String source;
+
+  /// For each position outside an escape, the first `]` from there on that is
+  /// not inside braces, or the length of [source].
+  late final List<int> _closes = _findCloses();
+
+  /// The `]` that closes the bracket at [open], or the length of [source].
+  int closeOf(int open) => _closes[open + 1];
+
+  List<int> _findCloses() {
+    final int length = source.length;
+    final List<int> braceEnds = List<int>.filled(length, length);
+    final List<int> openBraces = <int>[];
+    for (int i = 0; i < length; i++) {
+      switch (source.codeUnitAt(i)) {
+        case 0x5C:
+          i++;
+        case 0x7B:
+          openBraces.add(i);
+        case 0x7D when openBraces.isNotEmpty:
+          braceEnds[openBraces.removeLast()] = i;
       }
-    } else if (cu == 0x5D && braceDepth == 0) {
-      return i;
     }
+    final List<int> closes = List<int>.filled(length + 2, length);
+    for (int i = length - 1; i >= 0; i--) {
+      closes[i] = switch (source.codeUnitAt(i)) {
+        0x5D => i,
+        0x5C => closes[i + 2],
+        0x7B => closes[braceEnds[i] + 1],
+        _ => closes[i + 1],
+      };
+    }
+    return closes;
   }
-  return input.length;
 }
 
 int _findClosingDollar(String input, int start) {

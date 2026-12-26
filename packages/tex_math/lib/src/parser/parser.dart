@@ -110,6 +110,10 @@ final class _TexParser implements TexParserHost {
   /// goes beside the whole stack instead of joining it.
   final Set<ScriptNode> _stacks = Set<ScriptNode>.identity();
 
+  /// Whether the tokens come from the translator of `\ce` and `\pu`, whose
+  /// output uses commands that TeX does not have.
+  bool _inChemistry = false;
+
   /// Whether the tokens name an operator, where `-` and `*` are letters.
   bool _inOperatorName = false;
 
@@ -231,16 +235,16 @@ final class _TexParser implements TexParserHost {
     }
   }
 
-  _SeqResult _parseSequence({
-    required _StopMode stopMode,
-    String? activeEnvName,
-    bool allowAlignTab = false,
   /// Parses up to what [stopMode] names.
   ///
   /// A sequence that [followsSwitch] holds what a font, size, style or colour
   /// switch applies to. It also ends before a line break and before an infix
   /// fraction command such as `\over`, which belong to the sequence that the
   /// switch stands in.
+  _SeqResult _parseSequence({
+    required _StopMode stopMode,
+    String? activeEnvName,
+    bool allowAlignTab = false,
     bool followsSwitch = false,
   }) {
     final List<MathNode> nodes = <MathNode>[];
@@ -340,10 +344,6 @@ final class _TexParser implements TexParserHost {
       } finally {
         _fontVariant = prevVariant;
       }
-    }
-
-    while (true) {
-      cursor.skipIgnorable();
       appendNode(
         MathGroupNode(
           span: _mergeSpanList(span, rest.nodes),
@@ -365,6 +365,10 @@ final class _TexParser implements TexParserHost {
       final TexMathFontVariant? font = resumedFont;
       resumedFont = null;
       return font == null ? null : appendInFont(font, span);
+    }
+
+    while (true) {
+      cursor.skipIgnorable();
       final TexToken? peeked = cursor.peek();
       if (peeked == null) {
         if (stopMode == _StopMode.closeBrace) {
@@ -486,13 +490,13 @@ final class _TexParser implements TexParserHost {
           }
           continue;
         }
+        if (followsSwitch && _isInfixFractionCommand(cs)) {
+          return finish(_endOfSwitch);
+        }
         if (cs == 'hline' || cs == 'hdashline') {
           throw TexMathSyntaxError(
             'Misplaced \\$cs.',
             errorClass: TexMathErrorClass.misplacedNewline,
-        if (followsSwitch && _isInfixFractionCommand(cs)) {
-          return finish(_endOfSwitch);
-        }
             span: peeked.span,
           );
         }
@@ -526,14 +530,14 @@ final class _TexParser implements TexParserHost {
         infixRightDelim = info.rightDelim;
         infixThicknessEm = info.thicknessEm;
         infixSpan = token.span;
-        continue;
-      }
-
-      // Handle standalone script tokens attached to previous atom or empty base.
         final _SeqResult? ended = resumeFont(token.span);
         if (ended != null) {
           return ended;
         }
+        continue;
+      }
+
+      // Handle standalone script tokens attached to previous atom or empty base.
       if (token.kind == TexTokenKind.superscript ||
           token.kind == TexTokenKind.subscript ||
           (token.kind == TexTokenKind.other &&
@@ -648,14 +652,14 @@ final class _TexParser implements TexParserHost {
             _inBoldSymbol ? boldSymbolVariantFor(legacyFont, null) : legacyFont,
             token.span,
           );
-        }
-
-        if ((cs == 'cellcolor' || cs == 'rowcolor' || cs == 'columncolor') &&
-            activePackages.has('colortbl')) {
           if (ended != null) {
             return ended;
           }
           continue;
+        }
+
+        if ((cs == 'cellcolor' || cs == 'rowcolor' || cs == 'columncolor') &&
+            activePackages.has('colortbl')) {
           if (!stopMode.isEnvironment) {
             throw TexMathSyntaxError(
               'Unsupported use of \\$cs outside a table cell.',
@@ -2726,6 +2730,42 @@ final class _TexParser implements TexParserHost {
           chemArg,
           isPhysicalUnits: cs == 'pu',
           maxNestingDepth: options.budgets.maxNestingDepth,
+          span: span,
+        );
+        final bool wasInChemistry = _inChemistry;
+        _inChemistry = true;
+        try {
+          return parseSyntheticTex(tex, span: span);
+        } finally {
+          _inChemistry = wasInChemistry;
+        }
+
+      case mhchemTextFraction when _inChemistry:
+        return MathGroupNode(
+          span: span,
+          isExplicitGroup: false,
+          role: 'textfraction',
+          children: <MathNode>[
+            FractionNode(
+              span: span,
+              numerator: _parseRequiredArgNode(cs),
+              denominator: _parseRequiredArgNode(cs),
+            ),
+          ],
+        );
+      case mhchemLeftScripts when _inChemistry:
+        return MathGroupNode(
+          span: span,
+          isExplicitGroup: false,
+          role: 'leftscripts',
+          children: <MathNode>[
+            ScriptNode(
+              span: span,
+              base: _parseRequiredArgNode(cs),
+              superscript: _parseRequiredArgNode(cs),
+              subscript: _parseRequiredArgNode(cs),
+            ),
+          ],
         );
 
       // Units
@@ -4045,7 +4085,8 @@ final class _TexParser implements TexParserHost {
           .._nestingDepth = _nestingDepth
           .._fontVariant = effectiveFontVariant ?? _fontVariant
           .._inBoldSymbol = effectiveBoldSymbol
-          .._inOperatorName = _inOperatorName;
+          .._inOperatorName = _inOperatorName
+          .._inChemistry = _inChemistry;
     macroTable.pushBraceScope();
     try {
       final _SeqResult res = subParser._parseSequence(stopMode: _StopMode.eof);
@@ -5523,6 +5564,10 @@ double _lengthOf(String length, String command, SourceSpan span) {
   return em;
 }
 
+/// Stop reason of a switched sequence that ends before a line break or an infix
+/// fraction command.
+const String _endOfSwitch = 'end of switch';
+
 enum _StopMode {
   eof,
   closeBrace,
@@ -5571,10 +5616,6 @@ final class _SeqResult {
   final TexMathFontVariant? resumedFont;
 
   /// Length of the `\\[length]` that ended the cell.
-/// Stop reason of a switched sequence that ends before a line break or an infix
-/// fraction command.
-const String _endOfSwitch = 'end of switch';
-
   final double? rowSpacingEm;
 }
 

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:test/test.dart';
+import 'package:tex_math/src/parser/mhchem_parser.dart';
 import 'package:tex_math/tex_math.dart';
 
 /// Agreement with the pinned MathJax oracle, in ems.
@@ -334,3 +335,101 @@ File _locateBundledFont() {
   }
   throw StateError('Unable to locate the bundled math font');
 }
+  group('Large chemical input', () {
+    String nestedUnit(int levels) =>
+        '\\pu{${'{' * levels}a${'//b}' * levels}//b}';
+    String nestedNuclide(int levels) =>
+        '${r'\ce{^{' * levels}2${'}A}' * levels}';
+
+    test('grows the translation by the same amount for each level', () {
+      int unitLength(int levels) => translateMhchemToTex(
+        '${'{' * levels}a${'//b}' * levels}//b',
+        isPhysicalUnits: true,
+      ).length;
+      int nuclideLength(int levels) => translateMhchemToTex(
+        '^{${nestedNuclide(levels)}}A',
+        isPhysicalUnits: false,
+      ).length;
+      for (final int Function(int) lengthOf in <int Function(int)>[
+        unitLength,
+        nuclideLength,
+      ]) {
+        expect(lengthOf(6) - lengthOf(5), lengthOf(3) - lengthOf(2));
+      }
+    });
+
+    test('draws a few levels and refuses many', () {
+      expect(
+        glyphsOf(
+          nestedUnit(2),
+        ).map((GlyphItem g) => String.fromCharCode(g.codePoint)).join(),
+        'abbb',
+      );
+      expectDrawn(nestedNuclide(2), const <_Placed>[
+        ('2', -0.05, 0.84, _scriptScript),
+        ('A', 0.24, 0.52, _script),
+        ('A', 0.82, 0.00, 1.0),
+      ]);
+      for (final int levels in <int>[20, 30, 40, 60]) {
+        for (final String tex in <String>[
+          nestedUnit(levels),
+          nestedNuclide(levels),
+        ]) {
+          expect(
+            () => engine.render(tex),
+            throwsA(isA<TexMathBudgetError>()),
+            reason: tex,
+          );
+        }
+      }
+    });
+
+    test('takes time in proportion to its length', () {
+      final Map<String, String Function(int)> inputs =
+          <String, String Function(int)>{
+            'arrows with an open label': (int n) => '->[' * n,
+            'commands with an open bracket': (int n) => r'\a[' * n,
+            'commands with one closing bracket': (int n) => '${r'\a[' * n}]',
+            'primes': (int n) => 'A${"'" * n}',
+            'crosses in a script': (int n) => 'A^{${'x1' * n}}',
+          };
+      Duration fastestOf(String input) {
+        Duration best = const Duration(days: 1);
+        for (int i = 0; i < 5; i++) {
+          final Stopwatch watch = Stopwatch()..start();
+          translateMhchemToTex(input, isPhysicalUnits: false);
+          if (watch.elapsed < best) {
+            best = watch.elapsed;
+          }
+        }
+        return best;
+      }
+
+      inputs.forEach((String name, String Function(int) build) {
+        fastestOf(build(1000));
+        final Duration small = fastestOf(build(4000));
+        final Duration large = fastestOf(build(32000));
+        // Eight times the input takes 8 times as long, or 64 when quadratic.
+        expect(
+          large.inMicroseconds / small.inMicroseconds,
+          lessThan(24),
+          reason: '$name: $small, then $large',
+        );
+      });
+    });
+  });
+
+      expect(spoken(r'\mathchoice{a}{b}{c}{d}'), 'a');
+      expect(fraction, contains('<mstyle displaystyle="false"><mfrac>'));
+      expect(
+        '<mi>a</mi>'.allMatches(
+          mathNodeToMathMl(parseTex(r'\mathchoice{a}{a}{a}{a}')),
+        ),
+        hasLength(1),
+      );
+      final String nuclide = mathNodeToMathMl(parseTex(r'\ce{^{227}_{90}Th}'));
+      expect(
+        nuclide,
+        stringContainsInOrder(<String>['<mmultiscripts>', '<mprescripts/>']),
+      );
+      expect('<mn>9</mn>'.allMatches(nuclide), hasLength(1));
