@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:tex_math/tex_math.dart' show DisplayList;
+
 import 'src/cli_args.dart';
 import 'src/corpus.dart';
 import 'src/engine_check.dart';
@@ -184,6 +186,11 @@ bool _writeExpectations({
       'box': box,
       'glyphs': glyphs,
       'rules': rules,
+      if (eval.outcome == EngineOutcome.differs)
+        if (eval.displayList case final DisplayList drawn) ...<String, Object?>{
+          'differences': eval.differences,
+          'texMathDrawing': recordDrawing(drawn),
+        },
     };
   }
 
@@ -360,7 +367,14 @@ bool _verifyAll({
           errors.add('${c.id}: unexpected mismatch (${eval.detail ?? ''}).');
         }
       case EngineOutcome.differs:
-        break;
+        final String? drift = _compareRecordedDrawing(
+          eval: eval,
+          expected: exp,
+          toleranceEm: toleranceEm,
+        );
+        if (drift != null) {
+          errors.add('${c.id}: $drift.');
+        }
     }
   }
 
@@ -383,6 +397,36 @@ bool _verifyAll({
     'differs=${outcomeCounts[EngineOutcome.differs]}.',
   );
   return true;
+}
+
+/// Checks a drawing that differs from the oracle against the one recorded for
+/// it, so that it changes only together with the expectations.
+String? _compareRecordedDrawing({
+  required EngineEvaluation eval,
+  required Map<String, Object?> expected,
+  required double toleranceEm,
+}) {
+  final DisplayList? drawn = eval.displayList;
+  if (drawn == null) {
+    return 'regression (expected a drawing, got ${eval.outcome.wireName}: '
+        '${eval.detail ?? ''})';
+  }
+  final String? drift = compareWithRecordedDrawing(
+    drawn,
+    expected['texMathDrawing'] as Map<String, Object?>?,
+    toleranceEm: toleranceEm,
+  );
+  if (drift != null) {
+    return 'drawing drift ($drift)';
+  }
+  final String recorded =
+      (expected['differences'] as List<Object?>? ?? const <Object?>[]).join(
+        ', ',
+      );
+  final String live = eval.differences.join(', ');
+  return live == recorded
+      ? null
+      : 'differences from the oracle are [$live], recorded as [$recorded]';
 }
 
 String? _compareOracleGeometry({

@@ -15,6 +15,8 @@ The `corpus/` directory stores 378 hand-authored TeX expressions used to verify 
 
 Generated reference expectations are recorded separately in `corpus/expectations.json` via `tool/verify_against_mathjax.dart --update-expectations`.
 
+A case whose `texMathStatus` is `pass` agrees with MathJax within 0.02 em. A case that `differs` records what `tex_math` draws in `texMathDrawing` (the size of the formula, then each glyph, rule and text with its position and size), and lists in `differences` what sets it apart beyond font metrics: `characters`, `rules`, `sizes` or `positions`. The verification fails when either changes, so a change to such a drawing is reviewed in the diff of the expectations.
+
 ## `.tex` Case File Format
 
 Every `.tex` fixture begins with `%` metadata header lines followed by the raw TeX math-mode body without outer `$...$` or `$$...$$` delimiters:

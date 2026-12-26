@@ -87,6 +87,9 @@ jobs:
       - name: Verify corpus against MathJax 4.1.3 oracle
         run: dart run tool/verify_against_mathjax.dart
 
+      - name: Verify coverage report and the figures in the READMEs
+        run: dart run tool/coverage_report.dart --check
+
       - name: Verify REFERENCE.md pins and oracle lockfile hash
         run: dart run tool/sync_reference.dart --verify
 

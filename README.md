@@ -139,7 +139,7 @@ The macOS Comparison Studio (`studio/`) renders live expressions side by side ac
 
 `tex_math` achieves **100.0% feature support** across all 42 MathJax packages tracked in [`doc/COVERAGE.md`](doc/COVERAGE.md): **337/337** valid corpus expressions render cleanly into vector layout and SVG output (`0` unsupported), and **41/41** invalid expressions are refused with the exact matching error class.
 
-When comparing exact bounding boxes against MathJax 4.1.3, `Strict ±0.02em` acts as a diagnostic tolerance tracking verbatim agreement with MathJax's JavaScript `.tfm` font tables rather than a measure of broken features. Because `tex_math` reads authentic OpenType math tables from `NewCMMath-Regular.otf`, the 249 expressions with minor metric deltas (88/337 strict matches, 129/378 combined strict oracle matches) reflect expected typographic differences such as fraction rule thickness and optical script spacing—see [OpenType MATH Conformance](doc/ARCHITECTURE.md#opentype-math-conformance-vs-mathjax-4-js-fontdata-divergences) for details.
+When comparing exact bounding boxes against MathJax 4.1.3, `Strict ±0.02em` acts as a diagnostic tolerance tracking verbatim agreement with MathJax's JavaScript `.tfm` font tables rather than a measure of broken features. Of the 249 expressions outside it (88/337 strict matches, 129/378 combined strict oracle matches), 129 differ only in font metrics, because `tex_math` reads authentic OpenType math tables from `NewCMMath-Regular.otf`—see [OpenType MATH Conformance](doc/ARCHITECTURE.md#opentype-math-conformance-vs-mathjax-4-js-fontdata-divergences) for details. The other 120 differ in more: the characters, the number of rules, or the size or position of a character. Many draw the same thing in another way, and some are layouts that MathJax sets differently. [`doc/COVERAGE.md`](doc/COVERAGE.md) counts them, and `corpus/expectations.json` names and pins each one.
 
 | Tier | Rendered | Refused Match | Unsupported | Total | Supported | Strict ±0.02em* |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -151,7 +151,7 @@ When comparing exact bounding boxes against MathJax 4.1.3, `Strict ±0.02em` act
 | Errors (Malformed Inputs & Macro/Delimiter Violations) | 0 | 41 | 0 | 41 | 100.0% | — |
 | **Total** | **337** | **41** | **0** | **378** | **100.0%** | **88 / 337 (26.1%)** |
 
-\* *Diagnostic `±0.02em` box parity vs. MathJax `.tfm` font tables (`Pass / Oracle Accepted`, or `—` for refusal-only rows); small metric deltas reflect OpenType math constants rather than missing support.*
+\* *Diagnostic `±0.02em` box parity vs. MathJax `.tfm` font tables (`Pass / Oracle Accepted`, or `—` for refusal-only rows).*
 
 Native Dart AOT benchmarks on Apple M4 (`arm64`, macOS 15.6, Dart `3.13.5`) pass every target budget with comfortable headroom—see [`doc/BENCHMARKS.md`](doc/BENCHMARKS.md) for all 13 workloads, memory telemetry, and charts:
 

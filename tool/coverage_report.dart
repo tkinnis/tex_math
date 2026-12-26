@@ -7,17 +7,66 @@ import 'src/engine_check.dart';
 
 const String _coverageDocPath = 'doc/COVERAGE.md';
 
+/// Figures of the report that other documents state in prose or tables.
+Map<String, List<String>> _statedFigures(_Counts overall) {
+  final String rendered = '**${overall.rendered}/${overall.oracleAccepted}**';
+  final String refused = '**${overall.refusedMatch}/${overall.oracleRefused}**';
+  final String strict = '${overall.pass}/${overall.oracleAccepted}';
+  final String combined =
+      '${overall.pass + overall.refusedMatch}/${overall.total}';
+  final String metricOnly = '${overall.metricOnly} differ only in font metrics';
+  final String structural = '${overall.structural} differ in more';
+  return <String, List<String>>{
+    'README.md': <String>[
+      rendered,
+      refused,
+      '$strict strict matches, $combined combined',
+      metricOnly,
+      structural,
+      '**${overall.formatStrictColumn()}**',
+    ],
+    'packages/tex_math/README.md': <String>[
+      rendered,
+      refused,
+      '$strict accepted expressions, $combined overall',
+      structural,
+    ],
+    'packages/tex_math_flutter/README.md': <String>[rendered, refused],
+    'doc/ARCHITECTURE.md': <String>[
+      'all ${overall.rendered} accepted corpus cases',
+      '${overall.refusedMatch}/${overall.oracleRefused} error-class parity',
+      metricOnly,
+      structural,
+    ],
+  };
+}
+
+/// Lists what in the documents disagrees with [overall] and [markdown].
+List<String> _findStaleDocuments(_Counts overall, String markdown) => <String>[
+  if (File(_coverageDocPath).readAsStringSync() != markdown)
+    '$_coverageDocPath is out of date.',
+  for (final MapEntry<String, List<String>> document in _statedFigures(
+    overall,
+  ).entries)
+    for (final String figure in document.value)
+      if (!File(document.key).readAsStringSync().contains(figure))
+        '${document.key} does not say "$figure".',
+];
+
 void main(List<String> args) {
   if (args.contains('--help') || args.contains('-h')) {
     stdout.writeln(
       'Usage: dart run tool/coverage_report.dart '
-      '[--json] [--no-write] [--tolerance-em=0.02]',
+      '[--json] [--no-write] [--check] [--tolerance-em=0.02]\n'
+      '--check writes nothing, and fails when the report or the figures that '
+      'the README files state are out of date.',
     );
     return;
   }
 
   final bool jsonOutput = args.contains('--json');
-  final bool writeDoc = !args.contains('--no-write');
+  final bool check = args.contains('--check');
+  final bool writeDoc = !check && !args.contains('--no-write');
   final double toleranceEm = parseDoubleFlag(args, 'tolerance-em') ?? 0.02;
 
   final List<CorpusCase> cases = loadCorpus();
@@ -117,19 +166,29 @@ void main(List<String> args) {
       return a.feature.compareTo(b.feature);
     });
 
+  final String markdown = _renderCoverageMarkdown(
+    mathjaxVersion: expectations['mathjaxVersion'] as String? ?? '4.1.3',
+    fontName: expectations['font'] as String? ?? 'mathjax-newcm',
+    toleranceEm: toleranceEm,
+    oracleAcceptedCount: oracleAcceptedCount,
+    oracleRefusedCount: oracleRefusedCount,
+    overall: overall,
+    byTier: byTier,
+    packages: sortedPackages,
+    features: sortedFeatures,
+  );
   if (writeDoc) {
-    final String markdown = _renderCoverageMarkdown(
-      mathjaxVersion: expectations['mathjaxVersion'] as String? ?? '4.1.3',
-      fontName: expectations['font'] as String? ?? 'mathjax-newcm',
-      toleranceEm: toleranceEm,
-      oracleAcceptedCount: oracleAcceptedCount,
-      oracleRefusedCount: oracleRefusedCount,
-      overall: overall,
-      byTier: byTier,
-      packages: sortedPackages,
-      features: sortedFeatures,
-    );
     File(_coverageDocPath).writeAsStringSync(markdown);
+  }
+  if (check) {
+    final List<String> stale = _findStaleDocuments(overall, markdown);
+    stale.forEach(stderr.writeln);
+    if (stale.isEmpty) {
+      stdout.writeln('The coverage figures in the documents are up to date.');
+    } else {
+      exitCode = 1;
+    }
+    return;
   }
 
   if (jsonOutput) {
@@ -142,6 +201,7 @@ void main(List<String> args) {
       'supportPercent': _round2(overall.supportPercent),
       'pass': overall.pass,
       'differs': overall.differs,
+      'differsInMetricsOnly': overall.metricOnly,
       'unsupported': overall.unsupported,
       'refusedMatch': overall.refusedMatch,
       'passPercent': _round2(overall.passPercent),
@@ -165,7 +225,8 @@ void main(List<String> args) {
       'Supported=${overall.supportPercentFormatted}, '
       'StrictBox=${overall.pass}/${overall.oracleAccepted} '
       '(${overall.strictBoxMatchPercentOfTotal.toStringAsFixed(1)}% of total, '
-      'MetricDelta=${overall.renderedWithMetricDelta}, '
+      'MetricsOnly=${overall.metricOnly}, '
+      'OtherDifferences=${overall.structural}, '
       'CombinedStrict=${overall.passPercentFormatted})',
     );
     for (final String tier in byTier.keys) {
@@ -268,7 +329,11 @@ void _writeSummaryTables({
     ..writeln(
       '| Strict ±${toleranceStr}em Match | ${overall.pass} ($strictOfTotal) |',
     )
-    ..writeln('| Rendered with Metric Δ | ${overall.renderedWithMetricDelta} |')
+    ..writeln('| Different Font Metrics Only | ${overall.metricOnly} |')
+    ..writeln(
+      '| Different Characters, Rules, Sizes, or Positions | '
+      '${overall.structural} |',
+    )
     ..writeln(
       '| Combined Strict Oracle Match | '
       '${overall.pass + overall.refusedMatch} / ${overall.total} '
@@ -322,9 +387,7 @@ void _writeTierTable({
     ..writeln()
     ..writeln(
       '\\* *Strict `±${toleranceStr}em` box parity vs. MathJax `.tfm` oracle '
-      '(`Pass / Oracle Accepted`, or `—` for refusal-only rows); small metric '
-      'deltas come from OpenType `MATH` font tables rather than missing '
-      'support.*',
+      '(`Pass / Oracle Accepted`, or `—` for refusal-only rows).*',
     )
     ..writeln();
 }
@@ -419,12 +482,21 @@ String _renderSummaryProse({
   final String oracleExplanation =
       'MathJax `$mathjaxVersion` is used as a differential test oracle, and '
       '`Strict ±${toleranceStr}em` tracks verbatim bounding-box agreement '
-      'against MathJax\'s JavaScript `.tfm` font tables—whereas `tex_math` '
-      'uses OpenType `MATH` metrics from `NewCMMath-Regular.otf`, so the '
-      '`${overall.renderedWithMetricDelta}` expressions with small box-metric '
-      'differences are expected typographic differences (fraction rule '
-      'thickness, optical script offsets, unencoded assembly bounds), not '
-      'broken or missing features.';
+      'against MathJax\'s JavaScript `.tfm` font tables, whereas `tex_math` '
+      'uses OpenType `MATH` metrics from `NewCMMath-Regular.otf`. Of the '
+      '${overall.metricOnly + overall.structural} expressions outside it, '
+      '**${overall.metricOnly} differ only in font metrics**, such as the '
+      'thickness of a fraction rule or the height of a script. '
+      '**${overall.structural} differ in more**: '
+      '${overall.byDifference['characters']} in the characters or their order, '
+      '${overall.byDifference['rules']} in the number of rules, '
+      '${overall.byDifference['sizes']} in the size of a character, and '
+      '${overall.byDifference['positions']} in a position, by more than 0.3 em '
+      'and along the line also by more than 5% of the width. Many of these draw the same thing in another way, '
+      'as when MathJax sets a tall bracket from characters or omits an arrow '
+      'its fonts lack, but some are layouts that MathJax sets differently. '
+      '`corpus/expectations.json` names the `differences` of each and records '
+      'what `tex_math` draws, and the verification fails when either changes.';
 
   return '$capabilitySentence\n\n$oracleExplanation';
 }
@@ -444,7 +516,18 @@ final class _Counts {
 
   int get supported => rendered + refusedMatch;
 
-  int get renderedWithMetricDelta => rendered - pass;
+  /// Drawings that differ from the oracle in font metrics alone.
+  int metricOnly = 0;
+
+  /// Drawings that also differ in what [byDifference] counts.
+  int structural = 0;
+
+  final Map<String, int> byDifference = <String, int>{
+    'characters': 0,
+    'rules': 0,
+    'sizes': 0,
+    'positions': 0,
+  };
 
   double get supportPercent => total == 0 ? 0.0 : (supported * 100.0) / total;
 
@@ -486,6 +569,14 @@ final class _Counts {
         differs++;
         if (oracleAccepted && eval.errorClass == null) {
           rendered++;
+          if (eval.differences.isEmpty) {
+            metricOnly++;
+          } else {
+            structural++;
+          }
+          for (final String difference in eval.differences) {
+            byDifference.update(difference, (int count) => count + 1);
+          }
         }
       case EngineOutcome.unsupported:
       case EngineOutcome.budgetError:

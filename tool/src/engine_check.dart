@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:tex_math/tex_math.dart';
@@ -72,7 +73,13 @@ enum EngineOutcome {
 /// Result of evaluating [TexMathEngine] on one [CorpusCase].
 final class EngineEvaluation {
   /// Creates an engine evaluation record.
-  const EngineEvaluation({required this.outcome, this.errorClass, this.detail});
+  const EngineEvaluation({
+    required this.outcome,
+    this.errorClass,
+    this.detail,
+    this.displayList,
+    this.differences = const <String>[],
+  });
 
   /// High-level evaluation outcome.
   final EngineOutcome outcome;
@@ -82,6 +89,172 @@ final class EngineEvaluation {
 
   /// Diagnostic mismatch or error message when relevant.
   final String? detail;
+
+  /// What the engine drew, or `null` when it refused the input.
+  final DisplayList? displayList;
+
+  /// How the drawing differs from the oracle beyond font metrics, as listed by
+  /// [describeDifferences].
+  final List<String> differences;
+}
+
+/// Names what sets [displayList] apart from the oracle beyond the small
+/// deltas of the font metrics:
+///
+/// * `characters`: other characters, or the same ones in another order;
+/// * `rules`: another number of rules;
+/// * `sizes`: a character at another size;
+/// * `positions`: a character more than 0.3 em too high or low, or a character
+///   or the end of the formula more than 0.3 em and 5% of the width too far
+///   left or right.
+///
+/// The oracle draws the pieces of a stretched arrow, brace or delimiter as
+/// characters or leaves them out, and the engine as glyphs without a
+/// character, so such a formula can differ in `characters` alone.
+List<String> describeDifferences({
+  required DisplayList displayList,
+  required Map<String, Object?>? oracleBox,
+  required List<Object?>? oracleGlyphs,
+  required List<Object?>? oracleRules,
+}) {
+  final double oracleWidth = (oracleBox?['width'] as num?)?.toDouble() ?? 0.0;
+  final double farEm = math.max(0.3, oracleWidth * 0.05);
+  final List<({int codePoint, double x, double y, double scale})> drawn =
+      <({int codePoint, double x, double y, double scale})>[
+        for (final GlyphItem glyph in displayList.items.whereType<GlyphItem>())
+          if (_isVisible(glyph.codePoint))
+            (
+              codePoint: glyph.codePoint,
+              x: glyph.xEm,
+              y: glyph.yEm,
+              scale: glyph.scaleX,
+            ),
+      ];
+  final List<({int codePoint, double x, double y, double scale})> expected =
+      <({int codePoint, double x, double y, double scale})>[
+        for (final Object? raw in oracleGlyphs ?? const <Object?>[])
+          if (raw case final Map<String, Object?> glyph
+              when _isVisible(parseCodePoint(glyph['codePoint']) ?? 0))
+            (
+              codePoint: parseCodePoint(glyph['codePoint'])!,
+              x: (glyph['x'] as num).toDouble(),
+              y: (glyph['y'] as num).toDouble(),
+              scale: (glyph['scaleX'] as num?)?.toDouble() ?? 1.0,
+            ),
+      ];
+  bool isSame = drawn.length == expected.length;
+  for (int i = 0; isSame && i < drawn.length; i++) {
+    isSame = drawn[i].codePoint == expected[i].codePoint;
+  }
+  bool hasOtherSize = false;
+  bool isFar = (displayList.metrics.widthEm - oracleWidth).abs() > farEm;
+  if (isSame) {
+    for (int i = 0; i < drawn.length; i++) {
+      hasOtherSize |= (drawn[i].scale - expected[i].scale).abs() > 0.05;
+      isFar |=
+          (drawn[i].x - expected[i].x).abs() > farEm ||
+          (drawn[i].y - expected[i].y).abs() > 0.3;
+    }
+  }
+  final int ruleCount = displayList.items.whereType<RuleItem>().length;
+  return <String>[
+    if (!isSame) 'characters',
+    if (ruleCount != (oracleRules?.length ?? 0)) 'rules',
+    if (hasOtherSize) 'sizes',
+    if (isFar) 'positions',
+  ];
+}
+
+/// Whether a glyph of [codePoint] leaves ink that belongs to a character.
+bool _isVisible(int codePoint) =>
+    codePoint != 0 &&
+    codePoint != 0x20 &&
+    codePoint != 0xA0 &&
+    codePoint != 0x2061;
+
+/// Records [displayList] as the drawing that later runs have to repeat.
+Map<String, Object?> recordDrawing(DisplayList displayList) {
+  double round(double value) => (value * 1000.0).roundToDouble() / 1000.0 + 0.0;
+  final DisplayMetrics metrics = displayList.metrics;
+  return <String, Object?>{
+    'box': <double>[
+      round(metrics.widthEm),
+      round(metrics.heightEm),
+      round(metrics.depthEm),
+    ],
+    'items': <String>[
+      for (final DisplayItem item in displayList.items)
+        if (_recordItem(item) case (final String what, final List<double> at))
+          '$what ${at.map(round).join(' ')}',
+    ],
+  };
+}
+
+(String, List<double>)? _recordItem(DisplayItem item) {
+  String colored(String what, int? color) => color == null
+      ? what
+      : '$what#${color.toRadixString(16).padLeft(8, '0').toUpperCase()}';
+  return switch (item) {
+    GlyphItem() => (
+      colored(
+        item.codePoint == 0
+            ? 'glyph:${item.glyphId}'
+            : 'U+${item.codePoint.toRadixString(16).toUpperCase().padLeft(4, '0')}',
+        item.customColor,
+      ),
+      <double>[item.xEm, item.yEm, item.scaleX, item.scaleY],
+    ),
+    RuleItem() => (
+      colored('rule', item.customColor),
+      <double>[item.xEm, item.yEm, item.widthEm, item.heightEm],
+    ),
+    TextItem() => (
+      colored(
+        'text:${item.run.text.replaceAll(' ', '\u00A0')}',
+        item.customColor,
+      ),
+      <double>[item.xEm, item.yEm, item.widthEm, item.sizeEm],
+    ),
+    AnchorItem() => null,
+  };
+}
+
+/// Compares [displayList] with a [recorded] drawing and describes the first
+/// thing that differs by more than [toleranceEm], or returns `null`.
+String? compareWithRecordedDrawing(
+  DisplayList displayList,
+  Map<String, Object?>? recorded, {
+  required double toleranceEm,
+}) {
+  if (recorded == null) {
+    return 'no recorded drawing';
+  }
+  final Map<String, Object?> live = recordDrawing(displayList);
+  final List<double> liveBox = live['box']! as List<double>;
+  final List<Object?> box = recorded['box'] as List<Object?>;
+  for (int i = 0; i < 3; i++) {
+    if ((liveBox[i] - (box[i]! as num)).abs() > toleranceEm) {
+      return '${const <String>['width', 'height', 'depth'][i]} '
+          '${liveBox[i]} is recorded as ${box[i]}';
+    }
+  }
+  final List<String> liveItems = live['items']! as List<String>;
+  final List<Object?> items = recorded['items'] as List<Object?>;
+  if (liveItems.length != items.length) {
+    return '${liveItems.length} items are recorded as ${items.length}';
+  }
+  for (int i = 0; i < items.length; i++) {
+    final List<String> a = liveItems[i].split(' ');
+    final List<String> b = (items[i]! as String).split(' ');
+    bool agrees = a.first == b.first && a.length == b.length;
+    for (int k = 1; agrees && k < a.length; k++) {
+      agrees = (double.parse(a[k]) - double.parse(b[k])).abs() <= toleranceEm;
+    }
+    if (!agrees) {
+      return 'item $i "${liveItems[i]}" is recorded as "${items[i]}"';
+    }
+  }
+  return null;
 }
 
 /// Evaluates [TexMathEngine] against a corpus case and its oracle reference.
@@ -124,9 +297,22 @@ EngineEvaluation evaluateEngineAgainstOracle({
       toleranceEm: toleranceEm,
     );
     if (mismatch != null) {
-      return EngineEvaluation(outcome: EngineOutcome.differs, detail: mismatch);
+      return EngineEvaluation(
+        outcome: EngineOutcome.differs,
+        detail: mismatch,
+        displayList: result.displayList,
+        differences: describeDifferences(
+          displayList: result.displayList,
+          oracleBox: oracleBox,
+          oracleGlyphs: oracleGlyphs,
+          oracleRules: oracleRules,
+        ),
+      );
     }
-    return const EngineEvaluation(outcome: EngineOutcome.pass);
+    return EngineEvaluation(
+      outcome: EngineOutcome.pass,
+      displayList: result.displayList,
+    );
   } on TexMathUnsupportedError catch (err) {
     return EngineEvaluation(
       outcome: EngineOutcome.unsupported,

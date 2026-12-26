@@ -75,6 +75,7 @@ Before completing any task or committing changes, verify all workspace gates pas
    dart run tool/check_versions.dart
    (cd tool/oracle && npm ci)
    dart run tool/verify_against_mathjax.dart
+   dart run tool/coverage_report.dart --check
    dart run tool/sync_reference.dart --verify
    dart run tool/generate_doc_images.dart --check
    dart run tool/benchmark_suite.dart --check-regressions
