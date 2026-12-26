@@ -37,6 +37,9 @@ void _writeSpokenNode(StringBuffer out, MathNode node) {
         case 'rule':
         case 'strut':
           return;
+        case 'mathchoice' when children.isNotEmpty:
+          // Each child is the same content for another style.
+          _writeSpokenNode(out, children.first);
         default:
           _writeSpokenList(out, children);
       }
@@ -77,6 +80,9 @@ void _writeSpokenNode(StringBuffer out, MathNode node) {
       :final MathNode? presubscript,
       :final MathNode? presuperscript,
     ):
+      if (_isSpokenEmptyNode(node)) {
+        return;
+      }
       if (presubscript != null) {
         out.write('pre-subscript ');
         _writeSpokenNode(out, presubscript);
@@ -88,11 +94,11 @@ void _writeSpokenNode(StringBuffer out, MathNode node) {
         out.write(' ');
       }
       _writeSpokenNode(out, base);
-      if (subscript != null) {
+      if (subscript != null && !_isSpokenEmptyNode(subscript)) {
         out.write(limitsAboveBelow ? ' from ' : ' sub ');
         _writeSpokenNode(out, subscript);
       }
-      if (superscript != null) {
+      if (superscript != null && !_isSpokenEmptyNode(superscript)) {
         if (limitsAboveBelow) {
           out.write(' to ');
           _writeSpokenNode(out, superscript);
@@ -301,6 +307,14 @@ bool _isSpokenEmptyNode(MathNode node) {
         return true;
       }
       return children.every(_isSpokenEmptyNode);
+    case ScriptNode():
+      return <MathNode?>[
+        node.base,
+        node.subscript,
+        node.superscript,
+        node.presubscript,
+        node.presuperscript,
+      ].nonNulls.every(_isSpokenEmptyNode);
     default:
       return false;
   }

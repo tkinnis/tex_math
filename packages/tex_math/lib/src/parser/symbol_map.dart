@@ -1194,6 +1194,27 @@ const Map<String, TexSymbolSpec> textcompSymbolMap = <String, TexSymbolSpec>{
   'textmarried': TexSymbolSpec('\u26AD'),
 };
 
+/// Bonds and reaction arrows of the `mhchem` package.
+const Map<String, TexSymbolSpec> mhchemSymbolMap = <String, TexSymbolSpec>{
+  'tripledash': TexSymbolSpec('\u2504', atomClass: TexMathAtomClass.rel),
+  'mhchemlongleftrightarrows': TexSymbolSpec(
+    '\u21C6',
+    atomClass: TexMathAtomClass.rel,
+  ),
+  'mhchemlongrightleftharpoons': TexSymbolSpec(
+    '\u21CC',
+    atomClass: TexMathAtomClass.rel,
+  ),
+  'mhchemlongRightleftharpoons': TexSymbolSpec(
+    '\u2942',
+    atomClass: TexMathAtomClass.rel,
+  ),
+  'mhchemlongLeftrightharpoons': TexSymbolSpec(
+    '\u2944',
+    atomClass: TexMathAtomClass.rel,
+  ),
+};
+
 /// `mathtools` relation/symbol mappings.
 const Map<String, TexSymbolSpec> mathtoolsSymbolMap = <String, TexSymbolSpec>{
   'vcentcolon': TexSymbolSpec(':', atomClass: TexMathAtomClass.rel),

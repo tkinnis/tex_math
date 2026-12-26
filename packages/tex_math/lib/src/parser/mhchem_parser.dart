@@ -12,473 +12,1473 @@ String translateMhchemToTex(
   required bool isPhysicalUnits,
   int maxNestingDepth = TexMathBudgets.defaultMaxNestingDepth,
 }) {
+  final _Nesting nesting = _Nesting(maxNestingDepth);
   final String normalized = _normalizeMhchemInput(input);
-  if (isPhysicalUnits) {
-    return _translatePu(normalized);
-  }
-  return _translateCe(normalized, depth: 0, maxDepth: maxNestingDepth);
+  return isPhysicalUnits
+      ? _translateQuantity(normalized, nesting)
+      : _FormulaTranslator(normalized, nesting).translate();
 }
 
-String _normalizeMhchemInput(String input) {
-  final int len = input.length;
-  int firstReplace = -1;
-  for (int i = 0; i < len; i++) {
-    final int cu = input.codeUnitAt(i);
-    if (cu == 0x0A || cu == 0x2212 || cu == 0x2013 || cu == 0x2014) {
-      firstReplace = i;
-      break;
+/// Depth of the chemistry or unit groups around the text being translated.
+final class _Nesting {
+  _Nesting(this.limit);
+
+  final int limit;
+  int _depth = 0;
+
+  T enter<T>(T Function() body) {
+    _depth++;
+    if (_depth > limit) {
+      throw TexMathBudgetError(
+        'mhchem group nesting depth $_depth exceeds maxNestingDepth ($limit).',
+        budgetName: 'maxNestingDepth',
+        limit: limit,
+        actual: _depth,
+      );
+    }
+    try {
+      return body();
+    } finally {
+      _depth--;
     }
   }
-  if (firstReplace < 0) {
-    return input;
-  }
-  final StringBuffer sb = StringBuffer()
-    ..write(input.substring(0, firstReplace));
-  for (int i = firstReplace; i < len; i++) {
-    final int cu = input.codeUnitAt(i);
-    if (cu == 0x0A) {
-      sb.writeCharCode(0x20);
-    } else if (cu == 0x2212 || cu == 0x2013 || cu == 0x2014) {
-      sb.writeCharCode(0x2D);
-    } else {
-      sb.writeCharCode(cu);
-    }
-  }
-  return sb.toString();
 }
 
-String _translateCe(String input, {required int depth, required int maxDepth}) {
-  if (depth > maxDepth) {
-    throw TexMathBudgetError(
-      'mhchem group nesting depth $depth exceeds maxNestingDepth ($maxDepth).',
-      budgetName: 'maxNestingDepth',
-      limit: maxDepth,
-      actual: depth,
-    );
-  }
-  final StringBuffer out = StringBuffer();
-  int i = 0;
-  final int len = input.length;
-  bool atTermStart = true;
+final RegExp _dashPattern = RegExp('[\u2212\u2013\u2014]');
 
-  while (i < len) {
-    final int ch = input.codeUnitAt(i);
+String _normalizeMhchemInput(String input) => input
+    .replaceAll('\n', ' ')
+    .replaceAll(_dashPattern, '-')
+    .replaceAll('\u2026', '...');
 
-    // Whitespace
-    if (_isSpace(ch)) {
-      while (i < len && _isSpace(input.codeUnitAt(i))) {
-        i++;
-      }
-      if (out.isNotEmpty) {
-        out.writeCharCode(0x20);
-      }
-      atTermStart = true;
-      continue;
-    }
+/// An empty box as tall as a letter, so that a script beside it stands at the
+/// same height whatever the symbol before it is.
+const String _scriptBase = r'{\vphantom{A}}';
 
-    // Inline math escape $...$
-    if (ch == 0x24) {
-      final int close = _findClosingDollar(input, i + 1);
-      out.write(input.substring(i + 1, close));
-      i = close < len ? close + 1 : len;
-      atTermStart = false;
-      continue;
-    }
+String _superscript(String content) => '$_scriptBase^{$content}';
 
-    // Braced group {...}
-    if (ch == 0x7B) {
-      final int end = _findMatchingBrace(input, i);
-      final String inner = input.substring(i + 1, end);
-      out.writeCharCode(0x7B);
-      out.write(_translateCe(inner, depth: depth + 1, maxDepth: maxDepth));
-      out.writeCharCode(0x7D);
-      i = end < len ? end + 1 : len;
-      atTermStart = false;
-      continue;
-    }
+String _subscript(String content) => '${_scriptBase}_{\\smash[t]{$content}}';
 
-    // Control sequence (e.g. \text{...}, \alpha, \bond{...})
-    if (ch == 0x5C) {
-      final int csEnd = _scanControlSequenceEnd(input, i);
-      final String cs = input.substring(i + 1, csEnd);
-      if (cs == 'bond' && csEnd < len && input.codeUnitAt(csEnd) == 0x7B) {
-        final int braceEnd = _findMatchingBrace(input, csEnd);
-        final String bondSpec = input.substring(csEnd + 1, braceEnd).trim();
-        out.write(_translateBond(bondSpec));
-        i = braceEnd < len ? braceEnd + 1 : len;
-        atTermStart = false;
-        continue;
-      }
-      if ((cs == 'text' || cs == 'mathrm' || cs == 'ce') &&
-          csEnd < len &&
-          input.codeUnitAt(csEnd) == 0x7B) {
-        final int braceEnd = _findMatchingBrace(input, csEnd);
-        out.write(input.substring(i, braceEnd < len ? braceEnd + 1 : len));
-        i = braceEnd < len ? braceEnd + 1 : len;
-        atTermStart = false;
-        continue;
-      }
-      out.write(input.substring(i, csEnd));
-      i = csEnd;
-      atTermStart = false;
-      continue;
-    }
-
-    // Reaction arrows: <=>>, <<=>, <--> , <->, <=>, ->, <-
-    if (ch == 0x3C || ch == 0x2D) {
-      final ({String tex, int length})? arrow = _matchReactionArrow(input, i);
-      if (arrow != null) {
-        i += arrow.length;
-        String? above;
-        String? below;
-        if (i < len && input.codeUnitAt(i) == 0x5B) {
-          final int end1 = _findMatchingBracket(input, i);
-          above = input.substring(i + 1, end1).trim();
-          i = end1 < len ? end1 + 1 : len;
-          if (i < len && input.codeUnitAt(i) == 0x5B) {
-            final int end2 = _findMatchingBracket(input, i);
-            below = input.substring(i + 1, end2).trim();
-            i = end2 < len ? end2 + 1 : len;
-          }
-        }
-        out.writeCharCode(0x20);
-        out.write(_formatArrowTex(arrow.tex, above: above, below: below));
-        out.writeCharCode(0x20);
-        atTermStart = true;
-        continue;
-      }
-    }
-
-    // Gas (^) and precipitate (v) tokens when standalone.
-    if ((ch == 0x5E || ch == 0x76) &&
-        atTermStart &&
-        (i + 1 >= len || _isDelimiterOrSpace(input.codeUnitAt(i + 1)))) {
-      out.write(ch == 0x5E ? r'\uparrow ' : r'\downarrow ');
-      i++;
-      atTermStart = true;
-      continue;
-    }
-
-    // Leading isotope prescripts: ^{238}_{92}U or _{92}^{238}U
-    if (atTermStart && (ch == 0x5E || ch == 0x5F)) {
-      String? sup;
-      String? sub;
-      while (i < len &&
-          (input.codeUnitAt(i) == 0x5E || input.codeUnitAt(i) == 0x5F)) {
-        final bool isSup = input.codeUnitAt(i) == 0x5E;
-        i++;
-        final ({String content, int next}) parsed = _readScriptArg(input, i);
-        if (isSup) {
-          sup = parsed.content;
-        } else {
-          sub = parsed.content;
-        }
-        i = parsed.next;
-      }
-      out.write('{}');
-      if (sub != null) {
-        out.write('_{$sub}');
-      }
-      if (sup != null) {
-        out.write('^{$sup}');
-      }
-      atTermStart = false;
-      continue;
-    }
-
-    // Explicit superscript/subscript charges like ^{2+}, ^2+, _{2}
-    if (ch == 0x5E || ch == 0x5F) {
-      final bool isSup = ch == 0x5E;
-      i++;
-      if (i < len && input.codeUnitAt(i) == 0x7B) {
-        final int end = _findMatchingBrace(input, i);
-        final String inner = input.substring(i + 1, end);
-        out.write(isSup ? '^{\\mathrm{$inner}}' : '_{\\mathrm{$inner}}');
-        i = end < len ? end + 1 : len;
-      } else {
-        final int start = i;
-        while (i < len &&
-            (_isDigit(input.codeUnitAt(i)) ||
-                input.codeUnitAt(i) == 0x2B ||
-                input.codeUnitAt(i) == 0x2D)) {
-          i++;
-        }
-        final String raw = input.substring(start, i);
-        if (raw.isNotEmpty) {
-          out.write(isSup ? '^{$raw}' : '_{$raw}');
-        }
-      }
-      atTermStart = false;
-      continue;
-    }
-
-    // Standalone + operator between species vs trailing ionic charge
-    if (ch == 0x2B) {
-      final bool hasPreceding = out.isNotEmpty && !atTermStart;
-      final bool endsSpecies =
-          i + 1 >= len ||
-          _isSpace(input.codeUnitAt(i + 1)) ||
-          input.codeUnitAt(i + 1) == 0x5D ||
-          input.codeUnitAt(i + 1) == 0x29 ||
-          input.codeUnitAt(i + 1) == 0x7D;
-      if (hasPreceding && endsSpecies) {
-        out.write('^{+}');
-      } else {
-        out.write(' + ');
-      }
-      i++;
-      atTermStart = !hasPreceding || !endsSpecies;
-      continue;
-    }
-
-    // Minus: trailing ionic charge vs single bond vs operator
-    if (ch == 0x2D) {
-      final bool hasPreceding = out.isNotEmpty && !atTermStart;
-      final bool followedBySpace =
-          i + 1 < len && _isSpace(input.codeUnitAt(i + 1));
-      final bool endsSpecies =
-          i + 1 >= len ||
-          _isSpace(input.codeUnitAt(i + 1)) ||
-          input.codeUnitAt(i + 1) == 0x5D ||
-          input.codeUnitAt(i + 1) == 0x29 ||
-          input.codeUnitAt(i + 1) == 0x7D ||
-          input.codeUnitAt(i + 1) == 0x2C;
-      if (!hasPreceding && followedBySpace) {
-        out.write(' - ');
-        atTermStart = true;
-      } else if (hasPreceding && endsSpecies) {
-        out.write('^{-}');
-        atTermStart = false;
-      } else {
-        out.write('-');
-        atTermStart = false;
-      }
-      i++;
-      continue;
-    }
-
-    // Double bond `=` and triple bond `#`
-    if (ch == 0x3D) {
-      out.write('=');
-      i++;
-      atTermStart = false;
-      continue;
-    }
-    if (ch == 0x23) {
-      out.write(r'\equiv ');
-      i++;
-      atTermStart = false;
-      continue;
-    }
-
-    // Numbers: stoichiometric coefficient at term start vs subscript inside formula
-    if (_isDigit(ch)) {
-      final int start = i;
-      while (i < len && _isDigit(input.codeUnitAt(i))) {
-        i++;
-      }
-      final String digits = input.substring(start, i);
-      if (atTermStart) {
-        out.write(digits);
-        if (i < len && _isAsciiAlpha(input.codeUnitAt(i))) {
-          out.write(r'\,');
-        }
-        atTermStart = false;
-      } else {
-        // Check if trailing charge like Zn2+
-        if (i < len &&
-            (input.codeUnitAt(i) == 0x2B || input.codeUnitAt(i) == 0x2D) &&
-            (i + 1 >= len || _isDelimiterOrSpace(input.codeUnitAt(i + 1)))) {
-          final String sign = input.substring(i, i + 1);
-          i++;
-          out.write('^{$digits$sign}');
-        } else {
-          out.write('_{$digits}');
-        }
-      }
-      continue;
-    }
-
-    // Letters -> upright roman chemical element/group symbols
-    if (_isAsciiAlpha(ch)) {
-      final int start = i;
-      while (i < len && _isAsciiAlpha(input.codeUnitAt(i))) {
-        i++;
-      }
-      final String letters = input.substring(start, i);
-      out.write('\\mathrm{$letters}');
-      atTermStart = false;
-      continue;
-    }
-
-    // Parentheses/brackets/punctuation
-    out.writeCharCode(ch);
-    i++;
-    atTermStart = ch == 0x28 || ch == 0x5B || ch == 0x2C;
-  }
-
-  return out.toString().trim();
+/// A fraction that is set in text size in display style and in the size of
+/// its surroundings elsewhere.
+String _textFraction(String numerator, String denominator) {
+  final String fraction = '\\frac{$numerator}{$denominator}';
+  return '\\mathchoice{\\textstyle$fraction}{$fraction}{$fraction}{$fraction}';
 }
 
-final RegExp _puWhitespacePattern = RegExp(r'\s+');
-final RegExp _puSciPattern = RegExp(r'^([+-]?\d+(?:\.\d+)?)[eE]([+-]?\d+)$');
-final RegExp _looksLikeNumberPattern = RegExp(
-  r'^[+-]?\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?$',
+// ---------------------------------------------------------------------------
+// Chemical formulas
+// ---------------------------------------------------------------------------
+
+const String _greekNames =
+    'alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|'
+    'omicron|pi|rho|sigma|tau|upsilon|phi|chi|psi|omega|'
+    'Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega';
+const String _greekLetters = '\u0391-\u03A9\u03B1-\u03C9\u00B5';
+const String _greekCommand =
+    '\\\\(?:$_greekNames)(?![a-zA-Z])(?:\\{\\}|[ \\t]+)?';
+
+/// Letters of element symbols, groups and words, with Greek letters by name
+/// or as characters.
+final RegExp _symbolPattern = RegExp(
+  '(?:[A-Za-z?@$_greekLetters]|$_greekCommand)+',
+);
+final RegExp _greekCommandPattern = RegExp(_greekCommand);
+final RegExp _greekSymbolPattern = RegExp(
+  '^(?:[$_greekLetters]|$_greekCommand)\$',
 );
 
-String _translatePu(String input) {
-  final List<String> tokens = input.trim().split(_puWhitespacePattern);
-  if (tokens.isEmpty) {
-    return '';
-  }
-  final StringBuffer out = StringBuffer();
-  for (int idx = 0; idx < tokens.length; idx++) {
-    final String part = tokens[idx];
-    if (part.isEmpty) {
-      continue;
-    }
-    if (idx > 0) {
-      out.write(idx == 1 && _looksLikeNumber(tokens[0]) ? r'\,' : r'\,');
-    }
-    out.write(_translatePuToken(part));
-  }
-  return out.toString();
+/// Abbreviations whose lower-case first letter is not a variable amount.
+final RegExp _abbreviationPattern = RegExp(
+  r'(?:pH|pOH|pC|pK|iPr|iBu)(?![a-zA-Z])',
+);
+
+/// A number, a fraction or a single variable in front of a symbol.
+final RegExp _amountPattern = RegExp(
+  r'(?:\([+-]?\d+/\d+\)|(?:\d+|\$[a-z]\$|[a-z])/\d+|\d+[.,]\d+|\.\d+|\d+)'
+  r'(?:[a-z](?=\s*[A-Z])|\$[a-z]\$)?'
+  r'|\$[a-z]\$|[a-z](?=\s*[A-Z])',
+);
+final RegExp _orbitalPattern = RegExp(r'\d[spdfgh](?![a-zA-Z])(?!\s*[A-Z])');
+final RegExp _amountFractionPattern = RegExp(
+  r'^(\d+|\$[a-z]\$|[a-z])/(\d+)(.*)$',
+);
+
+/// A one-letter prefix such as the `n-` of `n-Pr`, which is set in italics.
+final RegExp _prefixPattern = RegExp(r'([a-z])-(?=[a-zA-Z])');
+
+final RegExp _bareSuperscriptPattern = RegExp(
+  r"\d+[+-]+|\d+|[a-z][+-]+|[.*](?:[+-]+)?|[+-]+|'+|[^\s{}\\]",
+);
+final RegExp _bareSubscriptPattern = RegExp(r'[+-]?\d+|[^\s{}\\]');
+
+/// A state of aggregation such as `(aq)`, `(g)` or `($c$)`.
+final RegExp _phasePattern = RegExp(
+  r'\(((?:\\ca\s*)?(?:[a-z]{1,3}|\$[^$]*\$)(?:,(?:[^()$]|\$[^$]*\$)*)?)\)',
+);
+final RegExp _phasePiecePattern = RegExp(r'\\ca\s*|\$([^$]*)\$|[a-z]+|.');
+
+final RegExp _openDelimiterPattern = RegExp(
+  r'\\left(?![a-zA-Z])\s*(?:\\[a-zA-Z]+|\\.|.)|\\\{|[(\[]',
+);
+final RegExp _closeDelimiterPattern = RegExp(
+  r'\\right(?![a-zA-Z])\s*(?:\\[a-zA-Z]+|\\.|.)|\\\}|[)\]]',
+);
+
+/// Operators with space on both sides, when space or the start of the formula
+/// comes before them.
+final RegExp _spacedOperatorPattern = RegExp(
+  r'(?:(\\pm|\\approx)|\$(\\pm|\\approx)\$|\+-)(?=\s|$|\{\}\S)(?:\{\})?',
+);
+
+final RegExp _digitsPattern = RegExp(r'\d+');
+final RegExp _signsPattern = RegExp('[+-]+');
+final RegExp _plusSignsPattern = RegExp(r'\++');
+final RegExp _lowerCaseSymbolPattern = RegExp(r'^\\mathrm\{[a-z]\}$');
+final RegExp _oxidationPattern = RegExp(r'^[+-]?[IVX]+$');
+
+/// The parts of a script in braces: mathematics, a command, a fraction, a
+/// decimal number, letters, or any other character.
+final RegExp _scriptPiecePattern = RegExp(
+  r'\$([^$]*)\$|(\\)|(\d+|[a-z])/(\d+)|(\d+[.,]\d+)|([A-Za-z]+)|.',
+);
+
+/// What follows a single letter that names a species and is not a variable.
+final RegExp _namedIndexPattern = RegExp(r"\s*['*=]");
+
+/// The parts of a group in braces: mathematics, a Greek letter, any other
+/// command, or text.
+final RegExp _groupPiecePattern = RegExp(
+  '\\\$([^\$]*)\\\$|($_greekCommand)|(\\\\)|[^\\\\\$]+',
+);
+
+const (String, String) _toRight = (r'\longrightarrow', r'\xrightarrow');
+const (String, String) _equilibrium = (
+  r'\mhchemlongrightleftharpoons',
+  r'\mhchemxrightleftharpoons',
+);
+
+/// Each arrow with its command without labels and its command with them. A
+/// longer arrow comes before one it starts with.
+const Map<String, (String, String)> _reactionArrows =
+    <String, (String, String)>{
+      '<=>>': (r'\mhchemlongRightleftharpoons', r'\mhchemxRightleftharpoons'),
+      '<<=>': (r'\mhchemlongLeftrightharpoons', r'\mhchemxLeftrightharpoons'),
+      '<-->': (r'\mhchemlongleftrightarrows', r'\mhchemxleftrightarrows'),
+      '<->': (r'\longleftrightarrow', r'\xleftrightarrow'),
+      '<=>': _equilibrium,
+      '->': _toRight,
+      '<-': (r'\longleftarrow', r'\xleftarrow'),
+      '\u2192': _toRight,
+      '\u27F6': _toRight,
+      '\u21CC': _equilibrium,
+    };
+
+/// What stands just before the reading position.
+enum _Before {
+  /// The start of the formula, or an operator, arrow or separator that brings
+  /// its own space.
+  boundary,
+
+  /// An opening delimiter.
+  opening,
+
+  /// Anything else.
+  content,
 }
 
-String _translatePuToken(String token) {
-  // Handle scientific notation e.g. 6.022e23 or 6.022e-5
-  final RegExpMatch? sciMatch = _puSciPattern.firstMatch(token);
-  if (sciMatch != null) {
-    return '${sciMatch.group(1)} \\cdot 10^{${sciMatch.group(2)}}';
-  }
-  if (_looksLikeNumber(token)) {
-    return token;
+/// An amount and a symbol with its scripts, held until what follows them is
+/// known.
+final class _Term {
+  String? amount;
+  bool isAmountSpaced = false;
+  String? leftSuperscript;
+  String? leftSubscript;
+  String symbol = '';
+  String? superscript;
+  String? subscript;
+
+  /// The symbol is a Greek letter, mathematics or an orbital, whose hyphen
+  /// joins it to a name.
+  bool isLocant = false;
+  bool isOrbital = false;
+
+  /// The superscript was read first, so both scripts stand above each other.
+  bool isStacked = false;
+  bool isOxidationState = false;
+  bool isBracedSuperscript = false;
+
+  bool get isEmpty => amount == null && symbol.isEmpty && !hasScripts;
+
+  bool get hasScripts => superscript != null || subscript != null;
+
+  /// Only an amount has been read, so a space belongs to it.
+  bool get isBareAmount => amount != null && symbol.isEmpty && !hasScripts;
+}
+
+final class _FormulaTranslator {
+  _FormulaTranslator(this._source, this._nesting);
+
+  final String _source;
+  final _Nesting _nesting;
+  final StringBuffer _out = StringBuffer();
+  int _pos = 0;
+  _Term _term = _Term();
+  _Before _before = _Before.boundary;
+
+  /// A space was read that is written unless what follows brings its own.
+  bool _hasGap = false;
+
+  /// The last thing written is a term, and not a bond or a delimiter.
+  bool _isAfterTerm = false;
+
+  /// Alignment tabs and line breaks belong to the surrounding environment, so
+  /// a formula with one is not a group.
+  bool _hasAlignment = false;
+
+  bool get _atEnd => _pos >= _source.length;
+
+  /// Whether space or a boundary stands before the reading position.
+  bool get _isApart => _term.isEmpty
+      ? _hasGap || _before == _Before.boundary
+      : _term.isAmountSpaced;
+
+  /// Whether a sign at the reading position belongs to the amount after it.
+  bool get _isBeforeAmount =>
+      _term.isEmpty && !_hasGap && _before != _Before.content;
+
+  String translate() {
+    final String tex = _translateBody();
+    return _hasAlignment || tex.isEmpty ? tex : '{$tex}';
   }
 
-  // Handle unit combinations with `/` and `^` like `m/s^2` or `mol^-1`.
-  final StringBuffer out = StringBuffer();
-  int i = 0;
-  while (i < token.length) {
-    final int ch = token.codeUnitAt(i);
-    if (ch == 0x5E) {
-      i++;
-      if (i < token.length && token.codeUnitAt(i) == 0x7B) {
-        final int end = _findMatchingBrace(token, i);
-        out.write('^{${token.substring(i + 1, end)}}');
-        i = end < token.length ? end + 1 : token.length;
-      } else {
-        final int start = i;
-        while (i < token.length &&
-            (_isDigit(token.codeUnitAt(i)) ||
-                token.codeUnitAt(i) == 0x2D ||
-                token.codeUnitAt(i) == 0x2B)) {
-          i++;
-        }
-        out.write('^{${token.substring(start, i)}}');
+  String _translateBody() {
+    while (!_atEnd) {
+      _readNext();
+    }
+    _endTerm();
+    return _out.toString();
+  }
+
+  /// Translates chemistry inside an arrow label or a command argument.
+  String _formula(String source) => _nesting.enter(
+    () => _FormulaTranslator(source.trim(), _nesting)._translateBody(),
+  );
+
+  void _readNext() {
+    if (_isSpace(_source.codeUnitAt(_pos))) {
+      _readSpace();
+      return;
+    }
+    final bool isRead =
+        _readArrow() ||
+        _readGasOrPrecipitate() ||
+        _readSpacedOperator() ||
+        _readPhase() ||
+        _readAmount() ||
+        _readScript() ||
+        _readOperatorOrBond() ||
+        _readSeparator() ||
+        _readSymbol() ||
+        _readDelimiter() ||
+        _readMath() ||
+        _readGroup() ||
+        _readCommand();
+    if (!isRead) {
+      _readOther();
+    }
+  }
+
+  // Writing -----------------------------------------------------------------
+
+  void _writeGap() {
+    if (_hasGap) {
+      _out.write('~');
+      _hasGap = false;
+    }
+  }
+
+  /// Writes [tex] after the current term, with the space that was read before
+  /// it. An amount is set apart from it when [isCounted].
+  void _writeContent(String tex, {bool isCounted = true}) {
+    _endTerm(isCounted: isCounted);
+    _writeGap();
+    _out.write(tex);
+    _before = _Before.content;
+    _isAfterTerm = false;
+  }
+
+  /// Writes [tex], which replaces the space around it.
+  void _writeBoundary(String tex) {
+    _endTerm();
+    _hasGap = false;
+    _out.write(tex);
+    _before = _Before.boundary;
+    _isAfterTerm = false;
+  }
+
+  /// Writes the current term. [isCounted] tells that its amount counts what
+  /// is written next.
+  void _endTerm({bool isCounted = false}) {
+    final _Term term = _term;
+    if (term.isEmpty) {
+      return;
+    }
+    _term = _Term();
+    final bool isBeside = _isAfterTerm && !_hasGap;
+    _isAfterTerm = true;
+    _writeGap();
+    if (term.amount case final String amount) {
+      final bool isMultiplier =
+          term.symbol.isNotEmpty || (isCounted && !term.hasScripts);
+      _out.write(_formatAmount(amount, isMultiplier: isMultiplier));
+      if (isMultiplier && !term.isOrbital) {
+        _out.write(r'\,');
       }
-      continue;
     }
-    if (_isAsciiAlpha(ch)) {
-      final int start = i;
-      while (i < token.length && _isAsciiAlpha(token.codeUnitAt(i))) {
-        i++;
+    if (term.leftSuperscript != null || term.leftSubscript != null) {
+      if (isBeside) {
+        _out.write(r'\mkern2mu');
       }
-      out.write('\\mathrm{${token.substring(start, i)}}');
-      continue;
+      _writeLeftScripts(term.leftSuperscript ?? '', term.leftSubscript ?? '');
     }
-    if (ch == 0x2A) {
-      out.write(r'\cdot ');
-      i++;
-      continue;
-    }
-    out.writeCharCode(ch);
-    i++;
+    _out.write(term.symbol);
+    _writeScripts(term);
+    _before = _Before.content;
   }
-  return out.toString();
-}
 
-bool _looksLikeNumber(String s) => _looksLikeNumberPattern.hasMatch(s);
-
-({String tex, int length})? _matchReactionArrow(String input, int index) {
-  const List<(String, String)> arrows = <(String, String)>[
-    ('<=>>', r'\rightleftharpoons'),
-    ('<<=>', r'\rightleftharpoons'),
-    ('<-->', r'\longleftrightarrow'),
-    ('<->', r'\leftrightarrow'),
-    ('<=>', r'\rightleftharpoons'),
-    ('->', r'\longrightarrow'),
-    ('<-', r'\longleftarrow'),
-  ];
-  for (final (String pattern, String tex) in arrows) {
-    if (input.startsWith(pattern, index)) {
-      return (tex: tex, length: pattern.length);
-    }
-  }
-  return null;
-}
-
-String _formatArrowTex(String baseArrow, {String? above, String? below}) {
-  final String? extCmd = switch (baseArrow) {
-    r'\longrightarrow' => r'\xrightarrow',
-    r'\longleftarrow' => r'\xleftarrow',
-    r'\longleftrightarrow' => r'\xleftrightarrow',
-    r'\leftrightarrow' => r'\xleftrightarrow',
-    r'\rightleftharpoons' => r'\xrightleftharpoons',
-    _ => null,
-  };
-  if ((above == null || above.isEmpty) && (below == null || below.isEmpty)) {
-    return baseArrow;
-  }
-  final String topArg = above == null || above.isEmpty ? '' : above;
-  if (extCmd != null) {
-    if (below != null && below.isNotEmpty) {
-      return '$extCmd[$below]{$topArg}';
-    }
-    return '$extCmd{$topArg}';
-  }
-  if (below != null && below.isNotEmpty) {
-    return '\\underset{$below}{\\overset{$topArg}{$baseArrow}}';
-  }
-  return '\\overset{$topArg}{$baseArrow}';
-}
-
-String _translateBond(String spec) {
-  switch (spec) {
-    case '-':
-    case '1':
-    case 'single':
-      return '-';
-    case '=':
-    case '2':
-    case 'double':
-      return '=';
-    case '#':
-    case '3':
-    case 'triple':
-      return r'\equiv ';
-    case '~':
-      return r'\sim ';
-    case '->':
-      return r'\rightarrow ';
-    case '<-':
-      return r'\leftarrow ';
-    default:
-      return spec;
-  }
-}
-
-({String content, int next}) _readScriptArg(String input, int index) {
-  if (index >= input.length) {
-    return (content: '', next: index);
-  }
-  if (input.codeUnitAt(index) == 0x7B) {
-    final int end = _findMatchingBrace(input, index);
-    return (
-      content: input.substring(index + 1, end),
-      next: end < input.length ? end + 1 : input.length,
+  /// Writes scripts that end where the symbol begins, so that the narrower
+  /// one stands right.
+  void _writeLeftScripts(String superscript, String subscript) {
+    _out.write(
+      '$_scriptBase^{\\hphantom{$superscript}}_{\\hphantom{$subscript}}'
+      r'\mkern-1.5mu'
+      '$_scriptBase^{\\smash[t]{\\vphantom{2}}\\llap{$superscript}}'
+      '_{\\vphantom{2}\\llap{\\smash[t]{$subscript}}}',
     );
   }
-  return (content: input.substring(index, index + 1), next: index + 1);
+
+  void _writeScripts(_Term term) {
+    final String? superscript = term.superscript;
+    final String? subscript = term.subscript;
+    if (superscript != null && subscript != null && term.isStacked) {
+      _out.write('$_scriptBase^{$superscript}_{\\smash[t]{$subscript}}');
+      return;
+    }
+    if (superscript != null && term.isOxidationState) {
+      _out.write(_superscript(superscript));
+    }
+    if (subscript != null) {
+      _out.write(_subscript(subscript));
+    }
+    if (superscript != null && !term.isOxidationState) {
+      _out.write(_superscript(superscript));
+    }
+  }
+
+  /// The comma of an amount that multiplies something is a decimal comma,
+  /// which has no space after it.
+  static String _formatAmount(String amount, {required bool isMultiplier}) {
+    final bool isSigned = amount.startsWith('+') || amount.startsWith('-');
+    String text = isSigned ? amount.substring(1) : amount;
+    final RegExpMatch? fraction = _amountFractionPattern.firstMatch(text);
+    if (fraction != null) {
+      text =
+          _textFraction(fraction.group(1)!, fraction.group(2)!) +
+          fraction.group(3)!;
+    }
+    text = text.replaceAll(r'$', '');
+    if (isMultiplier) {
+      text = text.replaceAll(',', '{,}');
+    }
+    return isSigned ? '{${amount[0]}$text}' : text;
+  }
+
+  // Reading -----------------------------------------------------------------
+
+  Match? _match(RegExp pattern, [int offset = 0]) =>
+      pattern.matchAsPrefix(_source, _pos + offset);
+
+  bool _isBreakAt(int index, [String breaks = '']) =>
+      index >= _source.length ||
+      _isSpace(_source.codeUnitAt(index)) ||
+      breaks.contains(_source[index]);
+
+  /// Reads `{...}` and returns what is inside.
+  String _readBraces() {
+    final int close = _findMatchingBrace(_source, _pos);
+    final String content = _source.substring(_pos + 1, close);
+    _pos = close < _source.length ? close + 1 : close;
+    return content;
+  }
+
+  /// Reads `$...$` and returns the mathematics inside.
+  String _readDollars() {
+    final int close = _closingDollar(_source, _pos);
+    final String content = _source.substring(_pos + 1, close);
+    _pos = close + 1;
+    return content;
+  }
+
+  void _skipSpace() {
+    while (!_atEnd && _isSpace(_source.codeUnitAt(_pos))) {
+      _pos++;
+    }
+  }
+
+  void _readSpace() {
+    _skipSpace();
+    if (_term.isBareAmount) {
+      _term.isAmountSpaced = true;
+      return;
+    }
+    if (_term.amount == null &&
+        _term.symbol.isEmpty &&
+        _term.hasScripts &&
+        (_hasGap || _before != _Before.content)) {
+      // The scripts belong to the symbol after the space.
+      return;
+    }
+    _endTerm();
+    _hasGap = _hasGap || _before != _Before.boundary;
+  }
+
+  bool _readArrow() {
+    for (final MapEntry<String, (String, String)> arrow
+        in _reactionArrows.entries) {
+      if (!_source.startsWith(arrow.key, _pos)) {
+        continue;
+      }
+      _pos += arrow.key.length;
+      final String above = _readArrowLabel();
+      final String below = _readArrowLabel();
+      final (String plain, String labelled) = arrow.value;
+      final String tex = above.isEmpty && below.isEmpty
+          ? plain
+          : '$labelled'
+                '${below.isEmpty ? '' : '[{$below}]'}{$above}';
+      _writeBoundary(' {}\\mathrel{$tex}{} ');
+      return true;
+    }
+    return false;
+  }
+
+  /// Reads `[...]` or `C[...]` with chemistry, `T[...]` with text or `M[...]`
+  /// with mathematics.
+  String _readArrowLabel() {
+    if (_atEnd) {
+      return '';
+    }
+    final String kind = 'TMC'.contains(_source[_pos]) ? _source[_pos] : '';
+    final int open = _pos + kind.length;
+    if (!_source.startsWith('[', open)) {
+      return '';
+    }
+    final int close = _findMatchingBracket(_source, open);
+    if (close >= _source.length) {
+      return '';
+    }
+    _pos = close + 1;
+    final String label = _source.substring(open + 1, close);
+    return switch (kind) {
+      _ when label.trim().isEmpty => '',
+      'T' => '\\text{$label}',
+      'M' => '$label ',
+      _ => _formula(label),
+    };
+  }
+
+  bool _readGasOrPrecipitate() {
+    if (!_isApart || !_term.isEmpty) {
+      return false;
+    }
+    for (final (String mark, String arrow) in const <(String, String)>[
+      ('(v)', r'\downarrow'),
+      ('(^)', r'\uparrow'),
+      ('v', r'\downarrow'),
+      ('^', r'\uparrow'),
+    ]) {
+      if (_source.startsWith(mark, _pos) && _isBreakAt(_pos + mark.length)) {
+        _pos += mark.length;
+        _hasGap = false;
+        _out.write(' $arrow{} ');
+        _before = _Before.content;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  bool _readSpacedOperator() {
+    final Match? match = _isApart ? _match(_spacedOperatorPattern) : null;
+    if (match == null) {
+      return false;
+    }
+    _pos = match.end;
+    _writeBoundary(' {}${match.group(1) ?? match.group(2) ?? r'\pm'}{} ');
+    return true;
+  }
+
+  Match? _matchPhase() {
+    final Match? match = _match(_phasePattern);
+    return match != null && _isBreakAt(match.end, ',;)]}') ? match : null;
+  }
+
+  bool _readPhase() {
+    final Match? match = _matchPhase();
+    if (match == null) {
+      return false;
+    }
+    _pos = match.end;
+    _endTerm();
+    _hasGap = false;
+    _writeContent('\\mskip2mu ${_phase(match.group(1)!)}');
+    return true;
+  }
+
+  static String _phase(String content) {
+    final StringBuffer out = StringBuffer('(');
+    for (final RegExpMatch piece in _phasePiecePattern.allMatches(content)) {
+      final String text = piece.group(0)!;
+      if (piece.group(1) case final String math) {
+        out.write('$math ');
+      } else if (text.startsWith(r'\ca')) {
+        out.write(r'{\sim}');
+      } else if (_isAsciiAlpha(text.codeUnitAt(0))) {
+        out.write('\\mathrm{$text}');
+      } else {
+        out.write(text);
+      }
+    }
+    out.write(')');
+    return out.toString();
+  }
+
+  /// Reads digits that count the atoms of the symbol before them, or what
+  /// stands in front of a symbol: an amount, a prefix or a shell number.
+  bool _readAmount() {
+    if (!_term.isEmpty) {
+      final Match? count = _match(_digitsPattern);
+      if (count == null) {
+        return false;
+      }
+      if (_term.symbol.isNotEmpty && _term.subscript == null) {
+        _pos = count.end;
+        _addSubscript(count.group(0)!);
+        return true;
+      }
+      if (_term.isBareAmount) {
+        // `$x$ 2` sets two amounts beside each other.
+        final bool isSpaced = _term.isAmountSpaced;
+        _endTerm();
+        _hasGap = isSpaced;
+      } else {
+        _endTerm();
+      }
+    }
+    if (_match(_abbreviationPattern) != null) {
+      return false;
+    }
+    final Match? prefix = _match(_prefixPattern);
+    if (prefix != null) {
+      _pos = prefix.end;
+      _writeContent('${prefix.group(1)} \\text{-}');
+      return true;
+    }
+    final Match? orbital = _match(_orbitalPattern);
+    if (orbital != null) {
+      _pos = orbital.end;
+      _term
+        ..amount = orbital.group(0)![0]
+        ..symbol = '\\mathrm{${orbital.group(0)![1]}}'
+        ..isLocant = true
+        ..isOrbital = true;
+      return true;
+    }
+    final bool isSigned =
+        _isBeforeAmount && (_source[_pos] == '+' || _source[_pos] == '-');
+    final Match? amount = _match(_amountPattern, isSigned ? 1 : 0);
+    if (amount == null) {
+      return false;
+    }
+    _term.amount = _source.substring(_pos, amount.end);
+    _pos = amount.end;
+    return true;
+  }
+
+  bool _readScript() {
+    final String mark = _source[_pos];
+    if (mark == "'") {
+      _pos++;
+      _addSuperscript(r'\prime ');
+      return true;
+    }
+    if (mark != '^' && mark != '_') {
+      return false;
+    }
+    _pos++;
+    if (_isBreakAt(_pos)) {
+      return true;
+    }
+    final bool isSuperscript = mark == '^';
+    switch (_source[_pos]) {
+      case '{':
+        final String content = _readBraces();
+        if (content.trim().isEmpty) {
+          _endTerm();
+        } else {
+          _addScript(content, isSuperscript: isSuperscript);
+        }
+      case r'$':
+        final String math = '${_readDollars()} ';
+        if (isSuperscript) {
+          _addSuperscript(math + _readSigns());
+        } else {
+          _addSubscript(math);
+        }
+      case r'\':
+        final int end = _argumentsEnd(_source, _commandEnd(_source, _pos));
+        final String command = _source.substring(_pos, end);
+        _pos = end;
+        _addScript(
+          isSuperscript ? command + _readSigns() : command,
+          isSuperscript: isSuperscript,
+        );
+      default:
+        if (isSuperscript) {
+          _readBareSuperscript();
+        } else if (_match(_bareSubscriptPattern) case final Match index) {
+          _pos = index.end;
+          _addScript(index.group(0)!, isSuperscript: false);
+        }
+    }
+    return true;
+  }
+
+  String _readSigns() {
+    final Match? signs = _match(_signsPattern);
+    if (signs == null) {
+      return '';
+    }
+    _pos = signs.end;
+    return signs.group(0)!;
+  }
+
+  void _readBareSuperscript() {
+    final Match? match = _match(_bareSuperscriptPattern);
+    if (match == null) {
+      return;
+    }
+    final Match? digits = _match(_digitsPattern);
+    int end = match.end;
+    if (digits != null && _term.isLocant && !_isBreakAt(end, ',;)]}/')) {
+      // The hyphen after a hapticity or an occupied shell is not a charge.
+      end = digits.end;
+    }
+    if (digits != null &&
+        digits.end == end &&
+        (_term.symbol.isNotEmpty || _term.isBareAmount) &&
+        !_term.isAmountSpaced &&
+        _symbolPattern.matchAsPrefix(_source, end) != null) {
+      // The mass number of the symbol after it.
+      _endTerm();
+    }
+    final String content = _source.substring(_pos, end);
+    _pos = end;
+    _addScript(content, isSuperscript: true, isBraced: false);
+  }
+
+  void _addScript(
+    String content, {
+    required bool isSuperscript,
+    bool isBraced = true,
+  }) {
+    if (isSuperscript) {
+      final bool isOxidationState = _oxidationPattern.hasMatch(content);
+      _addSuperscript(
+        isOxidationState
+            ? '\\mathrm{$content}'
+            : _script(content, isSuperscript: true),
+        isBraced: isBraced,
+        isOxidationState: isOxidationState,
+      );
+      return;
+    }
+    final Match? phase = _phasePattern.matchAsPrefix(content);
+    if (phase != null && phase.end == content.length) {
+      if (_term.superscript != null) {
+        _endTerm();
+      }
+      _addSubscript('\\mskip1mu ${_phase(phase.group(1)!)}');
+      return;
+    }
+    _addSubscript(_script(content, isSuperscript: false));
+  }
+
+  void _addSuperscript(
+    String tex, {
+    bool isBraced = true,
+    bool isOxidationState = false,
+  }) {
+    if (_term.isOxidationState || _term.isStacked) {
+      _endTerm();
+    }
+    _term
+      ..superscript = (_term.superscript ?? '') + tex
+      ..isBracedSuperscript = isBraced
+      ..isOxidationState = isOxidationState;
+  }
+
+  void _addSubscript(String tex) {
+    if (_term.subscript != null) {
+      _endTerm();
+    }
+    _term
+      ..isStacked =
+          _term.superscript != null &&
+          !_term.isOxidationState &&
+          !(_term.symbol.isEmpty && _term.amount == null)
+      ..subscript = tex;
+  }
+
+  /// Translates the content of a script, where single letters are variables,
+  /// a dot in a superscript is a radical and `x` there is a neutral charge.
+  String _script(String content, {required bool isSuperscript}) {
+    final StringBuffer out = StringBuffer();
+    int i = 0;
+    while (i < content.length) {
+      final Match piece = _scriptPiecePattern.matchAsPrefix(content, i)!;
+      final String text = piece.group(0)!;
+      i = piece.end;
+      if (piece.group(1) case final String math) {
+        out.write('$math ');
+      } else if (piece.group(2) != null) {
+        final (:String tex, :int end) = _scriptCommand(content, piece.start);
+        out.write(tex);
+        i = end;
+      } else if (piece.group(3) case final String numerator) {
+        out.write(_textFraction(numerator, piece.group(4)!));
+      } else if (piece.group(5) case final String number) {
+        out.write(number.replaceAll(',', '{,}'));
+      } else if (piece.group(6) case final String letters) {
+        out.write(
+          _scriptLetters(letters, content, i, isSuperscript: isSuperscript),
+        );
+      } else {
+        switch (text) {
+          case ',':
+            out.write(r'{,}\mkern1mu ');
+          case '.' when isSuperscript:
+            out.write(r'\mkern1mu \bullet\mkern1mu ');
+          case "'" when isSuperscript:
+            out.write(r'\prime ');
+          case '{':
+            final int close = _findMatchingBrace(content, piece.start);
+            final String group = content.substring(i, close);
+            out.write(_nesting.enter(() => _groupText(group)));
+            i = close < content.length ? close + 1 : close;
+          default:
+            out.write(text);
+        }
+      }
+    }
+    return out.toString();
+  }
+
+  static String _scriptLetters(
+    String letters,
+    String content,
+    int end, {
+    required bool isSuperscript,
+  }) {
+    if (isSuperscript &&
+        letters.codeUnits.every((int unit) => unit == 0x78) &&
+        !_signsPattern.hasMatch(content)) {
+      return r'{\times}' * letters.length;
+    }
+    final bool isVariable =
+        letters.length == 1 &&
+        letters.toLowerCase() == letters &&
+        (isSuperscript ||
+            (letters != 'i' &&
+                _namedIndexPattern.matchAsPrefix(content, end) == null));
+    return isVariable ? '$letters ' : '\\mathrm{$letters}';
+  }
+
+  ({String tex, int end}) _scriptCommand(String content, int start) {
+    final Match? greek = _greekCommandPattern.matchAsPrefix(content, start);
+    if (greek != null) {
+      return (tex: '\\mathrm{${greek.group(0)}}', end: greek.end);
+    }
+    final int nameEnd = _commandEnd(content, start);
+    final int end = _argumentsEnd(content, nameEnd);
+    final String command = content.substring(start, end);
+    if (command.startsWith(r'\ce{') && command.endsWith('}')) {
+      return (
+        tex: _formula(command.substring(4, command.length - 1)),
+        end: end,
+      );
+    }
+    return (tex: _separated(command, nameEnd - start), end: end);
+  }
+
+  /// Keeps a command name without arguments apart from letters after it.
+  static String _separated(String command, int nameLength) =>
+      command.length == nameLength && _isAsciiAlpha(command.codeUnits.last)
+      ? '$command '
+      : command;
+
+  bool _readOperatorOrBond() {
+    final String mark = _source[_pos];
+    if (!'+-=#<>'.contains(mark)) {
+      return false;
+    }
+    if (mark == '#') {
+      _pos++;
+      _writeContent(r'{\equiv}');
+      return true;
+    }
+    final bool isOnSymbol = _term.symbol.isNotEmpty || _term.hasScripts;
+    if (mark == '+') {
+      _readPlus(isOnSymbol: isOnSymbol);
+    } else if (mark == '-') {
+      _readMinus(isOnSymbol: isOnSymbol);
+    } else {
+      _pos++;
+      if (_atEnd || (_isApart && _isBreakAt(_pos))) {
+        _writeBoundary(' {}$mark{} ');
+      } else {
+        _writeContent('{$mark}');
+      }
+    }
+    return true;
+  }
+
+  void _readPlus({required bool isOnSymbol}) {
+    if (isOnSymbol) {
+      final int signsEnd = _match(_signsPattern)!.end;
+      final int end = _isBreakAt(signsEnd, ',;)]}/')
+          ? signsEnd
+          : _match(_plusSignsPattern)!.end;
+      final String charge = _source.substring(_pos, end);
+      _pos = end;
+      _addSuperscript(charge);
+      return;
+    }
+    _pos++;
+    if (_isBeforeAmount && (_atEnd || !_isBreakAt(_pos))) {
+      _term.amount = '+';
+    } else {
+      _writeBoundary(' {}+{} ');
+    }
+  }
+
+  /// Writes a charge, the hyphen of a name, a minus sign or a single bond.
+  void _readMinus({required bool isOnSymbol}) {
+    _pos++;
+    final bool isBeforeDigit = _match(_digitsPattern) != null;
+    final bool isBeforeLetter = _match(_symbolPattern) != null;
+    if (isOnSymbol) {
+      if (_isBreakAt(_pos, ',;]}/') || _matchPhase() != null) {
+        _addSuperscript('-');
+        return;
+      }
+      final bool isAfterLocant =
+          _term.isLocant &&
+          !_term.isBracedSuperscript &&
+          (isBeforeDigit || isBeforeLetter);
+      final bool isAfterPrefix =
+          _term.amount != null &&
+          !_term.hasScripts &&
+          _lowerCaseSymbolPattern.hasMatch(_term.symbol) &&
+          isBeforeLetter;
+      final bool isHyphen =
+          isAfterLocant ||
+          isAfterPrefix ||
+          (isBeforeDigit && !_term.hasScripts);
+      _writeContent(isHyphen ? r'\text{-}' : '{-}');
+      return;
+    }
+    if (_term.isBareAmount && !_term.isAmountSpaced) {
+      if (isBeforeLetter) {
+        _writeContent(r'\text{-}', isCounted: false);
+      } else {
+        _writeBoundary(' {}-{} ');
+      }
+      return;
+    }
+    final bool isOperator =
+        (_atEnd && !_isBeforeOpening) ||
+        (_isApart && _isBreakAt(_pos)) ||
+        (_hasGap && isBeforeDigit);
+    if (isOperator) {
+      _writeBoundary(' {}-{} ');
+    } else {
+      _writeContent('{-}');
+    }
+  }
+
+  bool get _isBeforeOpening => _before == _Before.opening;
+
+  bool _readSeparator() {
+    final String mark = _source[_pos];
+    if (mark == ',' || mark == ';') {
+      _pos++;
+      final int width = !_atEnd && _isBreakAt(_pos) ? 6 : 3;
+      _writeBoundary('{$mark}\\mkern${width}mu ');
+      return true;
+    }
+    if (_source.startsWith('...', _pos)) {
+      _pos += 3;
+      final bool isBond = _term.symbol.isNotEmpty || _term.hasScripts;
+      _writeContent(isBond ? r'{{\cdot}{\cdot}{\cdot}}' : r'\ldots ');
+      return true;
+    }
+    if ('.*\u00B7\u2022'.contains(mark)) {
+      _pos++;
+      _writeBoundary(r'\,{\cdot}\,');
+      return true;
+    }
+    final bool isTab = mark == '&';
+    if (isTab || _source.startsWith(r'\\', _pos)) {
+      _pos += isTab ? 1 : 2;
+      _hasAlignment = true;
+      _writeBoundary(isTab ? '& ' : r'\\ ');
+      return true;
+    }
+    return false;
+  }
+
+  bool _readSymbol() {
+    final Match? match = _match(_symbolPattern);
+    if (match == null) {
+      return false;
+    }
+    if (_term.hasScripts &&
+        _term.symbol.isEmpty &&
+        (_term.amount == null || _term.isAmountSpaced)) {
+      // Scripts without a symbol of their own belong to this one.
+      _term = _Term()
+        ..amount = _term.amount
+        ..isAmountSpaced = _term.isAmountSpaced
+        ..leftSuperscript = _term.superscript
+        ..leftSubscript = _term.subscript;
+    } else if (!_term.isBareAmount) {
+      _endTerm();
+    }
+    final String letters = match.group(0)!;
+    _pos = match.end;
+    _term
+      ..symbol = '\\mathrm{$letters}'
+      ..isLocant = _greekSymbolPattern.hasMatch(letters);
+    return true;
+  }
+
+  /// Reads a delimiter. Scripts and charges attach to a closing one.
+  bool _readDelimiter() {
+    if (_match(_openDelimiterPattern) case final Match open) {
+      _pos = open.end;
+      _writeContent(open.group(0)!);
+      _before = _Before.opening;
+      return true;
+    }
+    if (_match(_closeDelimiterPattern) case final Match close) {
+      _pos = close.end;
+      _endTerm();
+      _term.symbol = close.group(0)!;
+      return true;
+    }
+    return false;
+  }
+
+  bool _readMath() {
+    if (_source[_pos] != r'$') {
+      return false;
+    }
+    final String math = _readDollars();
+    if (_term.isAmountSpaced && _term.isBareAmount) {
+      _term.symbol = '$math ';
+    } else {
+      _endTerm();
+      _term.symbol = '$math ';
+    }
+    _term.isLocant = true;
+    return true;
+  }
+
+  bool _readGroup() {
+    if (_source[_pos] != '{') {
+      return false;
+    }
+    final String content = _readBraces();
+    if (content.isEmpty) {
+      _endTerm();
+      return true;
+    }
+    if (!_term.isBareAmount) {
+      _endTerm();
+    }
+    _term.symbol = '{${_nesting.enter(() => _groupText(content))}}';
+    return true;
+  }
+
+  /// The body of a group in braces, which is text and not chemistry.
+  String _groupText(String content) {
+    if ((content.contains('^') || content.contains('_')) &&
+        !content.contains(r'\') &&
+        !content.contains(r'$')) {
+      return '\\mathrm{${content.replaceAll(' ', '~')}}';
+    }
+    final StringBuffer out = StringBuffer();
+    int i = 0;
+    while (i < content.length) {
+      final Match? piece = _groupPiecePattern.matchAsPrefix(content, i);
+      if (piece == null) {
+        out.write(content.substring(i));
+        break;
+      }
+      i = piece.end;
+      if (piece.group(1) case final String math) {
+        out.write('$math ');
+      } else if (piece.group(2) case final String greek) {
+        out.write('\\mathrm{$greek}');
+      } else if (piece.group(3) != null) {
+        final int nameEnd = _commandEnd(content, piece.start);
+        i = _argumentsEnd(content, nameEnd);
+        out.write(
+          _separated(content.substring(piece.start, i), nameEnd - piece.start),
+        );
+      } else {
+        out.write('\\text{${piece.group(0)}}');
+      }
+    }
+    return out.toString();
+  }
+
+  bool _readCommand() {
+    if (_source[_pos] != r'\') {
+      return false;
+    }
+    final int start = _pos;
+    final int nameEnd = _commandEnd(_source, start);
+    final String name = _source.substring(start + 1, nameEnd);
+    final bool hasArgument = _source.startsWith('{', nameEnd);
+    _pos = nameEnd;
+    switch (name) {
+      case 'ca':
+        _skipSpace();
+        _writeContent(r'{\sim}');
+      case 'bond' when hasArgument:
+        _writeContent('{${_bond(_readBraces().trim())}}');
+      case 'ce' when hasArgument:
+        _writeContent(_formula(_readBraces()));
+      case 'pu' when hasArgument:
+        final String quantity = _readBraces();
+        // A quantity stands against what is before it.
+        _endTerm(isCounted: true);
+        _hasGap = false;
+        _writeContent(
+          _nesting.enter(() => _translateQuantity(quantity, _nesting)),
+        );
+      case 'color' when hasArgument:
+        final String color = _readBraces();
+        if (_source.startsWith('{', _pos)) {
+          _writeContent('{\\color{$color}{${_formula(_readBraces())}}}');
+        } else {
+          _writeContent('\\color{$color}');
+          _before = _Before.boundary;
+        }
+      case 'underset' || 'overset' || 'frac' when hasArgument:
+        final String first = _formula(_readBraces());
+        final String second = _source.startsWith('{', _pos)
+            ? '{${_formula(_readBraces())}}'
+            : '';
+        _writeContent('\\$name{$first}$second');
+      case 'underbrace' when hasArgument:
+        final String body = _formula(_readBraces());
+        String label = '';
+        if (_source.startsWith('_{', _pos)) {
+          _pos++;
+          label = '_{${_formula(_readBraces())}}';
+        }
+        _writeContent('\\underbrace{$body}$label');
+      default:
+        _pos = _argumentsEnd(_source, nameEnd);
+        final String command = _separated(
+          _source.substring(start, _pos),
+          nameEnd - start,
+        );
+        if (command.endsWith(' ') && name.trim().isNotEmpty) {
+          _skipSpace();
+        }
+        _writeContent(command);
+    }
+    return true;
+  }
+
+  /// Punctuation and characters without a meaning in chemistry.
+  void _readOther() {
+    final String character = _source[_pos];
+    _pos++;
+    if (character == ':' || character.codeUnitAt(0) > 0x7F) {
+      _endTerm();
+      _hasGap = false;
+    }
+    _writeContent(character == '%' ? r'\%' : character, isCounted: false);
+  }
+}
+
+const String _tripleDash = r'\tripledash ';
+
+/// The TeX of a `\bond{...}` specification.
+String _bond(String specification) => switch (specification) {
+  '-' || '1' => '-',
+  '=' || '2' => '=',
+  '#' || '3' => r'\equiv ',
+  '~' => _tripleDash,
+  '~-' => '\\rlap{\\lower.1em{-}}\\raise.1em{$_tripleDash}',
+  '~--' || '~=' => '\\rlap{\\lower.2em{-}}\\rlap{\\raise.2em{$_tripleDash}}-',
+  '-~-' => '\\rlap{\\lower.2em{-}}\\rlap{\\raise.2em{-}}$_tripleDash',
+  '...' => r'{\cdot}{\cdot}{\cdot}',
+  '....' => r'{\cdot}{\cdot}{\cdot}{\cdot}',
+  '->' => r'\rightarrow ',
+  '<-' => r'\leftarrow ',
+  '<' => '<',
+  '>' => '>',
+  _ => throw TexMathSyntaxError(
+    'Unknown bond type "$specification" in \\bond.',
+  ),
+};
+
+// ---------------------------------------------------------------------------
+// Physical units
+// ---------------------------------------------------------------------------
+
+const String _numberSource = r'(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:\(\d+\))?';
+const String _exponentSource = r'(?:([+-]?\d+)|\{([^{}\\]*)\})';
+
+/// A value, with a power of ten after `e`, `E`, `*`, `x` or a times sign, or
+/// a power of any number.
+final RegExp _valuePattern = RegExp(
+  '($_numberSource)'
+  '(?:([eE])(?=[+-]?\\d|\\{)$_exponentSource'
+  '|\\s*(\\*|x|\u00D7|\\\\times|\\\\cdot)\\s*10\\^$_exponentSource'
+  '|\\^$_exponentSource)?'
+  '|(?:[eE]|(?:x|\u00D7)?10\\^)(?=[+-]?\\d|\\{)$_exponentSource',
+);
+final RegExp _valueSignPattern = RegExp(r'\+-|\\pm(?![a-zA-Z])|[+-]');
+final RegExp _comparisonPattern = RegExp(
+  r'(?:([<>=])|(\\approx)|\$(\\approx)\$)\s*',
+);
+final RegExp _valueSeparatorPattern = RegExp(
+  r'\s*(?:(\+-|\\pm(?![a-zA-Z]))|(-))\s*',
+);
+
+final RegExp _plainNumberPattern = RegExp(r'[+-]?\d+(?:[.,]\d+)?');
+final RegExp _unitPowerPattern = RegExp(r'\^?([+-]?\d+)');
+final RegExp _degreePattern = RegExp('(?:\u00B0|\\^o)(?=[CF](?![a-zA-Z]))');
+final RegExp _unitBreakPattern = RegExp(r'\s*(//?|[.*\u00B7])\s*|\s+');
+
+/// Translates a value and its unit.
+String _translateQuantity(String input, _Nesting nesting) {
+  final String source = input.trim().replaceAll('\u00B1', '+-');
+  final StringBuffer out = StringBuffer();
+  int i = 0;
+  final Match? comparison = _comparisonPattern.matchAsPrefix(source);
+  if (comparison != null) {
+    i = comparison.end;
+  }
+  final (:String tex, :int end) = _values(source, i);
+  if (tex.isEmpty) {
+    i = 0;
+  } else {
+    if (comparison != null) {
+      final String? command = comparison.group(2) ?? comparison.group(3);
+      out.write(command == null ? comparison.group(1) : '$command ');
+    }
+    out.write(tex);
+    i = end;
+  }
+  final String unit = source.substring(i).trim();
+  if (unit.isEmpty) {
+    return out.isEmpty ? '' : '{$out}';
+  }
+  if (tex.isNotEmpty) {
+    out.write('~');
+  }
+  out.write(_UnitTranslator(unit, nesting).translate());
+  return '{$out}';
+}
+
+/// Translates a value, a range of values or a value with its uncertainty.
+({String tex, int end}) _values(String source, int start) {
+  final StringBuffer out = StringBuffer();
+  int end = start;
+  int i = start;
+  String separator = '';
+  while (true) {
+    String sign = '';
+    final Match? signMatch = _valueSignPattern.matchAsPrefix(source, i);
+    int valueStart = i;
+    if (signMatch != null) {
+      sign = signMatch.group(0)!;
+      valueStart = _skipSpaces(source, signMatch.end);
+      if (sign == '-' || sign == '+') {
+        valueStart = signMatch.end;
+      } else {
+        sign = r'\pm ';
+      }
+    }
+    final Match? value = _valuePattern.matchAsPrefix(source, valueStart);
+    if (value == null) {
+      break;
+    }
+    out.write('$separator$sign${_value(value)}');
+    end = value.end;
+    final Match? next = _valueSeparatorPattern.matchAsPrefix(source, end);
+    if (next == null) {
+      break;
+    }
+    separator = next.group(1) == null ? '-' : r' {}\pm{} ';
+    i = next.end;
+  }
+  return (tex: out.toString(), end: end);
+}
+
+String _value(Match match) {
+  String? exponent(int group) => match.group(group) ?? match.group(group + 1);
+  final String? number = match.group(1);
+  if (number == null) {
+    return '10^{${exponent(10)}}';
+  }
+  final String mantissa = _groupedDigits(number);
+  if (exponent(3) case final String power) {
+    final String times = match.group(2) == 'e' ? r'\cdot' : r'\times';
+    return '$mantissa$times 10^{$power}';
+  }
+  if (exponent(6) case final String power) {
+    final String mark = match.group(5)!;
+    final String times = mark == '*' || mark == r'\cdot' ? r'\cdot' : r'\times';
+    return '$mantissa$times 10^{$power}';
+  }
+  if (exponent(8) case final String power) {
+    return '$mantissa^{$power}';
+  }
+  return mantissa;
+}
+
+final RegExp _numberPartsPattern = RegExp(r'^(\d*)(?:([.,])(\d+))?(.*)$');
+
+/// Sets more than four digits on one side of the decimal mark in groups of
+/// three, counted from the mark.
+String _groupedDigits(String number) {
+  final RegExpMatch parts = _numberPartsPattern.firstMatch(number)!;
+  final String? mark = parts.group(2);
+  final StringBuffer out = StringBuffer(
+    _threes(parts.group(1)!, isFraction: false),
+  );
+  if (mark != null) {
+    out
+      ..write(mark == ',' ? '{,}' : '.')
+      ..write(_threes(parts.group(3)!, isFraction: true));
+  }
+  out.write(parts.group(4));
+  return out.toString();
+}
+
+String _threes(String digits, {required bool isFraction}) {
+  if (digits.length <= 4) {
+    return digits;
+  }
+  final List<String> groups = <String>[];
+  int start = 0;
+  int end = isFraction || digits.length % 3 == 0 ? 3 : digits.length % 3;
+  while (start < digits.length) {
+    groups.add(digits.substring(start, end.clamp(0, digits.length)));
+    start = end;
+    end += 3;
+  }
+  return groups.join(r'\mkern2mu ');
+}
+
+/// Translates unit symbols joined by spaces, dots and slashes. Digits after a
+/// symbol are its power.
+final class _UnitTranslator {
+  _UnitTranslator(this._source, this._nesting);
+
+  final String _source;
+  final _Nesting _nesting;
+  int _pos = 0;
+
+  String translate() => _translateProduct(isTopLevel: true).tex;
+
+  /// Translates up to the end of the source, with everything after a slash as
+  /// its denominator.
+  ({String tex, bool isSingle}) _translateProduct({required bool isTopLevel}) {
+    final StringBuffer out = StringBuffer();
+    int units = 0;
+    if (_source.startsWith('/', _pos)) {
+      // Nothing stands above a slash at the start.
+      while (_source.startsWith('/', _pos)) {
+        _pos++;
+        out.write('/');
+      }
+      _pos = _skipSpaces(_source, _pos);
+      units++;
+    }
+    while (_pos < _source.length) {
+      final Match? separator = _unitBreakPattern.matchAsPrefix(_source, _pos);
+      if (separator == null) {
+        out.write(_readUnit());
+        units++;
+        continue;
+      }
+      _pos = separator.end;
+      final String? mark = separator.group(1);
+      if (mark == null) {
+        out.write(r'\mkern3mu ');
+      } else if (!mark.startsWith('/')) {
+        out.write(r'\mkern1mu{\cdot}\mkern1mu ');
+      } else {
+        if (_pos >= _source.length) {
+          break;
+        }
+        final bool isFraction = mark == '//';
+        final ({String tex, bool isSingle}) denominator = _nesting.enter(
+          () => _translateProduct(isTopLevel: isTopLevel && !isFraction),
+        );
+        if (isFraction) {
+          return (
+            tex: isTopLevel
+                ? _textFraction(out.toString(), denominator.tex)
+                : '\\frac{$out}{${denominator.tex}}',
+            isSingle: true,
+          );
+        }
+        final bool isTight = units == 1 && denominator.isSingle;
+        return (
+          tex: '$out${isTight ? '/' : r'\,/\,'}${denominator.tex}',
+          isSingle: false,
+        );
+      }
+    }
+    return (tex: out.toString(), isSingle: units == 1);
+  }
+
+  /// Reads one unit symbol with its powers.
+  String _readUnit() {
+    final StringBuffer out = StringBuffer();
+    bool hasSymbol = false;
+    while (_pos < _source.length &&
+        _unitBreakPattern.matchAsPrefix(_source, _pos) == null) {
+      final Match? degree = _degreePattern.matchAsPrefix(_source, _pos);
+      if (degree != null) {
+        out.write(r'{}^{\circ}');
+        _pos = degree.end;
+        continue;
+      }
+      final Match? number = hasSymbol
+          ? null
+          : _plainNumberPattern.matchAsPrefix(_source, _pos);
+      if (number != null) {
+        out.write(number.group(0));
+        _pos = number.end;
+        continue;
+      }
+      final Match? power = _unitPowerPattern.matchAsPrefix(_source, _pos);
+      if (power != null) {
+        out.write('^{${power.group(1)}}');
+        _pos = power.end;
+        continue;
+      }
+      switch (_source[_pos]) {
+        case '^' || '_' when _source.startsWith('{', _pos + 1):
+          final int close = _findMatchingBrace(_source, _pos + 1);
+          final int end = close < _source.length ? close + 1 : close;
+          out.write(_source.substring(_pos, end));
+          _pos = end;
+        case '{':
+          final int close = _findMatchingBrace(_source, _pos);
+          final String group = _source.substring(_pos + 1, close).trim();
+          _pos = close < _source.length ? close + 1 : close;
+          if (group.isNotEmpty) {
+            out.write(
+              '{${_nesting.enter(_UnitTranslator(group, _nesting).translate)}}',
+            );
+            hasSymbol = true;
+          }
+        case r'$':
+          final int close = _closingDollar(_source, _pos);
+          out.write('\\text{\$${_source.substring(_pos + 1, close)}\$}');
+          _pos = close + 1;
+          hasSymbol = true;
+        case r'\':
+          final int nameEnd = _commandEnd(_source, _pos);
+          final int end = _argumentsEnd(_source, nameEnd);
+          final String command = _source.substring(_pos, end);
+          _pos = end;
+          if (end == nameEnd && _isAsciiAlpha(command.codeUnits.last)) {
+            // The space ends the command name, so the unit goes on after it.
+            _pos = _skipSpaces(_source, _pos);
+            out.write('$command ');
+            hasSymbol = _source[_pos - 1] != ' ';
+          } else {
+            out.write(command);
+            hasSymbol = true;
+          }
+        case '%':
+          _pos++;
+          out.write(r'\%');
+        default:
+          out.write(_source[_pos]);
+          _pos++;
+          hasSymbol = true;
+      }
+    }
+    return '\\mathrm{$out}';
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Scanning
+// ---------------------------------------------------------------------------
+
+/// The dollar that ends the mathematics starting at [open].
+int _closingDollar(String input, int open) {
+  final int close = _findClosingDollar(input, open + 1);
+  if (close >= input.length) {
+    throw const TexMathSyntaxError('Math mode is not properly terminated.');
+  }
+  return close;
+}
+
+int _skipSpaces(String input, int index) {
+  int i = index;
+  while (i < input.length && _isSpace(input.codeUnitAt(i))) {
+    i++;
+  }
+  return i;
+}
+
+/// The end of the arguments in braces and brackets directly after a command
+/// name that ends at [nameEnd].
+int _argumentsEnd(String input, int nameEnd) {
+  int end = nameEnd;
+  if (input.startsWith('[', end)) {
+    final int close = _findMatchingBracket(input, end);
+    if (!input.startsWith('{', close + 1)) {
+      return end;
+    }
+    end = close + 1;
+  }
+  while (input.startsWith('{', end)) {
+    final int close = _findMatchingBrace(input, end);
+    if (close >= input.length) {
+      return input.length;
+    }
+    end = close + 1;
+  }
+  return end;
 }
 
 int _findMatchingBrace(String input, int openIndex) {
@@ -536,7 +1536,7 @@ int _findClosingDollar(String input, int start) {
   return input.length;
 }
 
-int _scanControlSequenceEnd(String input, int backslashIndex) {
+int _commandEnd(String input, int backslashIndex) {
   if (backslashIndex + 1 >= input.length) {
     return input.length;
   }
@@ -552,10 +1552,5 @@ int _scanControlSequenceEnd(String input, int backslashIndex) {
 
 bool _isSpace(int cu) => cu == 0x20 || cu == 0x09 || cu == 0x0A || cu == 0x0D;
 
-bool _isDigit(int cu) => cu >= 0x30 && cu <= 0x39;
-
 bool _isAsciiAlpha(int cu) =>
     (cu >= 0x41 && cu <= 0x5A) || (cu >= 0x61 && cu <= 0x7A);
-
-bool _isDelimiterOrSpace(int cu) =>
-    _isSpace(cu) || cu == 0x29 || cu == 0x5D || cu == 0x7D || cu == 0x2C;

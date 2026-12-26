@@ -8,6 +8,9 @@
 - `:` in a column specification draws a dashed line, `\hdashline` draws dashes instead of a solid line, and three or more column lines in a row are all drawn. Of a `\hline` and a `\hdashline` at the same place the last one is drawn.
 - `\colorbox`, `\fcolorbox`, and `\fbox` take text, in which `$...$` sets mathematics, as in LaTeX and MathJax. Letters outside the dollars are upright, and `\colorbox{yellow}{x^2}` is refused with `TexMathSyntaxError`. A `\colorbox` that is alone in a table cell keeps its own size.
 - Added `\rule`, `\raise`, `\lower`, `\vcenter`, `\strut`, and `\mathstrut`.
+- `\ce` typesets the labels of a reaction arrow as chemistry, so `\ce{A ->[H2O] B}` lowers the 2 and charges in a label are raised. `->T[...]` and `->C[...]` read a label as text or as chemistry, `<=>>`, `<<=>`, and `<-->` draw arrows of their own, `*` and ` . ` draw the dot of a hydrate, and nuclide numbers line up on the right. An unknown `\bond` type and an unclosed `$` are refused with `TexMathSyntaxError`.
+- `\pu` raises the powers of numbers and units (`\pu{1.2e3 kJ mol-1}`), sets `//` as a fraction, keeps `/` on the line, and groups the digits of long numbers by three.
+- MathML export writes `\mathchoice` once, and gives `\vphantom`, `\hphantom`, `\smash`, `\llap`, `\rlap`, and `\clap` the size they are laid out with. Spoken text says one style of a `\mathchoice` and skips scripts that hold only placeholders.
 - `\require{AMScd}` loads the commutative diagram package, as `\require{amscd}` does.
 
 ## 0.1.1

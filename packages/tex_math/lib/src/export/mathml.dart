@@ -53,9 +53,30 @@ void _writeMathMlNode(
       :final Map<String, String> attributes,
     ):
       if (role == 'phantom' || role == 'hphantom' || role == 'vphantom') {
+        final String? padding = switch (role) {
+          'hphantom' => 'height="0" depth="0"',
+          'vphantom' => 'width="0"',
+          _ => null,
+        };
+        if (padding != null) {
+          out.write('<mpadded $padding>');
+        }
         out.write('<mphantom>');
         _writeMathMlList(out, children);
         out.write('</mphantom>');
+        if (padding != null) {
+          out.write('</mpadded>');
+        }
+        return;
+      }
+      if (_paddedRoles[role] case final String padding) {
+        out.write('<mpadded $padding>');
+        _writeMathMlList(out, children);
+        out.write('</mpadded>');
+        return;
+      }
+      if (role == 'mathchoice' && children.isNotEmpty) {
+        _writeMathMlNode(out, children.first);
         return;
       }
       if (role == 'boxed') {
@@ -698,6 +719,23 @@ bool _isOperatorChar(String value) {
 
 bool _isSymbolOperator(String value) =>
     value.length == 1 && value.codeUnitAt(0) > 0x7F;
+
+/// The `mpadded` attributes of groups whose content sticks out of its box.
+const Map<String, String> _paddedRoles = <String, String>{
+  'smash': 'height="0" depth="0"',
+  'smash_tb': 'height="0" depth="0"',
+  'smash_t': 'height="0"',
+  'smash_b': 'depth="0"',
+  'rlap': 'width="0"',
+  'mathrlap': 'width="0"',
+  'crampedrlap': 'width="0"',
+  'llap': 'width="0" lspace="-1width"',
+  'mathllap': 'width="0" lspace="-1width"',
+  'crampedllap': 'width="0" lspace="-1width"',
+  'clap': 'width="0" lspace="-.5width"',
+  'mathclap': 'width="0" lspace="-.5width"',
+  'crampedclap': 'width="0" lspace="-.5width"',
+};
 
 /// Writes what [writeBody] writes, moved up by [shiftEm].
 void _writeRaised(StringBuffer out, double shiftEm, void Function() writeBody) {

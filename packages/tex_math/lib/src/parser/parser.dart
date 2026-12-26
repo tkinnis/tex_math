@@ -2220,6 +2220,22 @@ final class _TexParser implements TexParserHost {
         }
         return _parseExtArrowWithCodePoint(cs, 0x21C4, span);
 
+      case 'mhchemxleftrightarrows':
+      case 'mhchemxrightleftharpoons':
+      case 'mhchemxRightleftharpoons':
+      case 'mhchemxLeftrightharpoons':
+        if (!activePackages.has('mhchem')) {
+          break;
+        }
+        return _parseExtArrowWithCodePoint(
+          cs,
+          mhchemSymbolMap['mhchemlong${cs.substring('mhchemx'.length)}']!
+              .unicode
+              .runes
+              .first,
+          span,
+        );
+
       case 'sideset':
         if (!activePackages.has('ams')) {
           break;
@@ -2646,11 +2662,7 @@ final class _TexParser implements TexParserHost {
           isPhysicalUnits: cs == 'pu',
           maxNestingDepth: options.budgets.maxNestingDepth,
         );
-        return parseSyntheticTex(
-          tex,
-          span: span,
-          fontVariant: TexMathFontVariant.normal,
-        );
+        return parseSyntheticTex(tex, span: span);
 
       // Units
       case 'units':
@@ -2845,6 +2857,12 @@ final class _TexParser implements TexParserHost {
       final TexSymbolSpec? mt = mathtoolsSymbolMap[cs];
       if (mt != null) {
         return mt;
+      }
+    }
+    if (activePackages.has('mhchem')) {
+      final TexSymbolSpec? chem = mhchemSymbolMap[cs];
+      if (chem != null) {
+        return chem;
       }
     }
     if (activePackages.has('bboldx')) {
