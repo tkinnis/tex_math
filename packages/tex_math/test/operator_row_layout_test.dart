@@ -490,6 +490,57 @@ void main() {
       ]);
     });
 
+    test('a fraction ends with its line after an alphabet switch', () {
+      expectDrawn(r'a \over \rm b \\ c', <_Placed>[
+        ('𝑎', 0.234, 0.676),
+        ('b', 0.220, -0.686),
+        ('c', 0.276, -1.647),
+      ]);
+      expectDrawn(r'{a \over \bf b \\ c}', <_Placed>[
+        ('𝑎', 0.275, 0.676),
+        ('𝐛', 0.220, -0.686),
+        ('𝐜', 0.284, -1.642),
+      ]);
+      expectDrawn(r'a \over \rm b \bf c \\ d', <_Placed>[
+        ('𝑎', 0.489, 0.676),
+        ('b', 0.220, -0.686),
+        ('𝐜', 0.776, -0.686),
+        ('𝐝', 0.434, -1.647),
+      ]);
+      double barOf(String tex) =>
+          render(tex).items.whereType<RuleItem>().single.widthEm;
+      expect(barOf(r'a \over \rm b \\ c'), closeTo(0.756, _toleranceEm));
+      expect(barOf(r'{a \over \bf b \\ c}'), closeTo(0.839, _toleranceEm));
+    });
+
+    test('a fraction takes the whole group around a switch', () {
+      expectDrawn(r'a \rm b \over c', <_Placed>[
+        ('𝑎', 0.220, 0.676),
+        ('b', 0.749, 0.676),
+        ('c', 0.540, -0.686),
+      ], widthEm: 1.525);
+      expectDrawn(r'a \displaystyle b \over c', <_Placed>[
+        ('𝑎', 0.220, 0.676),
+        ('𝑏', 0.749, 0.676),
+        ('𝑐', 0.482, -0.686),
+      ], widthEm: 1.398);
+      final List<GlyphItem> sized = render(
+        r'\Large a \over b',
+      ).items.whereType<GlyphItem>().toList();
+      expect(sized.map((GlyphItem g) => g.scaleX).toList(), <double>[1.2, 1.0]);
+      final List<GlyphItem> colored = render(
+        r'\color{red} a \over b',
+      ).items.whereType<GlyphItem>().toList();
+      expect(colored.map((GlyphItem g) => g.customColor).toList(), <int?>[
+        0xFFFF0000,
+        null,
+      ]);
+      expect(
+        () => render(r'a \over \rm b \over c'),
+        throwsA(isA<TexMathSyntaxError>()),
+      );
+    });
+
     test('a container keeps the lines inside it', () {
       expectDrawn(r'\frac{a \\ bbb}{c}', <_Placed>[
         ('𝑎', 0.599, 1.840),

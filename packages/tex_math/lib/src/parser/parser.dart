@@ -235,7 +235,13 @@ final class _TexParser implements TexParserHost {
     required _StopMode stopMode,
     String? activeEnvName,
     bool allowAlignTab = false,
-    bool endsAtNewline = false,
+  /// Parses up to what [stopMode] names.
+  ///
+  /// A sequence that [followsSwitch] holds what a font, size, style or colour
+  /// switch applies to. It also ends before a line break and before an infix
+  /// fraction command such as `\over`, which belong to the sequence that the
+  /// switch stands in.
+    bool followsSwitch = false,
   }) {
     final List<MathNode> nodes = <MathNode>[];
     int? infixSplitIndex;
@@ -250,8 +256,9 @@ final class _TexParser implements TexParserHost {
     String? rowBackground;
     String? columnBackground;
 
-    // An alphabet switch outlives a line break that ends the switches around it.
-    TexMathFontVariant? fontAfterNewline;
+    // An alphabet switch outlives the line break or the infix fraction command
+    // that ends the switches around it.
+    TexMathFontVariant? resumedFont;
     double? rowSpacingEm;
 
     _SeqResult finish(String? stopReason, [_SeqResult? rest]) =>
@@ -269,7 +276,7 @@ final class _TexParser implements TexParserHost {
           cellBackground: rest?.cellBackground ?? cellBackground,
           rowBackground: rest?.rowBackground ?? rowBackground,
           columnBackground: rest?.columnBackground ?? columnBackground,
-          fontAfterNewline: rest?.fontAfterNewline ?? fontAfterNewline,
+          resumedFont: rest?.resumedFont ?? resumedFont,
           rowSpacingEm: rest?.rowSpacingEm ?? rowSpacingEm,
         );
 
@@ -291,53 +298,73 @@ final class _TexParser implements TexParserHost {
       infixSpan = null;
     }
 
-    _SeqResult parseRest({bool endsAtNewline = false}) => _parseSequence(
-      stopMode: stopMode,
-      activeEnvName: activeEnvName,
-      allowAlignTab: allowAlignTab,
-      endsAtNewline: endsAtNewline,
-    );
+    // Parses what the switch at [span] applies to.
+    _SeqResult parseSwitched(SourceSpan span) {
+      enterNesting(span);
+      try {
+        return _parseSequence(
+          stopMode: stopMode,
+          activeEnvName: activeEnvName,
+          allowAlignTab: allowAlignTab,
+          followsSwitch: true,
+        );
+      } finally {
+        exitNesting();
+      }
+    }
 
-    // Whether [rest] stopped at a line break that this sequence reads on from,
-    // keeping what the switched part of the line set.
+    // Whether this sequence reads on from where [rest] ended, keeping what the
+    // switched part set.
     bool continuesAfter(_SeqResult rest) {
-      if (rest.stopReason != 'newline' || endsAtNewline) {
+      if (rest.stopReason != _endOfSwitch || followsSwitch) {
         return false;
       }
       rowHasNoTag = rowHasNoTag || rest.rowHasNoTag;
       rowTag ??= rest.rowTag;
       rowLabel = rest.rowLabel ?? rowLabel;
-      fontAfterNewline = rest.fontAfterNewline;
+      cellBackground = rest.cellBackground ?? cellBackground;
+      rowBackground = rest.rowBackground ?? rowBackground;
+      columnBackground = rest.columnBackground ?? columnBackground;
+      resumedFont = rest.resumedFont;
       return true;
     }
 
-    // Parses what follows an alphabet switch and appends it in [variant].
-    _SeqResult appendInFont(TexMathFontVariant variant, SourceSpan span) {
+    // Appends what follows an alphabet switch in [variant]. Returns the result
+    // of this sequence when it ends there too.
+    _SeqResult? appendInFont(TexMathFontVariant variant, SourceSpan span) {
       final TexMathFontVariant? prevVariant = _fontVariant;
       _fontVariant = variant;
-      enterNesting(span);
+      final _SeqResult rest;
       try {
-        final _SeqResult rest = parseRest(endsAtNewline: endsAtNewline);
-        appendNode(
-          MathGroupNode(
-            span: _mergeSpanList(span, rest.nodes),
-            isExplicitGroup: false,
-            fontVariant: variant,
-            children: _unmodifiableNodes(rest.nodes),
-          ),
-        );
-        if (rest.stopReason == 'newline') {
-          fontAfterNewline = variant;
-        }
-        return finish(rest.stopReason, rest);
+        rest = parseSwitched(span);
       } finally {
-        exitNesting();
         _fontVariant = prevVariant;
       }
     }
 
     while (true) {
       cursor.skipIgnorable();
+      appendNode(
+        MathGroupNode(
+          span: _mergeSpanList(span, rest.nodes),
+          isExplicitGroup: false,
+          fontVariant: variant,
+          children: _unmodifiableNodes(rest.nodes),
+        ),
+      );
+      final bool continues = continuesAfter(rest);
+      if (rest.stopReason == _endOfSwitch) {
+        resumedFont = rest.resumedFont ?? variant;
+      }
+      return continues ? null : finish(rest.stopReason, rest);
+    }
+
+    // Goes on in the alphabet that a line break or an infix fraction command
+    // interrupted.
+    _SeqResult? resumeFont(SourceSpan span) {
+      final TexMathFontVariant? font = resumedFont;
+      resumedFont = null;
+      return font == null ? null : appendInFont(font, span);
       final TexToken? peeked = cursor.peek();
       if (peeked == null) {
         if (stopMode == _StopMode.closeBrace) {
@@ -440,9 +467,8 @@ final class _TexParser implements TexParserHost {
           return finish('cr');
         }
         if (cs == '\\') {
-          if (endsAtNewline) {
-            // The sequence outside the switch reads the line break itself.
-            return finish('newline');
+          if (followsSwitch) {
+            return finish(_endOfSwitch);
           }
           cursor.next();
           closeInfixFraction();
@@ -454,10 +480,9 @@ final class _TexParser implements TexParserHost {
               lineSpacingEm: readRowSpacing(),
             ),
           );
-          final TexMathFontVariant? font = fontAfterNewline;
-          if (font != null) {
-            fontAfterNewline = null;
-            return appendInFont(font, peeked.span);
+          final _SeqResult? ended = resumeFont(peeked.span);
+          if (ended != null) {
+            return ended;
           }
           continue;
         }
@@ -465,6 +490,9 @@ final class _TexParser implements TexParserHost {
           throw TexMathSyntaxError(
             'Misplaced \\$cs.',
             errorClass: TexMathErrorClass.misplacedNewline,
+        if (followsSwitch && _isInfixFractionCommand(cs)) {
+          return finish(_endOfSwitch);
+        }
             span: peeked.span,
           );
         }
@@ -502,6 +530,10 @@ final class _TexParser implements TexParserHost {
       }
 
       // Handle standalone script tokens attached to previous atom or empty base.
+        final _SeqResult? ended = resumeFont(token.span);
+        if (ended != null) {
+          return ended;
+        }
       if (token.kind == TexTokenKind.superscript ||
           token.kind == TexTokenKind.subscript ||
           (token.kind == TexTokenKind.other &&
@@ -560,13 +592,7 @@ final class _TexParser implements TexParserHost {
             customColors: macroTable.visibleColors(),
             span: token.span,
           );
-          final _SeqResult rest;
-          enterNesting(token.span);
-          try {
-            rest = parseRest(endsAtNewline: stopMode != _StopMode.envCell);
-          } finally {
-            exitNesting();
-          }
+          final _SeqResult rest = parseSwitched(token.span);
           appendNode(
             ColorNode(
               span: _mergeSpanList(token.span, rest.nodes),
@@ -583,13 +609,7 @@ final class _TexParser implements TexParserHost {
 
         final TexMathStyle? styleSwitch = _styleSwitchForCommand(cs);
         if (styleSwitch != null) {
-          final _SeqResult rest;
-          enterNesting(token.span);
-          try {
-            rest = parseRest(endsAtNewline: stopMode != _StopMode.envCell);
-          } finally {
-            exitNesting();
-          }
+          final _SeqResult rest = parseSwitched(token.span);
           appendNode(
             StyleNode(
               span: _mergeSpanList(token.span, rest.nodes),
@@ -605,13 +625,7 @@ final class _TexParser implements TexParserHost {
 
         final double? fontSizeScale = fontSizeCommands[cs];
         if (fontSizeScale != null) {
-          final _SeqResult rest;
-          enterNesting(token.span);
-          try {
-            rest = parseRest(endsAtNewline: stopMode != _StopMode.envCell);
-          } finally {
-            exitNesting();
-          }
+          final _SeqResult rest = parseSwitched(token.span);
           appendNode(
             StyleNode(
               span: _mergeSpanList(token.span, rest.nodes),
@@ -630,7 +644,7 @@ final class _TexParser implements TexParserHost {
 
         final TexMathFontVariant? legacyFont = _legacyFontSwitchForCommand(cs);
         if (legacyFont != null) {
-          return appendInFont(
+          final _SeqResult? ended = appendInFont(
             _inBoldSymbol ? boldSymbolVariantFor(legacyFont, null) : legacyFont,
             token.span,
           );
@@ -638,6 +652,10 @@ final class _TexParser implements TexParserHost {
 
         if ((cs == 'cellcolor' || cs == 'rowcolor' || cs == 'columncolor') &&
             activePackages.has('colortbl')) {
+          if (ended != null) {
+            return ended;
+          }
+          continue;
           if (!stopMode.isEnvironment) {
             throw TexMathSyntaxError(
               'Unsupported use of \\$cs outside a table cell.',
@@ -766,7 +784,7 @@ final class _TexParser implements TexParserHost {
     String? cellBackground,
     String? rowBackground,
     String? columnBackground,
-    TexMathFontVariant? fontAfterNewline,
+    TexMathFontVariant? resumedFont,
     double? rowSpacingEm,
   }) {
     if (infixSplitIndex == null) {
@@ -779,7 +797,7 @@ final class _TexParser implements TexParserHost {
         cellBackground: cellBackground,
         rowBackground: rowBackground,
         columnBackground: columnBackground,
-        fontAfterNewline: fontAfterNewline,
+        resumedFont: resumedFont,
         rowSpacingEm: rowSpacingEm,
       );
     }
@@ -817,7 +835,7 @@ final class _TexParser implements TexParserHost {
       cellBackground: cellBackground,
       rowBackground: rowBackground,
       columnBackground: columnBackground,
-      fontAfterNewline: fontAfterNewline,
+      resumedFont: resumedFont,
       rowSpacingEm: rowSpacingEm,
     );
   }
@@ -2703,7 +2721,6 @@ final class _TexParser implements TexParserHost {
           isPhysicalUnits: cs == 'pu',
           maxNestingDepth: options.budgets.maxNestingDepth,
         );
-        return parseSyntheticTex(tex, span: span);
 
       // Units
       case 'units':
@@ -5530,7 +5547,7 @@ final class _SeqResult {
     this.cellBackground,
     this.rowBackground,
     this.columnBackground,
-    this.fontAfterNewline,
+    this.resumedFont,
     this.rowSpacingEm,
   });
 
@@ -5543,10 +5560,15 @@ final class _SeqResult {
   final String? rowBackground;
   final String? columnBackground;
 
-  /// Alphabet that the next line resumes in after a `newline` stop.
-  final TexMathFontVariant? fontAfterNewline;
+  /// Alphabet that goes on after the line break or infix fraction command at
+  /// which the switch ended.
+  final TexMathFontVariant? resumedFont;
 
   /// Length of the `\\[length]` that ended the cell.
+/// Stop reason of a switched sequence that ends before a line break or an infix
+/// fraction command.
+const String _endOfSwitch = 'end of switch';
+
   final double? rowSpacingEm;
 }
 
