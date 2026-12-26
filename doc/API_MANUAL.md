@@ -177,7 +177,7 @@ String toSvg({
 
 ### Text Outside the Math Font
 
-A math font holds Latin, Greek, and some Cyrillic letters, but no Chinese, Arabic, Thai, or emoji. Characters without a glyph are gathered into runs, inside `\text` and outside it, and each run becomes one `TextItem`. Its height is 0.75 em and its depth 0.2 em, as in MathJax.
+The bundled math font holds Latin and Greek letters, but no Cyrillic, Chinese, Arabic, Thai, or emoji. Characters without a glyph are gathered into runs, inside `\text` and outside it, and each run becomes one `TextItem`. Its height is 0.75 em and its depth 0.2 em, as in MathJax.
 
 * **Width**: `TexMathTextMeasurer` (`double? Function(TexMathTextRun run)`) returns the advance of a run as a multiple of its font size. Pass one as `measureText` whenever the font that will draw the text is known. Without it layout uses the estimate MathJax uses outside a browser: 1 em for a full-width character and 0.6 em for any other.
 * **SVG**: `toSvg()` writes a run as a `<text>` element with `font-family="serif"`. The document does not contain the glyphs, so the viewer's own font decides their shapes, and `textLength` with `lengthAdjust="spacingAndGlyphs"` makes them fill exactly the reserved width. Nothing overlaps, but a poor estimate stretches or squeezes the text.
