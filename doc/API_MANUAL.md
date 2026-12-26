@@ -187,7 +187,8 @@ The bundled math font holds Latin and Greek letters, but no Cyrillic, Chinese, A
 
 `\ce` and `\pu` follow the results of the mhchem input syntax in MathJax, with these differences:
 
-* The arrows, the triple bond dash (`\bond{~}`), and the arrows of `<=>>` and `<<=>` are glyphs of the math font. The font has no pair of harpoons of unequal length, so the last two are an arrow over a shorter one that keeps its length under a wide label.
+* The arrows, the dashed bond (`\bond{~}`), and the arrows of `<=>>` and `<<=>` are glyphs of the math font. The font has no pair of harpoons of unequal length, so the last two are an arrow over a shorter one that keeps its length under a wide label.
+* `//` in `\pu` sets a fraction inside braces too. In `\pu{{kJ//mol}}`, where the braces hold the whole unit, MathJax prints the two slashes.
 * A number after a slash in `\pu` stands on the line, as in `\pu{1/2 m}`. A power is a number that follows a unit, so `m2`, `m^2`, and `m^+2` are all powers.
 * `&` inside `\ce` is refused with `TexMathSyntaxError`, also in an alignment.
 * An unknown `\bond` type and a `$` without its partner are refused with `TexMathSyntaxError`.
