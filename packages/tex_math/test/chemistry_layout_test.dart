@@ -28,13 +28,23 @@ void main() {
   List<GlyphItem> glyphsOf(String tex) =>
       engine.render(tex).displayList.items.whereType<GlyphItem>().toList();
 
-  /// Expects the glyphs of [tex] that stand for a character. The pieces a
-  /// stretched arrow is built from carry none and are left out.
+  /// The pieces of the stretched arrow in [tex], which stand for no character.
+  List<GlyphItem> arrowPiecesOf(String tex) =>
+      glyphsOf(tex).where((GlyphItem g) => g.codePoint == 0).toList();
+
+  /// Expects the glyphs of [tex] that stand for a character, and pieces of a
+  /// stretched arrow beside them only when [hasStretchedArrow].
   void expectDrawn(
     String tex,
     List<_Placed> expected, {
     List<_Rect> rules = const <_Rect>[],
+    bool hasStretchedArrow = false,
   }) {
+    expect(
+      arrowPiecesOf(tex),
+      hasStretchedArrow ? isNotEmpty : isEmpty,
+      reason: 'pieces of an arrow in $tex',
+    );
     final List<GlyphItem> glyphs = glyphsOf(
       tex,
     ).where((GlyphItem g) => g.codePoint != 0).toList();
@@ -73,12 +83,6 @@ void main() {
       );
     }
   }
-
-  void expectRefused(String tex) => expect(
-    () => engine.render(tex),
-    throwsA(isA<TexMathSyntaxError>()),
-    reason: tex,
-  );
 
   group('Physical units', () {
     test('raise the power of ten and the powers of the units', () {
@@ -226,9 +230,178 @@ void main() {
       ]);
     });
 
-    test('refuse an unknown bond and mathematics that is not closed', () {
-      expectRefused(r'\ce{A\bond{?}B}');
-      expectRefused(r'\ce{A $x}');
+    test('draw each bond with its own lines', () {
+      const Map<String, List<(String, double, double)>> bonds =
+          <String, List<(String, double, double)>>{
+            r'-': <(String, double, double)>[('−', 0.75, 0.0)],
+            r'=': <(String, double, double)>[('=', 0.75, 0.0)],
+            r'#': <(String, double, double)>[('≡', 0.75, 0.0)],
+            r'\bond{-}': <(String, double, double)>[('−', 0.75, 0.0)],
+            r'\bond{1}': <(String, double, double)>[('−', 0.75, 0.0)],
+            r'\bond{=}': <(String, double, double)>[('=', 0.75, 0.0)],
+            r'\bond{2}': <(String, double, double)>[('=', 0.75, 0.0)],
+            r'\bond{#}': <(String, double, double)>[('≡', 0.75, 0.0)],
+            r'\bond{3}': <(String, double, double)>[('≡', 0.75, 0.0)],
+            r'\bond{~}': <(String, double, double)>[('┄', 0.75, 0.0)],
+            r'\bond{~-}': <(String, double, double)>[
+              ('−', 0.75, -0.1),
+              ('┄', 0.75, 0.1),
+            ],
+            r'\bond{~--}': <(String, double, double)>[
+              ('−', 0.75, -0.2),
+              ('┄', 0.75, 0.2),
+              ('−', 0.75, 0.0),
+            ],
+            r'\bond{~=}': <(String, double, double)>[
+              ('−', 0.75, -0.2),
+              ('┄', 0.75, 0.2),
+              ('−', 0.75, 0.0),
+            ],
+            r'\bond{-~-}': <(String, double, double)>[
+              ('−', 0.75, -0.2),
+              ('−', 0.75, 0.2),
+              ('┄', 1.03, 0.0),
+            ],
+            r'\bond{...}': <(String, double, double)>[
+              ('⋅', 0.75, 0.0),
+              ('⋅', 1.03, 0.0),
+              ('⋅', 1.31, 0.0),
+            ],
+            r'\bond{....}': <(String, double, double)>[
+              ('⋅', 0.75, 0.0),
+              ('⋅', 1.03, 0.0),
+              ('⋅', 1.31, 0.0),
+              ('⋅', 1.58, 0.0),
+            ],
+            r'\bond{->}': <(String, double, double)>[('→', 0.75, 0.0)],
+            r'\bond{<-}': <(String, double, double)>[('←', 0.75, 0.0)],
+            r'\bond{<}': <(String, double, double)>[('<', 0.75, 0.0)],
+            r'\bond{>}': <(String, double, double)>[('>', 0.75, 0.0)],
+          };
+      const Map<String, double> ends = <String, double>{
+        r'\bond{~}': 1.42,
+        r'\bond{~-}': 1.42,
+        r'\bond{-~-}': 1.69,
+        r'\bond{...}': 1.58,
+        r'\bond{....}': 1.86,
+        r'\bond{->}': 1.75,
+        r'\bond{<-}': 1.75,
+      };
+      bonds.forEach((String bond, List<(String, double, double)> lines) {
+        expectDrawn('\\ce{A${bond}B}', <_Placed>[
+          ('A', 0.00, 0.00, 1.0),
+          for (final (String glyph, double x, double y) in lines)
+            (glyph, x, y, 1.0),
+          ('B', ends[bond] ?? 1.53, 0.00, 1.0),
+        ]);
+      });
+    });
+
+    test('draw a gas with an arrow up and a precipitate with one down', () {
+      const Map<String, String> marks = <String, String>{
+        'v': '↓',
+        '(v)': '↓',
+        '^': '↑',
+        '(^)': '↑',
+      };
+      marks.forEach((String mark, String arrow) {
+        expectDrawn('\\ce{A $mark}', <_Placed>[
+          ('A', 0.00, 0.00, 1.0),
+          (arrow, 1.03, 0.00, 1.0),
+        ]);
+      });
+      expectDrawn(r'\ce{A v + B}', const <_Placed>[
+        ('A', 0.00, 0.00, 1.0),
+        ('↓', 1.03, 0.00, 1.0),
+        ('+', 2.03, 0.00, 1.0),
+        ('B', 3.03, 0.00, 1.0),
+      ]);
+    });
+
+    test('set a state of aggregation upright after a small space', () {
+      expectDrawn(r'\ce{N2(g)}', const <_Placed>[
+        ('N', 0.00, 0.00, 1.0),
+        ('2', 0.75, -0.25, _script),
+        ('(', 1.27, 0.00, 1.0),
+        ('g', 1.66, 0.00, 1.0),
+        (')', 2.16, 0.00, 1.0),
+      ]);
+      expectDrawn(r'\ce{N2 (aq)}', const <_Placed>[
+        ('N', 0.00, 0.00, 1.0),
+        ('2', 0.75, -0.25, _script),
+        ('(', 1.27, 0.00, 1.0),
+        ('a', 1.66, 0.00, 1.0),
+        ('q', 2.16, 0.00, 1.0),
+        (')', 2.68, 0.00, 1.0),
+      ]);
+    });
+
+    test('raise the dot of a radical and an oxidation state', () {
+      expectDrawn(r'\ce{OCO^{.-}}', const <_Placed>[
+        ('O', 0.00, 0.00, 1.0),
+        ('C', 0.78, 0.00, 1.0),
+        ('O', 1.50, 0.00, 1.0),
+        ('∙', 2.32, 0.47, _script),
+        ('−', 2.71, 0.47, _script),
+      ]);
+      expectDrawn(r'\ce{Fe^{II}2}', const <_Placed>[
+        ('F', 0.00, 0.00, 1.0),
+        ('e', 0.65, 0.00, 1.0),
+        ('I', 1.10, 0.47, _script),
+        ('I', 1.35, 0.47, _script),
+        ('2', 1.66, -0.25, _script),
+      ]);
+    });
+
+    test('point at the formula that is refused', () {
+      for (final String tex in <String>[
+        r'x + \ce{A\bond{?}B}',
+        r'x + \ce{A $b}',
+        r'x + \pu{2 $b}',
+        'x + \\ce{${'{' * 70}A${'}' * 70}}',
+      ]) {
+        expect(
+          () => engine.render(tex),
+          throwsA(
+            isA<TexMathError>().having(
+              (TexMathError e) => e.span,
+              'span',
+              const SourceSpan(4, 7),
+            ),
+          ),
+          reason: tex,
+        );
+      }
+    });
+
+    test('read a line break of any kind as a space', () {
+      List<(int, double, double)> placed(String tex) => <(int, double, double)>[
+        for (final GlyphItem g in glyphsOf(tex)) (g.codePoint, g.xEm, g.yEm),
+      ];
+      for (final String template in <String>[
+        r'\ce{SO4^{2-|}}',
+        r'\ce{A^{2|}}',
+        r'\ce{A|->[a|b]|B}',
+        r'\ce{A (g,|x)}',
+        r'\pu{2|kJ|mol-1}',
+      ]) {
+        final List<(int, double, double)> expected = placed(
+          template.replaceAll('|', ' '),
+        );
+        for (final String lineBreak in <String>[
+          '\n',
+          '\r\n',
+          '\r',
+          '\u2028',
+          '\u2029',
+        ]) {
+          expect(
+            placed(template.replaceAll('|', lineBreak)),
+            expected,
+            reason: '$template with ${lineBreak.codeUnits}',
+          );
+        }
+      }
     });
   });
 
@@ -240,7 +413,7 @@ void main() {
         ('2', 1.83, 0.71, _scriptScript),
         ('O', 2.12, 0.88, _script),
         ('B', 3.21, 0.00, 1.0),
-      ]);
+      ], hasStretchedArrow: true);
     });
 
     test('raise the charges in the labels above and below', () {
@@ -256,7 +429,7 @@ void main() {
         ('2', 2.53, -0.51, _scriptScript),
         ('−', 2.78, -0.51, _scriptScript),
         ('B', 3.76, 0.00, 1.0),
-      ]);
+      ], hasStretchedArrow: true);
     });
 
     test('read a label marked T as text with mathematics in it', () {
@@ -266,7 +439,45 @@ void main() {
         ('\u00A0', 1.70, 0.85, _script),
         ('y', 1.94, 0.85, _script),
         ('B', 2.86, 0.00, 1.0),
-      ]);
+      ], hasStretchedArrow: true);
+    });
+
+    test('put the head of a labelled arrow at the end it points to', () {
+      final MathFont font = engine.font!;
+      for (final (String arrow, String plain) in const <(String, String)>[
+        ('->', '→'),
+        ('<-', '←'),
+      ]) {
+        final bool pointsRight = arrow == '->';
+        final String tex = '\\ce{A $arrow[abcdefgh] B}';
+        final List<GlyphItem> pieces = arrowPiecesOf(tex);
+        final GlyphAssembly assembly = font.mathTable!.variants
+            .horizontalConstruction(
+              font.glyphIdForCodePoint(plain.runes.single),
+            )!
+            .assembly!;
+        final List<int> parts = <int>[
+          for (final GlyphAssemblyPart part in assembly.parts) part.glyphId,
+        ];
+        expect(pieces.first.glyphId, parts.first, reason: arrow);
+        expect(pieces.last.glyphId, parts.last, reason: arrow);
+
+        // The head is the end piece that reaches above the shaft.
+        double heightOf(GlyphItem piece) =>
+            font.metricsForGlyph(piece.glyphId).yMax;
+        expect(
+          heightOf(pieces.last) > heightOf(pieces.first),
+          pointsRight,
+          reason: 'head of $arrow',
+        );
+
+        final List<GlyphItem> label = glyphsOf(
+          tex,
+        ).where((GlyphItem g) => g.scaleX < 1 && g.codePoint != 0).toList();
+        expect(label, hasLength(8));
+        expect(pieces.first.xEm, lessThan(label.first.xEm), reason: arrow);
+        expect(pieces.last.xEm, greaterThan(label.last.xEm), reason: arrow);
+      }
     });
 
     test('stretch the arrow to the width of its label', () {
@@ -282,6 +493,8 @@ void main() {
 
     test('draw each arrow with a glyph of the font', () {
       const Map<String, String> arrows = <String, String>{
+        '->': '⟶',
+        '<-': '⟵',
         '<->': '⟷',
         '<-->': '⇆',
         '<=>': '⇌',
@@ -297,44 +510,6 @@ void main() {
     });
   });
 
-  group('Chemistry in the exports', () {
-    test('says each part once and none of the placeholders', () {
-      String spoken(String tex) => mathNodeToSpokenText(parseTex(tex));
-      expect(spoken(r'\ce{SO4^2-}'), 'S O sub 4 to the 2 minus');
-      expect(
-        spoken(r'\ce{^{227}_{90}Th+}'),
-        'sub 9 0 to the 2 2 7 T h to the plus',
-      );
-      expect(spoken(r'\pu{kJ//mol}'), 'k J over m o l');
-      expect(spoken(r'x^{\phantom{2}}_{\phantom{i}} y'), 'x y');
-    });
-
-    test('writes one style of a choice and no width for a placeholder', () {
-      final String fraction = mathNodeToMathMl(parseTex(r'\pu{kJ//mol}'));
-      expect('<mfrac>'.allMatches(fraction), hasLength(1));
-      expect(
-        mathNodeToMathMl(parseTex(r'\vphantom{A}\hphantom{B}\llap{C}')),
-        allOf(
-          contains('<mpadded width="0"><mphantom>'),
-          contains('<mpadded height="0" depth="0"><mphantom>'),
-          contains('<mpadded width="0" lspace="-1width">'),
-        ),
-      );
-    });
-  });
-}
-
-File _locateBundledFont() {
-  const String relative =
-      'packages/tex_math_flutter/assets/fonts/NewCMMath-Regular.otf';
-  for (final String prefix in <String>['', '../../']) {
-    final File file = File('$prefix$relative');
-    if (file.existsSync()) {
-      return file;
-    }
-  }
-  throw StateError('Unable to locate the bundled math font');
-}
   group('Large chemical input', () {
     String nestedUnit(int levels) =>
         '\\pu{${'{' * levels}a${'//b}' * levels}//b}';
@@ -419,7 +594,22 @@ File _locateBundledFont() {
     });
   });
 
+  group('Chemistry in the exports', () {
+    test('says each part once and none of the placeholders', () {
+      String spoken(String tex) => mathNodeToSpokenText(parseTex(tex));
+      expect(spoken(r'\ce{SO4^2-}'), 'S O sub 4 to the 2 minus');
+      expect(
+        spoken(r'\ce{^{227}_{90}Th+}'),
+        'sub 9 0 to the 2 2 7 T h to the plus',
+      );
+      expect(spoken(r'\pu{kJ//mol}'), 'k J over m o l');
       expect(spoken(r'\mathchoice{a}{b}{c}{d}'), 'a');
+      expect(spoken(r'x^{\phantom{2}}_{\phantom{i}} y'), 'x y');
+    });
+
+    test('writes one style of a choice and no width for a placeholder', () {
+      final String fraction = mathNodeToMathMl(parseTex(r'\pu{kJ//mol}'));
+      expect('<mfrac>'.allMatches(fraction), hasLength(1));
       expect(fraction, contains('<mstyle displaystyle="false"><mfrac>'));
       expect(
         '<mi>a</mi>'.allMatches(
@@ -433,3 +623,26 @@ File _locateBundledFont() {
         stringContainsInOrder(<String>['<mmultiscripts>', '<mprescripts/>']),
       );
       expect('<mn>9</mn>'.allMatches(nuclide), hasLength(1));
+      expect(
+        mathNodeToMathMl(parseTex(r'\vphantom{A}\hphantom{B}\llap{C}')),
+        allOf(
+          contains('<mpadded width="0"><mphantom>'),
+          contains('<mpadded height="0" depth="0"><mphantom>'),
+          contains('<mpadded width="0" lspace="-1width">'),
+        ),
+      );
+    });
+  });
+}
+
+File _locateBundledFont() {
+  const String relative =
+      'packages/tex_math_flutter/assets/fonts/NewCMMath-Regular.otf';
+  for (final String prefix in <String>['', '../../']) {
+    final File file = File('$prefix$relative');
+    if (file.existsSync()) {
+      return file;
+    }
+  }
+  throw StateError('Unable to locate the bundled math font');
+}
