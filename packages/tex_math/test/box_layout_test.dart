@@ -256,6 +256,86 @@ void main() {
     });
   });
 
+  group('Text in a coloured or framed box', () {
+    const double pad = 0.30;
+
+    test('dollars set mathematics inside colorbox', () {
+      expectGlyphs(r'\colorbox{yellow}{$z$}', <_Placed>[('𝑧', pad, 0.0)]);
+      final RuleItem fill = rulesOf(render(r'\colorbox{yellow}{$z$}')).single;
+      expect(fill.customColor, 0xFFFFFF00);
+      expect(fill.xEm, closeTo(0.0, 1e-9));
+      expect(fill.widthEm, closeTo(2 * pad + 0.467, _toleranceEm));
+
+      expectGlyphs(r'\colorbox{yellow}{a $z^2$ b}', <_Placed>[
+        ('a', pad, 0.0),
+        ('\u00A0', pad + 0.5, 0.0),
+        ('𝑧', pad + 0.832, 0.0),
+        ('2', pad + 1.327, 0.363),
+        ('\u00A0', pad + 1.733, 0.0),
+        ('b', pad + 2.065, 0.0),
+      ]);
+    });
+
+    test('letters outside the dollars are upright text', () {
+      expectGlyphs(r'\colorbox{yellow}{z}', <_Placed>[('z', pad, 0.0)]);
+      expectGlyphs(r'\fbox{$x$ a}', <_Placed>[
+        ('𝑥', 0.267, 0.0),
+        ('\u00A0', 0.839, 0.0),
+        ('a', 1.171, 0.0),
+      ]);
+    });
+
+    test('fcolorbox draws a filled background and a frame', () {
+      final DisplayList list = render(r'\fcolorbox{red}{yellow}{$z$}');
+      final List<RuleItem> rules = rulesOf(list);
+      expect(rules, hasLength(2));
+      expect(rules.first.strokeWidthEm, isNull);
+      expect(rules.first.customColor, 0xFFFFFF00);
+      expect(rules.last.strokeWidthEm, greaterThan(0));
+      expect(rules.last.customColor, 0xFFFF0000);
+      expect(
+        String.fromCharCode(list.items.whereType<GlyphItem>().single.codePoint),
+        '𝑧',
+      );
+    });
+
+    test('a box alone in a cell keeps its own size', () {
+      final RuleItem alone = rulesOf(render(r'\colorbox{red}{a}')).single;
+      final RuleItem inCell = rulesOf(
+        render(r'\begin{array}{c}\colorbox{red}{a}\\bbbbbb\end{array}'),
+      ).single;
+      expect(inCell.widthEm, closeTo(alone.widthEm, 1e-9));
+      expect(inCell.heightEm, closeTo(alone.heightEm, 1e-9));
+      // `\cellcolor` still fills the whole cell.
+      expect(
+        rulesOf(
+          render(r'\begin{array}{c}\cellcolor{red}a\\bbbbbb\end{array}'),
+        ).single.widthEm,
+        greaterThan(alone.widthEm + 1.0),
+      );
+    });
+
+    test('a box holds a box, in text as in mathematics', () {
+      final List<RuleItem> rules = rulesOf(
+        render(r'\text{\colorbox{red}{\colorbox{yellow}{a}}}'),
+      );
+      expect(rules.map((RuleItem r) => r.customColor), <int>[
+        0xFFFF0000,
+        0xFFFFFF00,
+      ]);
+      expect(rules.last.xEm, closeTo(pad, 1e-9));
+    });
+
+    test('mathematics without dollars is refused', () {
+      expectRefused(r'\colorbox{yellow}{x^2}', TexMathErrorClass.syntaxError);
+      expectRefused(r'\colorbox{yellow}{$z}', TexMathErrorClass.syntaxError);
+      expectRefused(
+        r'\fcolorbox{red}{blue}{x_2}',
+        TexMathErrorClass.syntaxError,
+      );
+    });
+  });
+
   group('Rules, raised boxes and struts', () {
     test('rule draws a filled rectangle on the baseline', () {
       expectRules(r'\rule{1em}{2pt}', <_Rect>[(0, 0, 1, 0.2)]);

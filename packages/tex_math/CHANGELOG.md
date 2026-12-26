@@ -5,6 +5,7 @@
 - `\\` outside an alignment environment starts a new row, with `\\[length]` setting the space between the two rows. `SpaceNode.isLineBreak` and `SpaceNode.lineSpacingEm` describe the break.
 - `\\[length]` widens or narrows the gap between two rows of a matrix, array, alignment, `cases`, `\substack`, or `CD` diagram. `MatrixNode.rowSpacings` holds the lengths.
 - `:` in a column specification draws a dashed line, `\hdashline` draws dashes instead of a solid line, and three or more column lines in a row are all drawn. Of a `\hline` and a `\hdashline` at the same place the last one is drawn.
+- `\colorbox`, `\fcolorbox`, and `\fbox` take text, in which `$...$` sets mathematics, as in LaTeX and MathJax. Letters outside the dollars are upright, and `\colorbox{yellow}{x^2}` is refused with `TexMathSyntaxError`. A `\colorbox` that is alone in a table cell keeps its own size.
 - Added `\rule`, `\raise`, `\lower`, `\vcenter`, `\strut`, and `\mathstrut`.
 
 ## 0.1.1

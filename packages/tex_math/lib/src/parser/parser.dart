@@ -2134,7 +2134,13 @@ final class _TexParser implements TexParserHost {
 
       case 'boxed':
       case 'fbox':
-        final MathNode inner = _parseRequiredArgNode(cs);
+        final MathNode inner = cs == 'fbox'
+            ? parseTextTokens(
+                readArgumentTokens(cs),
+                span: span,
+                styleCommand: 'text',
+              )
+            : _parseRequiredArgNode(cs);
         return MathGroupNode(
           span: span.merge(inner.span),
           isExplicitGroup: false,
@@ -2340,17 +2346,11 @@ final class _TexParser implements TexParserHost {
         }
         final String? model = readOptionalBracketText('colorbox');
         final String colorArg = readArgumentText('colorbox');
-        final MathNode body = _parseRequiredArgNode('colorbox');
-        return ColorNode(
-          span: span.merge(body.span),
-          role: TexMathColorRole.custom,
-          backgroundColor: resolveTexColor(
-            colorArg,
-            model: model ?? '',
-            customColors: macroTable.visibleColors(),
-            span: span,
-          ),
-          children: <MathNode>[body],
+        return _colorBoxNode(
+          span,
+          body: readArgumentTokens('colorbox'),
+          background: colorArg,
+          backgroundModel: model,
         );
 
       case 'fcolorbox':
@@ -2362,23 +2362,13 @@ final class _TexParser implements TexParserHost {
         final String fArg = readArgumentText('fcolorbox');
         final String? cModel = readOptionalBracketText('fcolorbox');
         final String cArg = readArgumentText('fcolorbox');
-        final MathNode body = _parseRequiredArgNode('fcolorbox');
-        return ColorNode(
-          span: span.merge(body.span),
-          role: TexMathColorRole.custom,
-          borderColor: resolveTexColor(
-            fArg,
-            model: fModel ?? '',
-            customColors: macroTable.visibleColors(),
-            span: span,
-          ),
-          backgroundColor: resolveTexColor(
-            cArg,
-            model: cModel ?? fModel ?? '',
-            customColors: macroTable.visibleColors(),
-            span: span,
-          ),
-          children: <MathNode>[body],
+        return _colorBoxNode(
+          span,
+          body: readArgumentTokens('fcolorbox'),
+          background: cArg,
+          backgroundModel: cModel ?? fModel,
+          border: fArg,
+          borderModel: fModel,
         );
 
       case 'definecolor':
@@ -4425,6 +4415,37 @@ final class _TexParser implements TexParserHost {
     };
   }
 
+  /// Builds `\colorbox` or, with a [border], `\fcolorbox`. The [body] is text,
+  /// in which `$...$` sets mathematics.
+  MathNode _colorBoxNode(
+    SourceSpan span, {
+    required List<TexToken> body,
+    required String background,
+    required String? backgroundModel,
+    String? border,
+    String? borderModel,
+  }) {
+    String resolve(String color, String? model) => resolveTexColor(
+      color,
+      model: model ?? '',
+      customColors: macroTable.visibleColors(),
+      span: span,
+    );
+
+    final TextNode text = parseTextTokens(
+      body,
+      span: body.isEmpty ? span : span.merge(body.last.span),
+      styleCommand: 'text',
+    );
+    return ColorNode(
+      span: text.span,
+      role: TexMathColorRole.custom,
+      borderColor: border == null ? null : resolve(border, borderModel),
+      backgroundColor: resolve(background, backgroundModel),
+      children: <MathNode>[text],
+    );
+  }
+
   double _readLength(String command, SourceSpan span) => _readLengthTokens(
     command,
     span: span,
@@ -5194,6 +5215,32 @@ final class _TextModeParser {
               raiseEm: raise == null ? 0.0 : _lengthOf(raise, cs, tok.span),
               widthEm: readLength(),
               heightEm: readLength(),
+            ),
+          );
+          continue;
+        }
+        if ((cs == 'colorbox' || cs == 'fcolorbox') &&
+            (host.activePackages.has('color') ||
+                host.activePackages.tryAutoloadCommand(cs))) {
+          flushText();
+          final String? firstModel = _readTextOptionalBracket();
+          final String firstColor = _readTextArgString();
+          String? border;
+          String background = firstColor;
+          String? backgroundModel = firstModel;
+          if (cs == 'fcolorbox') {
+            border = firstColor;
+            backgroundModel = _readTextOptionalBracket() ?? firstModel;
+            background = _readTextArgString();
+          }
+          items.add(
+            host._colorBoxNode(
+              tok.span,
+              body: _readTextArgTokens(),
+              background: background,
+              backgroundModel: backgroundModel,
+              border: border,
+              borderModel: firstModel,
             ),
           );
           continue;

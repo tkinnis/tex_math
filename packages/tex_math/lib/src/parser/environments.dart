@@ -659,14 +659,26 @@ MathNode parseEnvironment({
     }
     final String? effectiveBg =
         cell.cellBackground ?? currentRowBackground ?? colBackgrounds[colIndex];
-    final MathNode finalCellNode = effectiveBg == null
-        ? cell.node
-        : ColorNode(
-            span: cell.node.span,
-            role: TexMathColorRole.custom,
-            backgroundColor: effectiveBg,
-            children: <MathNode>[cell.node],
-          );
+    final MathNode content = cell.node;
+    final MathNode finalCellNode;
+    if (effectiveBg != null) {
+      finalCellNode = ColorNode(
+        span: content.span,
+        role: TexMathColorRole.custom,
+        backgroundColor: effectiveBg,
+        children: <MathNode>[content],
+      );
+    } else if (content is ColorNode && content.backgroundColor != null) {
+      // A cell that is itself a coloured node is filled to its edges. A
+      // `\colorbox` in a cell fills its own box only, so it goes in a group.
+      finalCellNode = MathGroupNode(
+        span: content.span,
+        isExplicitGroup: false,
+        children: <MathNode>[content],
+      );
+    } else {
+      finalCellNode = content;
+    }
 
     currentRow.add(finalCellNode);
     tagTracker.recordCell(
