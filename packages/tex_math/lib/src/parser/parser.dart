@@ -2148,7 +2148,13 @@ final class _TexParser implements TexParserHost {
       case 'raise':
       case 'lower':
         final double shift = _readLength(cs, span);
-        final MathNode raised = _parseNextBox(cs, span);
+        final MathNode raised;
+        enterNesting(span);
+        try {
+          raised = _parseNextBox(cs, span);
+        } finally {
+          exitNesting();
+        }
         return MathGroupNode(
           span: span.merge(raised.span),
           isExplicitGroup: false,

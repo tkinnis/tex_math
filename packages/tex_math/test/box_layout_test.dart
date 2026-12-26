@@ -397,6 +397,25 @@ void main() {
       expectGlyphs(r'\raise2pt\raise2pt x', <_Placed>[('𝑥', 0, 0.4)]);
     });
 
+    test('refuses a tower of raised boxes', () {
+      for (final String tex in <String>[
+        '${r'\raise1pt' * 5000}x',
+        '${r'\lower1pt' * 5000}x',
+        '\\newcommand\\r{\\raise1pt}${r'\r' * 5000} x',
+      ]) {
+        expect(
+          () => engine.render(tex),
+          throwsA(
+            isA<TexMathBudgetError>().having(
+              (TexMathBudgetError e) => e.budgetName,
+              'budgetName',
+              'maxNestingDepth',
+            ),
+          ),
+        );
+      }
+    });
+
     test('a raised operator keeps its spacing and a group does not', () {
       expectGlyphs(r'a\raise1em+b', <_Placed>[
         ('𝑎', 0, 0),
