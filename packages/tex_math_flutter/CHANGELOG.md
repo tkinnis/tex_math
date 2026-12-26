@@ -1,3 +1,7 @@
+## Unreleased
+
+- Selecting and copying a formula covers the commands inside an operator name and the content of `\mathop{...}`.
+
 ## 0.1.1
 
 - Scoped `package:flutter/material.dart` imports in `error_widget.dart`, `tex_math_widget.dart`, and `theme.dart` to `package:flutter/widgets.dart` plus targeted `show` clauses with deprecation ignores for Flutter 3.50+ analyzer compatibility while preserving Flutter 3.32–3.47+ `package:flutter/material.dart` type compatibility.

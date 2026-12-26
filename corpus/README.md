@@ -1,17 +1,17 @@
 # `tex_math` Verification Corpus
 
-The `corpus/` directory stores 352 hand-authored TeX expressions used to verify parsing, error rejection, bounding-box metrics, rule geometry, and glyph placement against the pinned MathJax `4.1.3` oracle (`tool/oracle/render.mjs`) using the `mathjax-newcm` font.
+The `corpus/` directory stores 362 hand-authored TeX expressions used to verify parsing, error rejection, bounding-box metrics, rule geometry, and glyph placement against the pinned MathJax `4.1.3` oracle (`tool/oracle/render.mjs`) using the `mathjax-newcm` font.
 
 ## Directory Layout and Tier Definitions
 
 | Directory | Tier Key | Coverage Scope | Case Count |
 | --- | --- | --- | --- |
-| `corpus/tier1_core/` | `1` | Core TeX, AMS, macros, text macros, tagging, and config macros | 125 |
+| `corpus/tier1_core/` | `1` | Core TeX, AMS, macros, text macros, tagging, and config macros | 134 |
 | `corpus/tier2_jupyter/` | `2` | Standard JupyterLab TeX extensions | 105 |
 | `corpus/tier3_extended/` | `3` | Remaining MathJax `4.1.3` extensions | 35 |
 | `corpus/stretchy/` | `stretchy` | Tall delimiters, horizontal braces and brackets, wide accents, extensible arrows, and deep radicals | 25 |
 | `corpus/notebooks/` | `notebooks` | Realistic physics, calculus, linear algebra, probability/ML, and chemistry notebook equations | 25 |
-| `corpus/errors/` | `errors` | Deliberately invalid TeX verified to be refused by MathJax | 37 |
+| `corpus/errors/` | `errors` | Deliberately invalid TeX verified to be refused by MathJax | 38 |
 
 Generated reference expectations are recorded separately in `corpus/expectations.json` via `tool/verify_against_mathjax.dart --update-expectations`.
 

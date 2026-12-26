@@ -389,6 +389,17 @@ void main() {
   });
 
   group('Sub-expression Selection, Semantics, and Error Widget', () {
+    test('expandSpanToMinimalNode reaches inside a composite operator', () {
+      const String source = r'\mathop{a + b}\limits_x';
+      final int start = source.indexOf('b');
+      final SourceSpan span = TexMathSelectionUtils.expandSpanToMinimalNode(
+        const TexMathEngine().parse(source),
+        SourceSpan(start, start + 1),
+        source,
+      );
+      expect(source.substring(span.start, span.end), 'b');
+    });
+
     test('expandSpanToMinimalNode yields valid LaTeX slices', () {
       const TexMathEngine engine = TexMathEngine();
       const String fracSource = r'\frac{a + b}{c - d}';

@@ -214,7 +214,7 @@ Set `selectable: false` on `TexMathErrorWidget` when embedding error boxes insid
 
 ## Supported TeX Coverage & Benchmarks
 
-`tex_math_flutter` paints layouts produced by `tex_math`, which achieves **100.0% feature support** across all 42 MathJax `4.1.3` packages (**315/315** valid corpus expressions rendered with 0 unsupported, and **37/37** malformed inputs refused with matching error classes). Enabled defaults cover Core TeX, AMS, and JupyterLab extensions such as mhchem, mathtools, bussproofs, color, and enclose. Extended packages including `physics` and `units` are available through `TexMathOptions.packages` or allowlisted `\require`.
+`tex_math_flutter` paints layouts produced by `tex_math`, which achieves **100.0% feature support** across all 42 MathJax `4.1.3` packages (**324/324** valid corpus expressions rendered with 0 unsupported, and **38/38** malformed inputs refused with matching error classes). Enabled defaults cover Core TeX, AMS, and JupyterLab extensions such as mhchem, mathtools, bussproofs, color, and enclose. Extended packages including `physics` and `units` are available through `TexMathOptions.packages` or allowlisted `\require`.
 
 On Apple M4 native Dart AOT (`arm64`, macOS 15.6, Dart `3.13.5`), the underlying engine measures 4.09 us mean (4.45 us p95) for inline expressions, 474.49 us mean (1.126 ms p95) for 50-equation notebooks, and 0.13 us mean for cached display-list lookups after a 302.78 us one-time font decode. Combined with `TexMathPathCache` and `TexMathIsolateLayouter`, Flutter interfaces stay well within 60/120 Hz frame budgets even across complex documents.
 

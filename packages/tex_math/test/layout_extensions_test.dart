@@ -393,14 +393,14 @@ void main() {
     });
   });
 
-  group('Full 352-case corpus layout and SVG integrity', () {
-    test('all 315 accepted corpus items lay out cleanly into valid SVG and '
-        'all 37 error fixtures match oracleErrorClass', () {
+  group('Full 362-case corpus layout and SVG integrity', () {
+    test('all 324 accepted corpus items lay out cleanly into valid SVG and '
+        'all 38 error fixtures match oracleErrorClass', () {
       final Map<String, Object?> doc =
           jsonDecode(_expectationsFile().readAsStringSync())
               as Map<String, Object?>;
       final Map<String, Object?> cases = doc['cases']! as Map<String, Object?>;
-      expect(cases.length, 352);
+      expect(cases.length, 362);
 
       int acceptedCount = 0;
       int errorCount = 0;
@@ -455,8 +455,8 @@ void main() {
         }
       }
 
-      expect(acceptedCount, 315);
-      expect(errorCount, 37);
+      expect(acceptedCount, 324);
+      expect(errorCount, 38);
     });
   });
 
@@ -1210,7 +1210,7 @@ void main() {
           }
         }
 
-        expect(checkedAccepted, 315);
+        expect(checkedAccepted, 324);
       },
     );
   });

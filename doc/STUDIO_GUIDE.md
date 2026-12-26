@@ -1,6 +1,6 @@
 # Comparison Studio Guide
 
-**`tex_math_studio`** (`studio/`) is a macOS Flutter workbench for three-way visual and metric comparison across `tex_math`, MathJax 4.1.3, and KaTeX 0.19.1. Contributors can browse all 352 corpus cases, edit TeX interactively, switch display and inline modes, toggle light and dark themes, inspect per-pixel diffs, drag curtain wipes, and examine bounding-box metrics alongside SVG, MathML, and spoken-text exports.
+**`tex_math_studio`** (`studio/`) is a macOS Flutter workbench for three-way visual and metric comparison across `tex_math`, MathJax 4.1.3, and KaTeX 0.19.1. Contributors can browse all 362 corpus cases, edit TeX interactively, switch display and inline modes, toggle light and dark themes, inspect per-pixel diffs, drag curtain wipes, and examine bounding-box metrics alongside SVG, MathML, and spoken-text exports.
 
 ---
 
@@ -30,7 +30,7 @@ Curtain Diff mode overlays two captured panes behind an interactive vertical div
 
 ## 2. Corpus Browser & Keyboard Navigation
 
-The collapsible left sidebar loads all 352 `.tex` corpus fixtures and `corpus/expectations.json` metadata off the UI thread while starting immediately with embedded fallback presets. Use the search box, tier dropdown, acceptance filter (All, Accepted, or Refused), and grouping menu (By Tier, By Package, or By Acceptance) to narrow down test cases.
+The collapsible left sidebar loads all 362 `.tex` corpus fixtures and `corpus/expectations.json` metadata off the UI thread while starting immediately with embedded fallback presets. Use the search box, tier dropdown, acceptance filter (All, Accepted, or Refused), and grouping menu (By Tier, By Package, or By Acceptance) to narrow down test cases.
 
 Selecting or focusing any corpus entry enables full **keyboard navigation** through the visible list:
 
@@ -61,7 +61,7 @@ The bottom diagnostic panel shares the active expression's single parsed and lai
 
 ```mermaid
 flowchart LR
-  Loader["corpus_loader.dart (Async Isolate & 352 Cases)"] --> App["main.dart (StudioWorkbenchPage)"]
+  Loader["corpus_loader.dart (Async Isolate & 362 Cases)"] --> App["main.dart (StudioWorkbenchPage)"]
   App --> DartPane["TexMath.displayList (Shared RenderResult)"]
   App --> Bridge["webview_bridge.dart (WKWebView & Loopback Server)"]
   Bridge --> MjPane["MathJax 4.1.3 Oracle (ui/safe & tool/oracle)"]
@@ -74,7 +74,7 @@ flowchart LR
 | Module | Responsibilities & Hardening |
 | :--- | :--- |
 | `studio/lib/main.dart` | Coordinates workbench state, single-pass shared inspection, corpus keyboard navigation, capture invalidation, font-load error display, and debug-only capture automation. |
-| `studio/lib/corpus_loader.dart` | Discovers the repository root (`findRepositoryRoot`), parses all 352 `.tex` fixtures via `Isolate.run`, precomputes lowercase search text, and merges oracle expectations. |
+| `studio/lib/corpus_loader.dart` | Discovers the repository root (`findRepositoryRoot`), parses all 362 `.tex` fixtures via `Isolate.run`, precomputes lowercase search text, and merges oracle expectations. |
 | `studio/lib/webview_bridge.dart` | Serves local `tool/oracle/node_modules/` JS assets over a coalesced `127.0.0.1` loopback HTTP server (`StudioLocalAssetServer`) scoped by a per-session 24-byte `Random.secure()` token. Validates `Host` headers, enforces strict CSP and `nosniff` headers, rejects path traversal and escaping symlinks, configures MathJax `ui/safe` and KaTeX `trust: false`, locks `WKWebView` navigation to the active harness URL, and guards out-of-order async renders with monotonic sequence IDs. |
 | `studio/lib/visual_diff_view.dart` | Manages Side-by-Side, Pixel Diff, and Curtain Diff views; caches diff results by capture pair, background color, and tolerance; offloads alignment and pixel diffing (`computeAlignedPixelDiffAsync`) to `Isolate.run`; and disposes superseded `ui.Image` handles cleanly. |
 | `studio/lib/metrics_inspector.dart` | Wraps inspection outcomes (`StudioInspectionPending`, `StudioInspectionSuccess`, `StudioInspectionFailure`) and evaluates SVG, MathML, and spoken exports lazily per tab. |
@@ -111,7 +111,7 @@ For headless box-metric, glyph-position, and error-class checks outside the GUI,
 printf '[{"id":"sample","tex":"\\\\frac{a + b}{c - d}","display":true}]' | node tool/oracle/render.mjs --include-svg
 ```
 
-To verify all 352 corpus cases across every tier against both live MathJax and `corpus/expectations.json`, run:
+To verify all 362 corpus cases across every tier against both live MathJax and `corpus/expectations.json`, run:
 
 ```bash
 dart run tool/verify_against_mathjax.dart

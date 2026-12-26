@@ -1,3 +1,10 @@
+## Unreleased
+
+- Commands inside `\operatorname`, `\operatorname*`, and `\DeclareMathOperator` are typeset instead of drawn as their source, so `\operatorname{arg\,min}` and `\operatorname{\mathbf{Cov}}` read as intended. `OperatorNode.body` holds the parsed name.
+- `\mathop{...}\limits`, `\underset`, `\overset`, and `\stackrel` place their labels above and below in inline style too, and `\limits` after anything that is not an operator is refused with `TexMathSyntaxError`. `OperatorNode.movableLimits` and `ScriptNode.movableLimits` record which limits may move beside their base.
+- `\\` outside an alignment environment starts a new row, with `\\[length]` setting the space between the two rows. `SpaceNode.isLineBreak` and `SpaceNode.lineSpacingEm` describe the break.
+- `\\[length]` widens or narrows the gap between two rows of a matrix, array, alignment, `cases`, `\substack`, or `CD` diagram. `MatrixNode.rowSpacings` holds the lengths.
+
 ## 0.1.1
 
 - Added live pub.dev version badges, `dart pub add` install commands, and pub.dev package and API reference links across the repository README, package README, and API manual.

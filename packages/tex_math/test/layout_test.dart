@@ -251,7 +251,7 @@ void main() {
   });
 
   group('Tier 1, Stretchy, and Notebooks end-to-end coverage', () {
-    test('lays out all 175 Tier 1, Stretchy, and Notebook corpus cases', () {
+    test('lays out all 184 Tier 1, Stretchy, and Notebook corpus cases', () {
       final Map<String, Object?> raw =
           jsonDecode(_expectationsFile().readAsStringSync())
               as Map<String, Object?>;
@@ -290,7 +290,7 @@ void main() {
         expect(svg, endsWith('</svg>'));
         evaluated++;
       }
-      expect(evaluated, 175);
+      expect(evaluated, 184);
     });
 
     test('matches MathJax 4.1.3 within 0.02em on calibrated Tier 1 suite', () {
@@ -312,8 +312,10 @@ void main() {
         'tier1_core/ams/binom_variants',
         'tier1_core/ams/bmatrix_basic',
         'tier1_core/ams/cases_basic',
+        'tier1_core/ams/declare_math_operator_font',
         'tier1_core/ams/gathered_inline',
         'tier1_core/ams/pmatrix_basic',
+        'tier1_core/ams/row_spacing_aligned',
         'tier1_core/ams/text_commands',
         'tier1_core/ams/vmatrix_basic',
         'tier1_core/base/array_basic',
@@ -322,8 +324,14 @@ void main() {
         'tier1_core/base/array_top_bottom_align',
         'tier1_core/base/arrows_vertical_diag',
         'tier1_core/base/fonts_greek_upper',
+        'tier1_core/base/limits_mathop',
+        'tier1_core/base/limits_underset_operator_name',
+        'tier1_core/base/newline_row_spacing',
+        'tier1_core/base/newline_rows',
         'tier1_core/base/operators_operatorname',
+        'tier1_core/base/operators_operatorname_commands',
         'tier1_core/base/relations_negated_not',
+        'tier1_core/base/row_spacing_array',
         'tier1_core/base/spacing_kern_mkern',
         'tier1_core/base/spacing_smash_rlap_llap',
         'tier1_core/base/spacing_vphantom_hphantom',

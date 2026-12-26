@@ -11,21 +11,21 @@ void main() {
   final Map<String, Object?> expectedCases =
       expectations['cases']! as Map<String, Object?>;
 
-  group('Corpus Error & Grammar Parity (352 cases)', () {
-    test('loads all 352 corpus cases matching expectations.json', () {
-      expect(entries, hasLength(352));
-      expect(expectedCases.length, 352);
+  group('Corpus Error & Grammar Parity (362 cases)', () {
+    test('loads all 362 corpus cases matching expectations.json', () {
+      expect(entries, hasLength(362));
+      expect(expectedCases.length, 362);
       final int acceptedCount = entries
           .where((_CorpusEntry e) => e.accepted)
           .length;
       final int refusedCount = entries
           .where((_CorpusEntry e) => !e.accepted)
           .length;
-      expect(acceptedCount, 315);
-      expect(refusedCount, 37);
+      expect(acceptedCount, 324);
+      expect(refusedCount, 38);
     });
 
-    test('parses all 315 accepted cases into valid MathNode ASTs', () {
+    test('parses all 324 accepted cases into valid MathNode ASTs', () {
       final List<String> failures = <String>[];
 
       for (final _CorpusEntry entry in entries) {
@@ -62,7 +62,7 @@ void main() {
       expect(failures, isEmpty, reason: failures.join('\n'));
     });
 
-    test('rejects all 37 error cases with exact TexMathErrorClass parity', () {
+    test('rejects all 38 error cases with exact TexMathErrorClass parity', () {
       final List<String> mismatches = <String>[];
 
       for (final _CorpusEntry entry in entries) {
