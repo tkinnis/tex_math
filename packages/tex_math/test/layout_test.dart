@@ -251,7 +251,7 @@ void main() {
   });
 
   group('Tier 1, Stretchy, and Notebooks end-to-end coverage', () {
-    test('lays out all 188 Tier 1, Stretchy, and Notebook corpus cases', () {
+    test('lays out all 192 Tier 1, Stretchy, and Notebook corpus cases', () {
       final Map<String, Object?> raw =
           jsonDecode(_expectationsFile().readAsStringSync())
               as Map<String, Object?>;
@@ -290,7 +290,7 @@ void main() {
         expect(svg, endsWith('</svg>'));
         evaluated++;
       }
-      expect(evaluated, 188);
+      expect(evaluated, 192);
     });
 
     test('matches MathJax 4.1.3 within 0.02em on calibrated Tier 1 suite', () {
@@ -324,12 +324,14 @@ void main() {
         'tier1_core/base/array_top_bottom_align',
         'tier1_core/base/arrows_vertical_diag',
         'tier1_core/base/fonts_greek_upper',
+        'tier1_core/base/fonts_script_calligraphic',
         'tier1_core/base/limits_mathop',
         'tier1_core/base/limits_underset_operator_name',
         'tier1_core/base/newline_row_spacing',
         'tier1_core/base/newline_rows',
         'tier1_core/base/operators_operatorname',
         'tier1_core/base/operators_operatorname_commands',
+        'tier1_core/base/punctuation_dots_between',
         'tier1_core/base/relations_negated_not',
         'tier1_core/base/row_spacing_array',
         'tier1_core/base/spacing_kern_mkern',
@@ -349,6 +351,7 @@ void main() {
         'stretchy/left_right_brackets_braces',
         'stretchy/manual_big_sizes_brackets_angles',
         'stretchy/manual_big_sizes_parens',
+        'stretchy/manual_bigm_rel',
       ];
 
       for (final String id in calibratedIds) {

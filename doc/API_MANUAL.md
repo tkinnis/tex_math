@@ -78,7 +78,7 @@ Core layout and typography enums exported by `tex_math`:
 | `TexMathColorRole` | `foreground`, `accent`, `error`, `muted`, `custom` | Semantic color role resolved during Flutter painting or SVG export. |
 | `TexMathStyle` | `display`, `text`, `script`, `scriptScript`, `crampedDisplay`, `crampedText`, `crampedScript`, `crampedScriptScript` | TeX Appendix G layout styles controlling size and cramped behavior. |
 | `TexMathAtomClass` | `ord`, `op`, `bin`, `rel`, `open`, `close`, `punct`, `inner` | TeX atom categories governing inter-atom horizontal spacing. |
-| `TexMathFontVariant` | `normal`, `bold`, `italic`, `boldItalic`, `script`, `boldScript`, `fraktur`, `boldFraktur`, `sansSerif`, `boldSansSerif`, `sansSerifItalic`, `sansSerifBoldItalic`, `monospace`, `doubleStruck`, `doubleStruckBold`, `doubleStruckSans`, `doubleStruckMonospace` | Unicode math alphabet style variants. |
+| `TexMathFontVariant` | `normal`, `bold`, `italic`, `boldItalic`, `script`, `boldScript`, `fraktur`, `boldFraktur`, `sansSerif`, `boldSansSerif`, `sansSerifItalic`, `sansSerifBoldItalic`, `monospace`, `doubleStruck`, `doubleStruckBold`, `doubleStruckSans`, `doubleStruckMonospace`, `roundhand`, `boldRoundhand` | Unicode math alphabet style variants. |
 
 The package also exposes registry and symbol metadata utilities for inspecting supported TeX extensions, colors, and Unicode math alphabets:
 
@@ -130,7 +130,7 @@ Every `MathNode` subclass is `@immutable` with unmodifiable child/attribute view
 | `ScriptNode` | `base`, `subscript`, `superscript`, `limitsAboveBelow`, `movableLimits`, `presubscript`, `presuperscript` | Subscripts, superscripts, stacked limits, and `\prescript` attachments. `movableLimits` is `false` for `\underset`, `\overset`, and an explicit `\limits`. |
 | `RadicalNode` | `radicand`, `index` | Square and nth roots (`\sqrt[n]{x}`). |
 | `AccentNode` | `base`, `accent`, `isWide`, `isUnder` | Over/under accents, wide accents, `\overbrace`, `\underbrace`, `\overbracket`, and `\underbracket`. |
-| `DelimiterNode` | `children`, `leftDelimiter`, `rightDelimiter`, `fixedSizeEm` | Stretchy `\left...\middle...\right` or fixed-size delimiter groups. |
+| `DelimiterNode` | `children`, `leftDelimiter`, `rightDelimiter`, `fixedSizeEm`, `atomClass` | Stretchy `\left...\middle...\right` or fixed-size delimiter groups. `atomClass` tells a delimiter that stands alone apart: ordinary for `\big`, open for `\bigl`, close for `\bigr`, and a relation for `\bigm`. |
 | `MatrixNode` | `rows`, `environment`, `columnAlignments`, `verticalAlignment`, `explicitWidthEm`, `leftDelimiter`, `rightDelimiter`, `isNumbered`, `rowLines`, `rowSpacings`, `columnLines`, `columnSeparators`, `rowTags` | Grids, matrices, arrays, commutative diagrams, proof trees, cases, and AMS alignments with pre-parsed column separators. `rowSpacings` maps a row boundary to the length in ems that `\\[length]` adds there. `rowLines` and `columnLines` name the rules at each boundary: `solid`, `double`, or `dashed` (`\hdashline`, `:`), and for any other run of column rules its spelling, such as `|:`. |
 | `TextNode` | `text`, `styleCommand`, `children` | Embedded text-mode runs (`\text`, `\mathrm`, `\textbf`) with inline math fragments. |
 | `SpaceNode` | `widthEm`, `command`, `lineSpacingEm`, `isLineBreak` | Explicit horizontal skips (`\,`, `\quad`, `\hspace`, `\mspace`), and a `\\` outside an alignment environment, which starts a new row. `lineSpacingEm` is the length of `\\[length]`. |
@@ -145,7 +145,7 @@ Every `MathNode` subclass is `@immutable` with unmodifiable child/attribute view
 
 | Symbol | Role & Key Members |
 | :--- | :--- |
-| `MathFont` | Metadata (`familyName`, `unitsPerEm`, `numGlyphs`, `ascender`, `descender`, `lineGap`, `numberOfHMetrics`, `indexToLocFormat`, `boundingBox`, `xHeight`, `capHeight`, `typoAscender`, `typoDescender`, `axes`, `variationAxes`, `normalizedVariationCoordinates`, `mathTable`, `signature`) and queries (`glyphIdForCodePoint`, `scriptVariantGlyph`, `advanceWidthForGlyph`, `lsbForGlyph`, `metricsForGlyph`, `outlineForGlyph`, `stemHintsForGlyph`). |
+| `MathFont` | Metadata (`familyName`, `unitsPerEm`, `numGlyphs`, `ascender`, `descender`, `lineGap`, `numberOfHMetrics`, `indexToLocFormat`, `boundingBox`, `xHeight`, `capHeight`, `typoAscender`, `typoDescender`, `axes`, `variationAxes`, `normalizedVariationCoordinates`, `mathTable`, `signature`) and queries (`glyphIdForCodePoint`, `variationGlyph`, `scriptVariantGlyph`, `advanceWidthForGlyph`, `lsbForGlyph`, `metricsForGlyph`, `outlineForGlyph`, `stemHintsForGlyph`). |
 | `MathTableData` | Exposes `MathConstants` (all 56 OpenType constants and `MathValueRecord` values), `MathGlyphInfo` (italics corrections, top accents, extended-shape flags, four-corner `mathKern`), and `MathVariants` (`minConnectorOverlap`, vertical/horizontal `MathGlyphConstruction`, `MathGlyphVariant`, and `GlyphAssembly`). |
 | `GlyphOutline` & `PathCommand` | Immutable contour record (`GlyphOutline` / `GlyphOutline.cached` with `toSvgPathData()`) backed by sealed `MoveTo`, `LineTo`, `QuadTo`, `CubicTo`, and `ClosePath` commands. |
 | `GlyphMetrics` & `FontBoundingBox` | Stores advance width, left side bearing, analytical Bezier bounds, optional italics correction, and top accent attachment. |
@@ -182,6 +182,15 @@ The bundled math font holds Latin and Greek letters, but no Cyrillic, Chinese, A
 * **Width**: `TexMathTextMeasurer` (`double? Function(TexMathTextRun run)`) returns the advance of a run as a multiple of its font size. Pass one as `measureText` whenever the font that will draw the text is known. Without it layout uses the estimate MathJax uses outside a browser: 1 em for a full-width character and 0.6 em for any other.
 * **SVG**: `toSvg()` writes a run as a `<text>` element with `font-family="serif"`. The document does not contain the glyphs, so the viewer's own font decides their shapes, and `textLength` with `lengthAdjust="spacingAndGlyphs"` makes them fill exactly the reserved width. Nothing overlaps, but a poor estimate stretches or squeezes the text.
 * **Flutter**: `TexMath` and `TexMathIsolateLayouter` measure and draw runs in the platform's fonts without any setup.
+
+### Chemistry and Units
+
+`\ce` and `\pu` follow the results of the mhchem input syntax in MathJax, with these differences:
+
+* The arrows, the triple bond dash (`\bond{~}`), and the arrows of `<=>>` and `<<=>` are glyphs of the math font. The font has no pair of harpoons of unequal length, so the last two are an arrow over a shorter one that keeps its length under a wide label.
+* A number after a slash in `\pu` stands on the line, as in `\pu{1/2 m}`. A power is a number that follows a unit, so `m2`, `m^2`, and `m^+2` are all powers.
+* `&` inside `\ce` is refused with `TexMathSyntaxError`, also in an alignment.
+* An unknown `\bond` type and a `$` without its partner are refused with `TexMathSyntaxError`.
 
 ### Example Usage (Pure-Dart OpenType `MATH` Pipeline)
 

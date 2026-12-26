@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "mathjaxVersion": "4.1.3",
   "font": "mathjax-newcm",
-  "caseCount": 369,
-  "acceptedCount": 329,
-  "refusedCount": 40,
+  "caseCount": 378,
+  "acceptedCount": 337,
+  "refusedCount": 41,
   "cases": {
     "errors/bad_newline_dimension": {
       "id": "errors/bad_newline_dimension",
@@ -239,6 +239,20 @@
       "display": true,
       "oracleAccepted": false,
       "oracleErrorClass": "budgetExceeded",
+      "texMathStatus": "refused_match",
+      "box": null,
+      "glyphs": [],
+      "rules": []
+    },
+    "errors/mhchem_unknown_bond": {
+      "id": "errors/mhchem_unknown_bond",
+      "path": "corpus/errors/mhchem_unknown_bond.tex",
+      "tier": "Errors",
+      "package": "mhchem",
+      "feature": "syntaxError",
+      "display": true,
+      "oracleAccepted": false,
+      "oracleErrorClass": "syntaxError",
       "texMathStatus": "refused_match",
       "box": null,
       "glyphs": [],
@@ -8423,7 +8437,7 @@
       "display": true,
       "oracleAccepted": true,
       "oracleErrorClass": null,
-      "texMathStatus": "differs",
+      "texMathStatus": "pass",
       "box": {
         "width": 8.8096,
         "height": 1.374,
@@ -17238,6 +17252,67 @@
       ],
       "rules": []
     },
+    "tier1_core/base/fonts_script_calligraphic": {
+      "id": "tier1_core/base/fonts_script_calligraphic",
+      "path": "corpus/tier1_core/base/fonts_script_calligraphic.tex",
+      "tier": "Tier 1",
+      "package": "base",
+      "feature": "fonts",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "pass",
+      "box": {
+        "width": 4.0847,
+        "height": 0.748,
+        "depth": 0.248
+      },
+      "glyphs": [
+        {
+          "codePoint": 8466,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 40,
+          "x": 0.946,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8459,
+          "x": 1.335,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 44,
+          "x": 2.332,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8497,
+          "x": 2.7767,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 41,
+          "x": 3.6957,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": []
+    },
     "tier1_core/base/fraction_basic": {
       "id": "tier1_core/base/fraction_basic",
       "path": "corpus/tier1_core/base/fraction_basic.tex",
@@ -20023,6 +20098,137 @@
       ],
       "rules": []
     },
+    "tier1_core/base/punctuation_colon_relation": {
+      "id": "tier1_core/base/punctuation_colon_relation",
+      "path": "corpus/tier1_core/base/punctuation_colon_relation.tex",
+      "tier": "Tier 1",
+      "package": "base",
+      "feature": "punctuation",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 13.4419,
+        "height": 0.75,
+        "depth": 0.25
+      },
+      "glyphs": [
+        {
+          "codePoint": 123,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119909,
+          "x": 0.5,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 58,
+          "x": 1.3498,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119909,
+          "x": 1.9056,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 62,
+          "x": 2.7553,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 48,
+          "x": 3.8111,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 125,
+          "x": 4.3111,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119886,
+          "x": 5.8111,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 58,
+          "x": 6.6179,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 61,
+          "x": 6.8959,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119887,
+          "x": 7.9517,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119891,
+          "x": 9.3807,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 58,
+          "x": 9.9327,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119860,
+          "x": 10.3773,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8594,
+          "x": 11.4051,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119861,
+          "x": 12.6829,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": []
+    },
     "tier1_core/base/punctuation_colon_semicolon": {
       "id": "tier1_core/base/punctuation_colon_semicolon",
       "path": "corpus/tier1_core/base/punctuation_colon_semicolon.tex",
@@ -20556,6 +20762,116 @@
         {
           "codePoint": 8945,
           "x": 14.2131,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": []
+    },
+    "tier1_core/base/punctuation_dots_between": {
+      "id": "tier1_core/base/punctuation_dots_between",
+      "path": "corpus/tier1_core/base/punctuation_dots_between.tex",
+      "tier": "Tier 1",
+      "package": "base",
+      "feature": "punctuation",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "pass",
+      "box": {
+        "width": 10.468,
+        "height": 0.694,
+        "depth": 0.193
+      },
+      "glyphs": [
+        {
+          "codePoint": 119886,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 43,
+          "x": 0.7512,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8943,
+          "x": 1.7514,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 43,
+          "x": 2.7497,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119887,
+          "x": 3.7499,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 61,
+          "x": 4.4567,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8943,
+          "x": 5.5124,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 61,
+          "x": 6.5662,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119888,
+          "x": 7.622,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 44,
+          "x": 8.055,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8230,
+          "x": 8.4997,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 44,
+          "x": 9.5033,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119889,
+          "x": 9.948,
           "y": 0,
           "scaleX": 1,
           "scaleY": 1
@@ -21293,6 +21609,179 @@
         {
           "codePoint": 119894,
           "x": 14.6454,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": []
+    },
+    "tier1_core/base/relations_unicode_typed": {
+      "id": "tier1_core/base/relations_unicode_typed",
+      "path": "corpus/tier1_core/base/relations_unicode_typed.tex",
+      "tier": "Tier 1",
+      "package": "base",
+      "feature": "relations",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 22.5724,
+        "height": 0.95,
+        "depth": 0.45
+      },
+      "glyphs": [
+        {
+          "codePoint": 119886,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8804,
+          "x": 0.8068,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119887,
+          "x": 1.8626,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8800,
+          "x": 2.5693,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119888,
+          "x": 3.6251,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119909,
+          "x": 5.0581,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8712,
+          "x": 5.9079,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119860,
+          "x": 6.8527,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8746,
+          "x": 7.8249,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119861,
+          "x": 8.7141,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8834,
+          "x": 9.7509,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119862,
+          "x": 10.8067,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119906,
+          "x": 12.5667,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 177,
+          "x": 13.3609,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119907,
+          "x": 14.3611,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 215,
+          "x": 15.0683,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119908,
+          "x": 16.0686,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8594,
+          "x": 17.0623,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 48,
+          "x": 18.3401,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119901,
+          "x": 19.8401,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8721,
+          "x": 20.5098,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119902,
+          "x": 22.1204,
           "y": 0,
           "scaleX": 1,
           "scaleY": 1
@@ -30889,6 +31378,200 @@
       ],
       "rules": []
     },
+    "tier2_jupyter/mhchem/mhchem_arrow_labels": {
+      "id": "tier2_jupyter/mhchem/mhchem_arrow_labels",
+      "path": "corpus/tier2_jupyter/mhchem/mhchem_arrow_labels.tex",
+      "tier": "Tier 2",
+      "package": "mhchem",
+      "feature": "reactions",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 12.7715,
+        "height": 1.5092,
+        "depth": 0.9973
+      },
+      "glyphs": [
+        {
+          "codePoint": 72,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 103,
+          "x": 0.75,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 1.283,
+          "y": 0.413,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 43,
+          "x": 1.6365,
+          "y": 0.413,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 73,
+          "x": 2.711046,
+          "y": 0.861,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 8722,
+          "x": 2.989604,
+          "y": 1.117641,
+          "scaleX": 0.499849,
+          "scaleY": 0.499849
+        },
+        {
+          "codePoint": 72,
+          "x": 4.0453,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 103,
+          "x": 4.7953,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 73,
+          "x": 5.2953,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 5.6893,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 72,
+          "x": 6.567246,
+          "y": -0.79125,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 50,
+          "x": 7.120827,
+          "y": -0.8973,
+          "scaleX": 0.499849,
+          "scaleY": 0.499849
+        },
+        {
+          "codePoint": 79,
+          "x": 7.406172,
+          "y": -0.79125,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 73,
+          "x": 6.910346,
+          "y": 0.861,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 8722,
+          "x": 7.188904,
+          "y": 1.117641,
+          "scaleX": 0.499849,
+          "scaleY": 0.499849
+        },
+        {
+          "codePoint": 91,
+          "x": 8.5877,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 72,
+          "x": 8.8657,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 103,
+          "x": 9.6157,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 73,
+          "x": 10.1487,
+          "y": 0.413,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 73,
+          "x": 10.403927,
+          "y": 0.413,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 73,
+          "x": 10.7092,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 52,
+          "x": 11.1032,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 93,
+          "x": 11.5068,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 11.8178,
+          "y": 0.413,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 8722,
+          "x": 12.1713,
+          "y": 0.413,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        }
+      ],
+      "rules": []
+    },
     "tier2_jupyter/mhchem/mhchem_bonds_organic": {
       "id": "tier2_jupyter/mhchem/mhchem_bonds_organic",
       "path": "corpus/tier2_jupyter/mhchem/mhchem_bonds_organic.tex",
@@ -31532,6 +32215,380 @@
       ],
       "rules": []
     },
+    "tier2_jupyter/mhchem/mhchem_pu_fraction": {
+      "id": "tier2_jupyter/mhchem/mhchem_pu_fraction",
+      "path": "corpus/tier2_jupyter/mhchem/mhchem_pu_fraction.tex",
+      "tier": "Tier 2",
+      "package": "mhchem",
+      "feature": "physical_units",
+      "display": false,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 3.4111,
+        "height": 0.8847,
+        "depth": 0.3528
+      },
+      "glyphs": [
+        {
+          "codePoint": 49,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 0.5,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 51,
+          "x": 1,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 160,
+          "x": 1.5,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 107,
+          "x": 2.2532,
+          "y": 0.394,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 74,
+          "x": 2.626496,
+          "y": 0.394,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 109,
+          "x": 2.052,
+          "y": -0.345,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 111,
+          "x": 2.640931,
+          "y": -0.345,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 108,
+          "x": 2.994431,
+          "y": -0.345,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        }
+      ],
+      "rules": [
+        {
+          "x": 1.952,
+          "y": 0.22,
+          "width": 1.3391,
+          "height": 0.06
+        }
+      ]
+    },
+    "tier2_jupyter/mhchem/mhchem_pu_powers": {
+      "id": "tier2_jupyter/mhchem/mhchem_pu_powers",
+      "path": "corpus/tier2_jupyter/mhchem/mhchem_pu_powers.tex",
+      "tier": "Tier 2",
+      "package": "mhchem",
+      "feature": "physical_units",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 20.8519,
+        "height": 0.892,
+        "depth": 0.25
+      },
+      "glyphs": [
+        {
+          "codePoint": 49,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 46,
+          "x": 0.5,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 0.778,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8901,
+          "x": 1.5002,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 49,
+          "x": 2.0004,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 48,
+          "x": 2.5004,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 51,
+          "x": 3.0334,
+          "y": 0.413,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 160,
+          "x": 3.437,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 107,
+          "x": 3.769,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 74,
+          "x": 4.297,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 109,
+          "x": 4.978,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 111,
+          "x": 5.811,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 108,
+          "x": 6.311,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8722,
+          "x": 6.622,
+          "y": 0.4211,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 49,
+          "x": 7.172046,
+          "y": 0.4211,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 43,
+          "x": 7.7979,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 8.7981,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 53,
+          "x": 9.2981,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 160,
+          "x": 9.7981,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8728,
+          "x": 10.1631,
+          "y": 0.413,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 67,
+          "x": 10.5044,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 43,
+          "x": 11.4487,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 49,
+          "x": 12.4489,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 12.9489,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 51,
+          "x": 13.5599,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 52,
+          "x": 14.0599,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 53,
+          "x": 14.5599,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 46,
+          "x": 15.0599,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 54,
+          "x": 15.3379,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 160,
+          "x": 15.8379,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 74,
+          "x": 16.1699,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 47,
+          "x": 16.8509,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 40,
+          "x": 17.5179,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 109,
+          "x": 17.9069,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 111,
+          "x": 18.7399,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 108,
+          "x": 19.2399,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 75,
+          "x": 19.6849,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 41,
+          "x": 20.4629,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": []
+    },
     "tier2_jupyter/mhchem/mhchem_pu_units": {
       "id": "tier2_jupyter/mhchem/mhchem_pu_units",
       "path": "corpus/tier2_jupyter/mhchem/mhchem_pu_units.tex",
@@ -31729,6 +32786,228 @@
           "y": 0.4211,
           "scaleX": 0.707,
           "scaleY": 0.707
+        }
+      ],
+      "rules": []
+    },
+    "tier2_jupyter/mhchem/mhchem_text_label_hydrate": {
+      "id": "tier2_jupyter/mhchem/mhchem_text_label_hydrate",
+      "path": "corpus/tier2_jupyter/mhchem/mhchem_text_label_hydrate.tex",
+      "tier": "Tier 2",
+      "package": "mhchem",
+      "feature": "reactions",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 17.2625,
+        "height": 1.4673,
+        "depth": 0.248
+      },
+      "glyphs": [
+        {
+          "codePoint": 67,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 54,
+          "x": 0.755,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 72,
+          "x": 1.1586,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 53,
+          "x": 1.9416,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 8722,
+          "x": 2.3451,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 67,
+          "x": 3.1231,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 72,
+          "x": 3.8451,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 79,
+          "x": 4.5951,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 916,
+          "x": 5.847446,
+          "y": 0.861,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 160,
+          "x": 6.436377,
+          "y": 0.861,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 115,
+          "x": 6.671101,
+          "y": 0.861,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 108,
+          "x": 6.949659,
+          "y": 0.861,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 111,
+          "x": 7.146205,
+          "y": 0.861,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 119,
+          "x": 7.499705,
+          "y": 0.861,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 75,
+          "x": 8.6418,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 67,
+          "x": 9.4198,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 114,
+          "x": 10.1418,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 40,
+          "x": 10.5338,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 83,
+          "x": 10.9228,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 79,
+          "x": 11.4788,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 52,
+          "x": 12.2898,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 41,
+          "x": 12.6934,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 13.1154,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 8901,
+          "x": 13.6859,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 49,
+          "x": 14.1309,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 14.6309,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 72,
+          "x": 15.2979,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 16.0809,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 79,
+          "x": 16.4845,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
         }
       ],
       "rules": []
