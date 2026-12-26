@@ -255,9 +255,9 @@ abstract final class TexMathSelectionUtils {
       case MatrixNode(:final List<List<MathNode>> rows):
         return <MathNode>[for (final List<MathNode> row in rows) ...row];
       case TagNode(:final MathNode? body):
+      case OperatorNode(:final MathNode? body):
         return <MathNode>[?body];
       case SymbolNode():
-      case OperatorNode():
       case SpaceNode():
       case ErrorNode():
         return const <MathNode>[];

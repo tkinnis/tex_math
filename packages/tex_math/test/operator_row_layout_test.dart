@@ -1,0 +1,204 @@
+import 'dart:io';
+
+import 'package:test/test.dart';
+import 'package:tex_math/tex_math.dart';
+
+/// Agreement with the pinned MathJax oracle, in ems.
+const double _toleranceEm = 0.02;
+
+/// Invisible FUNCTION APPLICATION operator placed after named functions.
+const String _apply = '\u2061';
+
+typedef _Placed = (String glyph, double xEm, double yEm);
+
+void main() {
+  late TexMathEngine engine;
+
+  setUpAll(() {
+    engine = TexMathEngine(
+      font: MathFont.fromBytes(_locateBundledFont().readAsBytesSync()),
+    );
+  });
+
+  DisplayList render(String tex, {bool inline = false}) => engine
+      .render(
+        tex,
+        options: TexMathOptions(
+          displayMode: inline
+              ? TexMathDisplayMode.inline
+              : TexMathDisplayMode.display,
+        ),
+      )
+      .displayList;
+
+  void expectDrawn(
+    String tex,
+    List<_Placed> expected, {
+    bool inline = false,
+    double? widthEm,
+    double? heightEm,
+    double? depthEm,
+  }) {
+    final DisplayList list = render(tex, inline: inline);
+    final List<GlyphItem> glyphs = list.items.whereType<GlyphItem>().toList();
+    expect(
+      glyphs.map((GlyphItem g) => String.fromCharCode(g.codePoint)).toList(),
+      expected.map((_Placed p) => p.$1).toList(),
+      reason: 'glyphs of $tex',
+    );
+    for (int i = 0; i < expected.length; i++) {
+      final (String glyph, double xEm, double yEm) = expected[i];
+      if (glyph != _apply) {
+        expect(
+          glyphs[i].glyphId,
+          isNot(0),
+          reason: '$tex: no glyph for $glyph',
+        );
+      }
+      expect(
+        glyphs[i].xEm,
+        closeTo(xEm, _toleranceEm),
+        reason: '$tex: x of $glyph at $i',
+      );
+      expect(
+        glyphs[i].yEm,
+        closeTo(yEm, _toleranceEm),
+        reason: '$tex: y of $glyph at $i',
+      );
+    }
+    void expectMetric(String name, double actual, double? wanted) {
+      if (wanted != null) {
+        expect(actual, closeTo(wanted, _toleranceEm), reason: '$tex: $name');
+      }
+    }
+
+    expectMetric('width', list.metrics.widthEm, widthEm);
+    expectMetric('height', list.metrics.heightEm, heightEm);
+    expectMetric('depth', list.metrics.depthEm, depthEm);
+  }
+
+  group('Commands inside an operator name', () {
+    test('a thin space separates the words of the name', () {
+      const List<_Placed> argMin = <_Placed>[
+        ('a', 0.0, 0.0),
+        ('r', 0.5, 0.0),
+        ('g', 0.892, 0.0),
+        ('m', 1.559, 0.0),
+        ('i', 2.392, 0.0),
+        ('n', 2.670, 0.0),
+        (_apply, 3.226, 0.0),
+        ('𝑥', 3.393, 0.0),
+      ];
+      expectDrawn(r'\operatorname{arg\,min} x', argMin, widthEm: 3.965);
+      expectDrawn(r'\operatorname*{arg\,min} x', argMin, widthEm: 3.965);
+      expectDrawn(
+        r'\DeclareMathOperator{\argmin}{arg\,min} \argmin x',
+        argMin,
+        widthEm: 3.965,
+      );
+    });
+
+    test('a font command sets the letters of the name', () {
+      const List<_Placed> cov = <_Placed>[
+        ('𝐂', 0.0, 0.0),
+        ('𝐨', 0.831, 0.0),
+        ('𝐯', 1.406, 0.0),
+        (_apply, 2.013, 0.0),
+        ('𝑋', 2.180, 0.0),
+      ];
+      expectDrawn(r'\operatorname{\mathbf{Cov}} X', cov);
+      expectDrawn(r'\operatorname{\bf Cov} X', cov);
+      expectDrawn(r'\DeclareMathOperator{\Cov}{\mathbf{Cov}} \Cov X', cov);
+      expectDrawn(r'\operatorname{\textbf{Co}v} x', <_Placed>[
+        ('𝐂', 0.0, 0.0),
+        ('𝐨', 0.831, 0.0),
+        ('v', 1.406, 0.0),
+        (_apply, 1.934, 0.0),
+        ('𝑥', 2.101, 0.0),
+      ]);
+    });
+
+    test('scripts, symbols and macros draw as mathematics', () {
+      expectDrawn(r'\operatorname{x^2} y', <_Placed>[
+        ('x', 0.0, 0.0),
+        ('2', 0.528, 0.363),
+        (_apply, 0.950, 0.0),
+        ('𝑦', 1.117, 0.0),
+      ]);
+      expectDrawn(r'\newcommand{\nm}{op}\operatorname{\nm} y', <_Placed>[
+        ('o', 0.0, 0.0),
+        ('p', 0.5, 0.0),
+        (_apply, 1.056, 0.0),
+        ('𝑦', 1.223, 0.0),
+      ]);
+      expectDrawn(r'\operatorname{\Gamma x} x', <_Placed>[
+        ('Γ', 0.0, 0.0),
+        ('x', 0.625, 0.0),
+        (_apply, 1.153, 0.0),
+        ('𝑥', 1.320, 0.0),
+      ]);
+    });
+
+    test('spaces are ignored and a hyphen is a letter', () {
+      expectDrawn(r'\operatorname{a - b} x', <_Placed>[
+        ('a', 0.0, 0.0),
+        ('-', 0.5, 0.0),
+        ('b', 0.833, 0.0),
+        (_apply, 1.389, 0.0),
+        ('𝑥', 1.556, 0.0),
+      ]);
+      expectDrawn(r'\operatorname{a - \mathrm{b}} x', <_Placed>[
+        ('a', 0.0, 0.0),
+        ('-', 0.5, 0.0),
+        ('b', 0.833, 0.0),
+        (_apply, 1.389, 0.0),
+        ('𝑥', 1.556, 0.0),
+      ]);
+    });
+
+    test('an unknown command in the name is refused', () {
+      expect(
+        () => render(r'\operatorname{\nosuchcommand} x'),
+        throwsA(
+          isA<TexMathSyntaxError>().having(
+            (TexMathSyntaxError e) => e.errorClass,
+            'errorClass',
+            TexMathErrorClass.undefinedControlSequence,
+          ),
+        ),
+      );
+    });
+
+    test('an enclosing alphabet leaves the name upright', () {
+      expectDrawn(r'\mathbf{\operatorname{Cov}}', <_Placed>[
+        ('C', 0.0, 0.0),
+        ('o', 0.722, 0.0),
+        ('v', 1.222, 0.0),
+      ]);
+      expectDrawn(r'\boldsymbol{\operatorname{Cov}}', <_Placed>[
+        ('𝐂', 0.0, 0.0),
+        ('𝐨', 0.831, 0.0),
+        ('𝐯', 1.406, 0.0),
+      ]);
+    });
+
+    test('exports speak the name and keep its markup', () {
+      const String tex = r'\operatorname{\mathbf{Cov}} X';
+      expect(engine.toSpokenText(tex), 'Cov X');
+      expect(engine.toMathMl(tex), contains('mathvariant="bold"'));
+      expect(engine.toMathMl(tex), isNot(contains(r'\mathbf')));
+    });
+  });
+}
+
+File _locateBundledFont() {
+  const String relative =
+      'packages/tex_math_flutter/assets/fonts/NewCMMath-Regular.otf';
+  for (final String prefix in <String>['', '../../']) {
+    final File file = File('$prefix$relative');
+    if (file.existsSync()) {
+      return file;
+    }
+  }
+  throw StateError('Unable to locate the bundled math font');
+}

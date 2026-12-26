@@ -309,6 +309,7 @@ final class OperatorNode extends MathNode {
   const OperatorNode({
     required super.span,
     required this.operatorName,
+    this.body,
     this.hasLimits = false,
     this.isLarge = false,
     this.command,
@@ -317,7 +318,17 @@ final class OperatorNode extends MathNode {
   });
 
   /// Operator text or control sequence name.
+  ///
+  /// When [body] is present this is its plain text, or an empty string when
+  /// the body holds a construct that plain text cannot carry.
   final String operatorName;
+
+  /// Mathematics drawn as the operator, or null when [operatorName] is drawn.
+  ///
+  /// Holds the argument of `\operatorname` and the definition of a
+  /// `\DeclareMathOperator` command whenever it is more than letters, digits,
+  /// and thin spaces.
+  final MathNode? body;
 
   /// Whether scripts attach above and below in display style.
   final bool hasLimits;
@@ -341,6 +352,7 @@ final class OperatorNode extends MathNode {
       other is OperatorNode &&
           span == other.span &&
           operatorName == other.operatorName &&
+          body == other.body &&
           hasLimits == other.hasLimits &&
           isLarge == other.isLarge &&
           command == other.command &&
@@ -351,6 +363,7 @@ final class OperatorNode extends MathNode {
   int get hashCode => Object.hash(
     span,
     operatorName,
+    body,
     hasLimits,
     isLarge,
     command,

@@ -206,8 +206,11 @@ final class TexMathEngine {
         if (body != null) {
           _enforceNestingDepthBudget(body, budgets, depth + 1);
         }
+      case OperatorNode(:final MathNode? body):
+        if (body != null) {
+          _enforceNestingDepthBudget(body, budgets, depth + 1);
+        }
       case SymbolNode():
-      case OperatorNode():
       case SpaceNode():
       case ErrorNode():
         break;

@@ -42,6 +42,9 @@ void _writeSpokenNode(StringBuffer out, MathNode node) {
     case SymbolNode(:final String value, :final String? command):
       out.write(_speakSymbol(value, command));
 
+    case OperatorNode(operatorName: '', :final MathNode body?):
+      _writeSpokenNode(out, body);
+
     case OperatorNode(:final String operatorName):
       out.write(_speakOperator(operatorName));
 
@@ -236,6 +239,8 @@ String? _singleSignificantAtom(MathNode node) {
   switch (node) {
     case SymbolNode(:final String value, :final String? command):
       return _speakSymbol(value, command);
+    case OperatorNode(operatorName: '', :final MathNode body?):
+      return _singleSignificantAtom(body);
     case OperatorNode(:final String operatorName):
       return _speakOperator(operatorName);
     case TextNode(:final String text, :final List<MathNode> children):

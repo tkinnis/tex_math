@@ -194,8 +194,11 @@ void _assertValidSpans(MathNode node, int sourceLength, String id) {
       if (body != null) {
         _assertValidSpans(body, sourceLength, id);
       }
+    case OperatorNode(:final MathNode? body):
+      if (body != null) {
+        _assertValidSpans(body, sourceLength, id);
+      }
     case SymbolNode():
-    case OperatorNode():
     case SpaceNode():
     case ErrorNode():
       break;

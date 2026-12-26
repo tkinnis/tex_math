@@ -105,6 +105,9 @@ final class _TexParser implements TexParserHost {
   TexMathFontVariant? _fontVariant;
   bool _inBoldSymbol = false;
 
+  /// Whether the tokens name an operator, where `-` and `*` are letters.
+  bool _inOperatorName = false;
+
   @override
   TexMathFontVariant? get currentFontVariant => _fontVariant;
 
@@ -823,6 +826,9 @@ final class _TexParser implements TexParserHost {
         );
       }
     }
+    if (_inOperatorName && (ch == '-' || ch == '*')) {
+      return TextNode(span: token.span, text: ch);
+    }
     final TexMathAtomClass atomClass = switch (ch) {
       '+' || '-' || '*' => TexMathAtomClass.bin,
       '=' || '<' || '>' => TexMathAtomClass.rel,
@@ -840,6 +846,91 @@ final class _TexParser implements TexParserHost {
       atomClass: atomClass,
       fontVariant: _resolveSymbolVariant(variant, ch),
     );
+  }
+
+  /// Builds the operator that [tokens] name, as `\operatorname` and
+  /// `\DeclareMathOperator` do.
+  ///
+  /// A name of letters, digits, and thin spaces is stored as text. Any other
+  /// name is mathematics in an upright font, so that font commands, scripts,
+  /// and macros inside it draw as they do elsewhere.
+  OperatorNode _parseNamedOperator(
+    List<TexToken> tokens, {
+    required SourceSpan span,
+    required bool hasLimits,
+    required String command,
+  }) {
+    final String? plainName = _inBoldSymbol ? null : _plainOperatorName(tokens);
+    final MathNode? body;
+    if (plainName == null) {
+      final bool savedOperatorName = _inOperatorName;
+      _inOperatorName = true;
+      try {
+        body = parseSubTokens(
+          tokens,
+          span: span,
+          fontVariant: TexMathFontVariant.normal,
+        );
+      } finally {
+        _inOperatorName = savedOperatorName;
+      }
+    } else {
+      body = null;
+    }
+    if (!hasLimits) {
+      // The scripts of an unstarred operator stay at its side: a `\limits`
+      // that follows it is read and has no effect.
+      cursor.skipIgnorable();
+      final TexToken? next = cursor.peek();
+      if (next != null &&
+          next.kind == TexTokenKind.controlSequence &&
+          next.text == 'limits') {
+        cursor.next();
+      }
+    }
+    return OperatorNode(
+      span: span,
+      operatorName: plainName ?? _operatorTextOrNull(body!) ?? '',
+      body: body,
+      hasLimits: hasLimits,
+      command: command,
+      isDeclared: true,
+    );
+  }
+
+  /// Returns the text that [tokens] spell, or null when they need parsing.
+  String? _plainOperatorName(List<TexToken> tokens) {
+    final StringBuffer name = StringBuffer();
+    for (final TexToken token in tokens) {
+      switch (token.kind) {
+        case TexTokenKind.space:
+        case TexTokenKind.comment:
+          break;
+        case TexTokenKind.letter:
+          name.write(token.text);
+        case TexTokenKind.other:
+          if (!_isDigitString(token.text) &&
+              !_operatorNamePunctuation.contains(token.text)) {
+            return null;
+          }
+          name.write(token.text);
+        case TexTokenKind.controlSequence:
+          if (token.text != ',' || macroTable.lookupMacro(',') != null) {
+            return null;
+          }
+          name.write('\u2006');
+        case TexTokenKind.beginGroup:
+        case TexTokenKind.endGroup:
+        case TexTokenKind.parameter:
+        case TexTokenKind.alignmentTab:
+        case TexTokenKind.active:
+        case TexTokenKind.mathShift:
+        case TexTokenKind.superscript:
+        case TexTokenKind.subscript:
+          return null;
+      }
+    }
+    return name.toString();
   }
 
   String? _tryReadGroupedNumber(TexToken firstDigit) {
@@ -1049,14 +1140,11 @@ final class _TexParser implements TexParserHost {
         :final List<TexToken> body,
         :final bool hasLimits,
       ):
-        final MathNode bodyNode = parseSubTokens(body, span: callToken.span);
-        final String opText = _extractOperatorText(bodyNode);
-        return OperatorNode(
+        return _parseNamedOperator(
+          body,
           span: callToken.span,
-          operatorName: opText,
           hasLimits: hasLimits,
           command: entry.name,
-          isDeclared: true,
         );
 
       case TexPairedDelimiterEntry(
@@ -1574,13 +1662,11 @@ final class _TexParser implements TexParserHost {
       // Operators
       case 'operatorname':
         final bool star = consumeOptionalStar();
-        final String opName = readArgumentText('operatorname');
-        return OperatorNode(
+        return _parseNamedOperator(
+          readArgumentTokens('operatorname'),
           span: span,
-          operatorName: opName,
           hasLimits: star,
           command: 'operatorname',
-          isDeclared: true,
         );
       case 'pmod':
         final MathNode arg = _parseRequiredArgNode('pmod');
@@ -3740,7 +3826,8 @@ final class _TexParser implements TexParserHost {
           )
           .._nestingDepth = _nestingDepth
           .._fontVariant = effectiveFontVariant ?? _fontVariant
-          .._inBoldSymbol = effectiveBoldSymbol;
+          .._inBoldSymbol = effectiveBoldSymbol
+          .._inOperatorName = _inOperatorName;
     macroTable.pushBraceScope();
     try {
       final _SeqResult res = subParser._parseSequence(stopMode: _StopMode.eof);
@@ -5042,21 +5129,37 @@ Map<String, String> _parseKeyValues(String raw) {
   return result;
 }
 
-String _extractOperatorText(MathNode node) {
+/// Characters that draw in an operator name with no space around them.
+const Set<String> _operatorNamePunctuation = <String>{
+  '-',
+  '*',
+  '/',
+  '.',
+  '(',
+  ')',
+  '[',
+  ']',
+};
+
+/// Returns the plain text of [node], or null when it holds a construct that
+/// text cannot carry.
+String? _operatorTextOrNull(MathNode node) {
   switch (node) {
-    case SymbolNode(:final String value):
+    case SymbolNode(:final String value, isNegated: false):
       return value;
-    case TextNode(:final String text):
-      return text;
+    case TextNode(:final String text, :final List<MathNode> children):
+      return children.isEmpty ? text : _joinOperatorText(children);
     case SpaceNode():
       return '\u2006';
-    case MathGroupNode(:final List<MathNode> children):
-    case MathRootNode(:final List<MathNode> children):
+    case MathGroupNode(role: null, :final List<MathNode> children):
     case StyleNode(:final List<MathNode> children):
     case ColorNode(:final List<MathNode> children):
-      return children.map(_extractOperatorText).join();
+      return _joinOperatorText(children);
     case OperatorNode(:final String operatorName):
-      return operatorName;
+      return operatorName.isEmpty ? null : operatorName;
+    case SymbolNode():
+    case MathGroupNode():
+    case MathRootNode():
     case FractionNode():
     case ScriptNode():
     case RadicalNode():
@@ -5065,8 +5168,20 @@ String _extractOperatorText(MathNode node) {
     case MatrixNode():
     case TagNode():
     case ErrorNode():
-      return '';
+      return null;
   }
+}
+
+String? _joinOperatorText(List<MathNode> children) {
+  final StringBuffer out = StringBuffer();
+  for (final MathNode child in children) {
+    final String? text = _operatorTextOrNull(child);
+    if (text == null) {
+      return null;
+    }
+    out.write(text);
+  }
+  return out.toString();
 }
 
 List<MathNode> _unmodifiableNodes(List<MathNode> nodes) =>

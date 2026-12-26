@@ -526,6 +526,9 @@ class _AppendixGLayoutEngine {
       if (node.isLarge || node.isExtensible) {
         return false;
       }
+      if (node.body == null && node.operatorName.trim().isEmpty) {
+        return false;
+      }
       if (node.isDeclared || node.command == 'operatorname') {
         return true;
       }
@@ -1296,6 +1299,14 @@ class _AppendixGLayoutEngine {
     final int scriptLevel = scriptLevelForStyle(state.style);
     final String name = node.operatorName;
 
+    final MathNode? body = node.body;
+    if (body != null) {
+      return _layoutNode(
+        body,
+        state.nested(),
+      ).withMetadata(atomClass: TexMathAtomClass.op);
+    }
+
     if (node.isExtensible) {
       final int cp = firstCodePointOr(name, 0x2192);
       return buildHorizontalStretchyBox(
@@ -1355,9 +1366,11 @@ class _AppendixGLayoutEngine {
       );
     }
 
-    final TexMathFontVariant opVariant =
-        (state.fontVariant == TexMathFontVariant.bold ||
-            state.fontVariant == TexMathFontVariant.boldItalic)
+    // `\operatorname` sets its own upright font, whatever alphabet encloses it.
+    final TexMathFontVariant opVariant = node.isDeclared
+        ? TexMathFontVariant.normal
+        : (state.fontVariant == TexMathFontVariant.bold ||
+              state.fontVariant == TexMathFontVariant.boldItalic)
         ? TexMathFontVariant.bold
         : (state.fontVariant == TexMathFontVariant.sansSerif ||
                   state.fontVariant == TexMathFontVariant.boldSansSerif ||

@@ -187,6 +187,9 @@ void _writeMathMlNode(StringBuffer out, MathNode node) {
       out.write(tag);
       out.write('>');
 
+    case OperatorNode(:final MathNode body?):
+      _writeMathMlNode(out, body);
+
     case OperatorNode(:final String operatorName, :final bool isLarge):
       final String tag = (isLarge || _isSymbolOperator(operatorName))
           ? 'mo'
