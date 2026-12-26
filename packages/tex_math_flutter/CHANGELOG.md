@@ -1,7 +1,7 @@
 ## Unreleased
 
 - Selecting and copying a formula covers the commands inside an operator name and the content of `\mathop{...}`.
-- Text that the math font has no glyphs for, such as Chinese, is measured and drawn in the platform's fonts by `TexMath` and `TexMathIsolateLayouter`, and measured again when those fonts change. `measureTexMathTextRun` does the same for formulas you lay out yourself. `TexMathIsolateLayouter.evictMeasuredText` and `TexMathPathCache.clearTextPainters` drop what depends on the platform's fonts.
+- Text that the math font has no glyphs for, such as Chinese, is measured and drawn in the platform's fonts by `TexMath` and `TexMathIsolateLayouter`. `TexMath` measures again when those fonts change, and drops the measured results of its `layouter`. Code that uses a `TexMathIsolateLayouter` without the widget calls `evictMeasuredText` itself. `measureTexMathTextRun` does the same for formulas you lay out yourself. `evictMeasuredText` and `TexMathPathCache.clearTextPainters` drop what depends on the platform's fonts.
 
 ## 0.1.1
 

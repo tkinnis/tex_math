@@ -227,16 +227,17 @@ final class _TexMathState extends State<TexMath> {
   /// Measures and draws text in the platform's fonts again after those change,
   /// as they do on the web when a font finishes loading.
   void _handleSystemFontsChange() {
+    // The caches also hold formulas that no widget shows at the moment.
+    widget.layouter?.evictMeasuredText();
+    (widget.pathCache ?? TexMathPathCache.shared).clearTextPainters();
     final DisplayList? list = widget.displayList ?? _renderResult?.displayList;
     if (list == null || !hasTextRuns(list)) {
       return;
     }
-    (widget.pathCache ?? TexMathPathCache.shared).clearTextPainters();
     final RenderResult? result = _renderResult;
     if (result == null) {
       return;
     }
-    widget.layouter?.evictMeasuredText();
     setState(() {
       final MathFont? font = _resolvedFont;
       if (font == null) {

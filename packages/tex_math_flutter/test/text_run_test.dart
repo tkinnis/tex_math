@@ -90,6 +90,16 @@ void main() {
     return (left / fontSize, (right + 1) / fontSize);
   }
 
+  /// Tells the framework that the platform's fonts are others now.
+  Future<void> changeFonts(WidgetTester tester) =>
+      tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        SystemChannels.system.name,
+        SystemChannels.system.codec.encodeMessage(<String, Object?>{
+          'type': 'fontsChange',
+        }),
+        (_) {},
+      );
+
   test('a run is measured in the font that draws it', () {
     expect(measureTexMathTextRun(_run), closeTo(3.0, 1e-6));
     expect(
@@ -215,17 +225,40 @@ void main() {
     expect(layouts, 1);
     expect(cache.textPainterBuildCount, 1);
 
-    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-      SystemChannels.system.name,
-      SystemChannels.system.codec.encodeMessage(<String, Object?>{
-        'type': 'fontsChange',
-      }),
-      (_) {},
-    );
+    await changeFonts(tester);
     await tester.pump();
     expect(layouts, 2);
     expect(cache.textPainterDisposedCount, 1);
     expect(cache.textPainterBuildCount, 2);
     expectMeasured(renderBox(tester).displayList);
+  });
+
+  testWidgets('new platform fonts empty the measured results of a layouter', (
+    WidgetTester tester,
+  ) async {
+    // The second formula holds no such text, but shares the layouter.
+    for (final String shown in <String>[_source, 'x']) {
+      final TexMathIsolateLayouter layouter = (await tester.runAsync(
+        TexMathIsolateLayouter.withBundledFont,
+      ))!;
+      await tester.runAsync(() async {
+        await layouter.renderInBackground(_source);
+        await layouter.renderInBackground('x');
+      });
+      await tester.pumpWidget(
+        host(TexMath(shown, key: ValueKey<String>(shown), layouter: layouter)),
+      );
+      expect(layouter.getCached(_source), isNotNull);
+
+      await changeFonts(tester);
+      expect(layouter.getCached(_source), isNull, reason: 'with $shown shown');
+      expect(layouter.getCached('x'), isNotNull);
+      await tester.pump();
+      if (shown == _source) {
+        expectMeasured(renderBox(tester).displayList);
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(layouter.dispose);
+    }
   });
 }
