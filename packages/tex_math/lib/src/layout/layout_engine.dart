@@ -253,7 +253,7 @@ class _AppendixGLayoutEngine {
           return _layoutSequence(<MathNode>[node], state, span: node.span);
         }
         return KernBox(
-          widthEm: node.widthEm * _scale(state),
+          widthEm: (_wordSpaceEm(node.command) ?? node.widthEm) * _scale(state),
           atomClass: TexMathAtomClass.ord,
           span: node.span,
         );
@@ -818,9 +818,10 @@ class _AppendixGLayoutEngine {
       case OperatorNode():
         return TexMathAtomClass.op;
       case DelimiterNode():
-        return node.leftDelimiter != null
-            ? TexMathAtomClass.open
-            : TexMathAtomClass.close;
+        return node.atomClass ??
+            (node.leftDelimiter != null
+                ? TexMathAtomClass.open
+                : TexMathAtomClass.close);
       case MathGroupNode(:final TexMathAtomClass? atomClass):
         if (atomClass != null) {
           return atomClass;
@@ -852,6 +853,21 @@ class _AppendixGLayoutEngine {
       case ErrorNode():
         return TexMathAtomClass.ord;
     }
+  }
+
+  /// Width of the font's space when [command] stands for the space between two
+  /// words (`~` and `\ `), or null for a command with a width of its own.
+  double? _wordSpaceEm(String? command) {
+    if (command != '~' &&
+        command != ' ' &&
+        command != 'space' &&
+        command != 'nobreakspace' &&
+        command != '\u00A0') {
+      return null;
+    }
+    final int glyphId = font.glyphIdForCodePoint(0x0020);
+    final double widthEm = font.advanceWidthForGlyph(glyphId) / upem;
+    return glyphId == 0 || widthEm <= 0 ? null : widthEm;
   }
 
   MathBox _layoutGroupNode(
@@ -2838,11 +2854,13 @@ class _AppendixGLayoutEngine {
       final bool hasLeft = node.leftDelimiter != null;
       final bool hasRight = node.rightDelimiter != null;
       final String? delim = hasLeft ? node.leftDelimiter : node.rightDelimiter;
-      final TexMathAtomClass atomClass = hasLeft && !hasRight
-          ? TexMathAtomClass.open
-          : (!hasLeft && hasRight
-                ? TexMathAtomClass.close
-                : TexMathAtomClass.ord);
+      final TexMathAtomClass atomClass =
+          node.atomClass ??
+          (hasLeft && !hasRight
+              ? TexMathAtomClass.open
+              : (!hasLeft && hasRight
+                    ? TexMathAtomClass.close
+                    : TexMathAtomClass.ord));
       return buildVerticalDelimiterBox(
         font: font,
         mathTable: mathTable,

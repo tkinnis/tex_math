@@ -649,6 +649,8 @@ TexMathFontVariant boldSymbolVariantFor(
       return TexMathFontVariant.boldItalic;
     case TexMathFontVariant.script:
       return TexMathFontVariant.boldScript;
+    case TexMathFontVariant.roundhand:
+      return TexMathFontVariant.boldRoundhand;
     case TexMathFontVariant.fraktur:
       return TexMathFontVariant.boldFraktur;
     case TexMathFontVariant.sansSerif:
@@ -660,6 +662,7 @@ TexMathFontVariant boldSymbolVariantFor(
     case TexMathFontVariant.bold:
     case TexMathFontVariant.boldItalic:
     case TexMathFontVariant.boldScript:
+    case TexMathFontVariant.boldRoundhand:
     case TexMathFontVariant.boldFraktur:
     case TexMathFontVariant.boldSansSerif:
     case TexMathFontVariant.sansSerifBoldItalic:
@@ -691,8 +694,10 @@ int mathUnicodeCodePoint(int baseCodePoint, TexMathFontVariant? variant) {
       case TexMathFontVariant.boldItalic:
         return 0x1D468 + offset;
       case TexMathFontVariant.script:
+      case TexMathFontVariant.roundhand:
         return _scriptUpperExceptions[baseCodePoint] ?? (0x1D49C + offset);
       case TexMathFontVariant.boldScript:
+      case TexMathFontVariant.boldRoundhand:
         return 0x1D4D0 + offset;
       case TexMathFontVariant.fraktur:
         return _frakturUpperExceptions[baseCodePoint] ?? (0x1D504 + offset);
@@ -730,8 +735,10 @@ int mathUnicodeCodePoint(int baseCodePoint, TexMathFontVariant? variant) {
       case TexMathFontVariant.boldItalic:
         return 0x1D482 + offset;
       case TexMathFontVariant.script:
+      case TexMathFontVariant.roundhand:
         return _scriptLowerExceptions[baseCodePoint] ?? (0x1D4B6 + offset);
       case TexMathFontVariant.boldScript:
+      case TexMathFontVariant.boldRoundhand:
         return 0x1D4EA + offset;
       case TexMathFontVariant.fraktur:
         return 0x1D51E + offset;

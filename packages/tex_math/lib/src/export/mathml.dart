@@ -656,8 +656,10 @@ String? _mathVariantAttr(TexMathFontVariant? variant) {
     case TexMathFontVariant.boldItalic:
       return 'bold-italic';
     case TexMathFontVariant.script:
+    case TexMathFontVariant.roundhand:
       return 'script';
     case TexMathFontVariant.boldScript:
+    case TexMathFontVariant.boldRoundhand:
       return 'bold-script';
     case TexMathFontVariant.fraktur:
       return 'fraktur';

@@ -68,8 +68,23 @@ export '../shared/math_symbols.dart'
   if (mapped != baseCodePoint) {
     final int gid = font.glyphIdForCodePoint(mapped);
     if (gid != 0) {
-      return (mapped, gid);
+      return (mapped, _roundhandGlyph(font, mapped, effectiveVariant) ?? gid);
     }
   }
   return (baseCodePoint, font.glyphIdForCodePoint(baseCodePoint));
 }
+
+/// Variation selector that asks for the roundhand design of a script capital.
+const int _roundhandSelector = 0xFE01;
+
+/// Returns the roundhand glyph of the script letter [codePoint] when [variant]
+/// asks for it and [font] has one.
+int? _roundhandGlyph(
+  MathFont font,
+  int codePoint,
+  TexMathFontVariant variant,
+) => switch (variant) {
+  TexMathFontVariant.roundhand || TexMathFontVariant.boldRoundhand =>
+    font.variationGlyph(codePoint, _roundhandSelector),
+  _ => null,
+};

@@ -257,6 +257,13 @@ final class MathFont {
     return _data?.cmap.glyphIdForCodePoint(codePoint) ?? 0;
   }
 
+  /// Resolves the glyph ID that `cmap` Format 14 gives to [codePoint] followed
+  /// by the variation selector [selector], returning `null` when the font has
+  /// no design of its own for the sequence.
+  int? variationGlyph(int codePoint, int selector) {
+    return _data?.cmap.variationGlyph(codePoint, selector);
+  }
+
   /// Resolves the `GSUB` `ssty` script variant glyph ID for [glyphId] at
   /// [level] (`0` = script, `1` = scriptscript), returning `null` if none.
   int? scriptVariantGlyph(int glyphId, int level) {

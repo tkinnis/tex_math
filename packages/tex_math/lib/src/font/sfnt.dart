@@ -342,16 +342,22 @@ String parseFamilyName(FontByteReader? reader) {
   return 'Unknown';
 }
 
-/// Parsed `cmap` Format 4 and Format 12 Unicode-to-glyph mapper.
+/// Parsed `cmap` Format 4, Format 12 and Format 14 Unicode-to-glyph mapper.
 final class CmapTable {
-  const CmapTable._(this._format12, this._format4, this._asciiGlyphs);
+  const CmapTable._(
+    this._format12,
+    this._format4,
+    this._asciiGlyphs,
+    this._format14,
+  );
 
   /// Empty `cmap` returning `0` for all code points.
-  static const CmapTable empty = CmapTable._(null, null, null);
+  static const CmapTable empty = CmapTable._(null, null, null, null);
 
   final _CmapFormat12? _format12;
   final _CmapFormat4? _format4;
   final Uint32List? _asciiGlyphs;
+  final _CmapFormat14? _format14;
 
   /// Maps Unicode scalar [codePoint] to OpenType glyph ID, or `0` if unmapped.
   int glyphIdForCodePoint(int codePoint) {
@@ -364,6 +370,11 @@ final class CmapTable {
     }
     return _lookupUncached(codePoint);
   }
+
+  /// Maps [codePoint] followed by the variation selector [selector] to a glyph
+  /// ID, or returns `null` when the font lists no glyph for the sequence.
+  int? variationGlyph(int codePoint, int selector) =>
+      _format14?.lookup(codePoint, selector);
 
   int _lookupUncached(int codePoint) {
     final _CmapFormat12? f12 = _format12;
@@ -380,7 +391,7 @@ final class CmapTable {
     return 0;
   }
 
-  /// Parses an optional `cmap` table supporting Format 4 and Format 12.
+  /// Parses an optional `cmap` table supporting Format 4, Format 12 and Format 14.
   static CmapTable parseOptional(FontByteReader? reader, int numGlyphs) {
     if (reader == null) {
       return empty;
@@ -395,6 +406,7 @@ final class CmapTable {
     int bestFmt12Score = -1;
     int bestFmt4Offset = -1;
     int bestFmt4Score = -1;
+    int fmt14Offset = -1;
 
     for (int i = 0; i < numTables; i++) {
       final int recPos = 4 + i * 8;
@@ -423,6 +435,8 @@ final class CmapTable {
           bestFmt4Score = score;
           bestFmt4Offset = subOff;
         }
+      } else if (format == 14) {
+        fmt14Offset = subOff;
       }
     }
 
@@ -435,12 +449,15 @@ final class CmapTable {
     if (f12 == null && f4 == null) {
       return empty;
     }
-    final CmapTable uncached = CmapTable._(f12, f4, null);
+    final CmapTable uncached = CmapTable._(f12, f4, null, null);
     final Uint32List ascii = Uint32List(128);
     for (int cp = 0; cp < 128; cp++) {
       ascii[cp] = uncached._lookupUncached(cp);
     }
-    return CmapTable._(f12, f4, ascii);
+    final _CmapFormat14? f14 = fmt14Offset >= 0
+        ? _CmapFormat14.parse(reader, fmt14Offset, numGlyphs)
+        : null;
+    return CmapTable._(f12, f4, ascii, f14);
   }
 }
 
@@ -604,6 +621,93 @@ final class _CmapFormat12 {
       }
     }
     return 0;
+  }
+}
+
+/// Variation sequences: a character and a selector that together name a glyph.
+final class _CmapFormat14 {
+  _CmapFormat14({
+    required this.reader,
+    required this.selectors,
+    required this.mappingOffsets,
+    required this.mappingCounts,
+    required this.numGlyphs,
+  });
+
+  final FontByteReader reader;
+  final Uint32List selectors;
+
+  /// Offsets of the first mapping of each selector, and how many follow.
+  final Uint32List mappingOffsets;
+  final Uint32List mappingCounts;
+  final int numGlyphs;
+
+  static const int _headerSize = 10;
+  static const int _recordSize = 11;
+  static const int _mappingSize = 5;
+
+  static _CmapFormat14 parse(FontByteReader reader, int offset, int numGlyphs) {
+    reader.checkRange(offset, _headerSize, 'cmap14.header');
+    final int length = reader.readUint32(offset + 2, 'cmap14.length');
+    reader.checkRange(offset, length, 'cmap14.subtable');
+    final int count = reader.readUint32(offset + 6, 'cmap14.numRecords');
+    reader.checkRange(
+      offset + _headerSize,
+      count * _recordSize,
+      'cmap14.records',
+    );
+    final Uint32List selectors = Uint32List(count);
+    final Uint32List mappingOffsets = Uint32List(count);
+    final Uint32List mappingCounts = Uint32List(count);
+    for (int i = 0; i < count; i++) {
+      final int record = offset + _headerSize + i * _recordSize;
+      selectors[i] = reader.readUint24Fast(record);
+      final int mappings = reader.readUint32(record + 7, 'cmap14.mappings');
+      if (mappings == 0) {
+        continue;
+      }
+      final int start = offset + mappings;
+      final int mappingCount = reader.readUint32(start, 'cmap14.numMappings');
+      reader.checkRange(
+        start + 4,
+        mappingCount * _mappingSize,
+        'cmap14.mappings',
+      );
+      mappingOffsets[i] = start + 4;
+      mappingCounts[i] = mappingCount;
+    }
+    return _CmapFormat14(
+      reader: reader,
+      selectors: selectors,
+      mappingOffsets: mappingOffsets,
+      mappingCounts: mappingCounts,
+      numGlyphs: numGlyphs,
+    );
+  }
+
+  int? lookup(int codePoint, int selector) {
+    final int record = selectors.indexOf(selector);
+    if (record < 0) {
+      return null;
+    }
+    int low = 0;
+    int high = mappingCounts[record] - 1;
+    while (low <= high) {
+      final int middle = (low + high) >>> 1;
+      final int mapping = mappingOffsets[record] + middle * _mappingSize;
+      final int mapped = reader.readUint24Fast(mapping);
+      if (codePoint < mapped) {
+        high = middle - 1;
+      } else if (codePoint > mapped) {
+        low = middle + 1;
+      } else {
+        final int glyphId = reader.readUint16Fast(mapping + 3);
+        return glyphId != 0 && (numGlyphs == 0 || glyphId < numGlyphs)
+            ? glyphId
+            : null;
+      }
+    }
+    return null;
   }
 }
 

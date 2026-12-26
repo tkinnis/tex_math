@@ -1075,7 +1075,7 @@ final class _FormulaTranslator {
       case 'pu' when hasArgument:
         final String quantity = _readBraces();
         // A quantity stands against what is before it.
-        _endTerm(isCounted: true);
+        _endTerm();
         _hasGap = false;
         _writeContent(
           _nesting.enter(() => _translateQuantity(quantity, _nesting)),

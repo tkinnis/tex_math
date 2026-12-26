@@ -11,6 +11,12 @@
 - `\ce` typesets the labels of a reaction arrow as chemistry, so `\ce{A ->[H2O] B}` lowers the 2 and charges in a label are raised. `->T[...]` and `->C[...]` read a label as text or as chemistry, `<=>>`, `<<=>`, and `<-->` draw arrows of their own, `*` and ` . ` draw the dot of a hydrate, and nuclide numbers line up on the right. An unknown `\bond` type and an unclosed `$` are refused with `TexMathSyntaxError`.
 - `\pu` raises the powers of numbers and units (`\pu{1.2e3 kJ mol-1}`), sets `//` as a fraction, keeps `/` on the line, and groups the digits of long numbers by three.
 - MathML export writes `\mathchoice` once, and gives `\vphantom`, `\hphantom`, `\smash`, `\llap`, `\rlap`, and `\clap` the size they are laid out with. Spoken text says one style of a `\mathchoice` and skips scripts that hold only placeholders.
+- `\dots` sits on the axis before a relation or a binary operator and on the baseline elsewhere, and all dots but `\vdots` have the thin space of an inner atom around them.
+- A typed `:` is spaced as a relation, so `\{x : x > 0\}` and `a := b` read as in LaTeX. `\colon` stays punctuation.
+- `\bigm`, `\Bigm`, `\biggm`, and `\Biggm` are spaced as relations, and `\big` and its larger forms as ordinary symbols. `DelimiterNode.atomClass` holds the class.
+- Relations, arrows, binary operators, and large operators typed as Unicode characters, such as `≤`, `→`, `±`, and `∑`, are spaced as such.
+- `\mathscr` and `\mathbfscr` draw the roundhand capitals of the font, apart from the calligraphic ones of `\mathcal`. `MathFont.variationGlyph` reads the glyph of a variation sequence, and a `switch` over `TexMathFontVariant` needs cases for `roundhand` and `boldRoundhand`.
+- `~` and `\ ` are as wide as the space of the font.
 - `\require{AMScd}` loads the commutative diagram package, as `\require{amscd}` does.
 
 ## 0.1.1

@@ -3,6 +3,7 @@ import '../error.dart';
 import '../options.dart';
 import '../shared/colors.dart';
 import '../shared/math_symbols.dart';
+import '../shared/operator_characters.dart';
 import '../source_span.dart';
 import 'environments.dart';
 import 'macros.dart';
@@ -272,9 +273,7 @@ final class _TexParser implements TexParserHost {
           rowSpacingEm: rest?.rowSpacingEm ?? rowSpacingEm,
         );
 
-    void appendNode(MathNode node) {
-      nodes.add(node);
-    }
+    void appendNode(MathNode node) => _appendAtom(nodes, node);
 
     // Ends an open infix fraction, which a line break closes.
     void closeInfixFraction() {
@@ -720,6 +719,39 @@ final class _TexParser implements TexParserHost {
     return finish(null);
   }
 
+  /// Adds [node] to [nodes]. `\dots` before it stands at the height of the
+  /// axis when [node] is a relation or a binary operator, and on the baseline
+  /// otherwise.
+  void _appendAtom(List<MathNode> nodes, MathNode node) {
+    if (node is! TagNode && _isRelationOrBinary(node)) {
+      final int last = nodes.lastIndexWhere((MathNode n) => n is! TagNode);
+      if (last >= 0) {
+        final MathNode dots = nodes[last];
+        if (dots is SymbolNode && dots.command == 'dots') {
+          nodes[last] = SymbolNode(
+            span: dots.span,
+            value: '\u22EF',
+            command: dots.command,
+            atomClass: dots.atomClass,
+            fontVariant: dots.fontVariant,
+          );
+        }
+      }
+    }
+    nodes.add(node);
+  }
+
+  /// Whether [node] is a relation or a binary operator, alone or carrying
+  /// scripts or in a group of its own.
+  bool _isRelationOrBinary(MathNode node) => switch (node) {
+    SymbolNode(:final TexMathAtomClass? atomClass) =>
+      atomClass == TexMathAtomClass.rel || atomClass == TexMathAtomClass.bin,
+    ScriptNode(:final MathNode base) => _isRelationOrBinary(base),
+    MathGroupNode(role: null, children: <MathNode>[final MathNode child]) =>
+      _isRelationOrBinary(child),
+    _ => false,
+  };
+
   _SeqResult _buildSeqResult({
     required List<MathNode> nodes,
     required int? infixSplitIndex,
@@ -904,12 +936,15 @@ final class _TexParser implements TexParserHost {
     }
     final TexMathAtomClass atomClass = switch (ch) {
       '+' || '-' || '*' => TexMathAtomClass.bin,
-      '=' || '<' || '>' => TexMathAtomClass.rel,
+      '=' || '<' || '>' || ':' => TexMathAtomClass.rel,
       '(' || '[' => TexMathAtomClass.open,
       ')' || ']' => TexMathAtomClass.close,
-      ',' || ';' || ':' => TexMathAtomClass.punct,
-      _ => TexMathAtomClass.ord,
+      ',' || ';' => TexMathAtomClass.punct,
+      _ => operatorCharacterClass(ch.runes.first) ?? TexMathAtomClass.ord,
     };
+    if (atomClass == TexMathAtomClass.op) {
+      return OperatorNode(span: token.span, operatorName: ch, isLarge: true);
+    }
     final TexMathFontVariant? variant = _isDigitString(ch)
         ? (_fontVariant ?? TexMathFontVariant.normal)
         : _fontVariant;
@@ -1727,6 +1762,12 @@ final class _TexParser implements TexParserHost {
           leftDelimiter: isRight ? null : delim,
           rightDelimiter: isRight ? delim : null,
           fixedSizeEm: sizeEm,
+          atomClass: switch (cs[cs.length - 1]) {
+            'l' => TexMathAtomClass.open,
+            'r' => TexMathAtomClass.close,
+            'm' => TexMathAtomClass.rel,
+            _ => TexMathAtomClass.ord,
+          },
           children: const <MathNode>[],
         );
 
@@ -3143,7 +3184,7 @@ final class _TexParser implements TexParserHost {
         }
         final MathNode? atom = _parseAtom(tok);
         if (atom != null) {
-          children.add(attachScripts(atom));
+          _appendAtom(children, attachScripts(atom));
         }
       }
     } finally {
@@ -5672,12 +5713,14 @@ TexMathFontVariant _mathAlphabetVariant(String cs) {
       return TexMathFontVariant.fraktur;
     case 'mathbffrak':
       return TexMathFontVariant.boldFraktur;
-    case 'mathscr':
     case 'mathcal':
       return TexMathFontVariant.script;
+    case 'mathscr':
+      return TexMathFontVariant.roundhand;
     case 'mathbfcal':
-    case 'mathbfscr':
       return TexMathFontVariant.boldScript;
+    case 'mathbfscr':
+      return TexMathFontVariant.boldRoundhand;
     case 'mathsf':
     case 'mathsfup':
       return TexMathFontVariant.sansSerif;

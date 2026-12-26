@@ -74,10 +74,10 @@ enum TexMathFontVariant {
   /// Bold italic (`\boldsymbol`, `\mathbfit`).
   boldItalic,
 
-  /// Calligraphic or script (`\mathcal`, `\mathscr`).
+  /// Calligraphic (`\mathcal`).
   script,
 
-  /// Bold calligraphic or script.
+  /// Bold calligraphic (`\mathbfcal`).
   boldScript,
 
   /// Fraktur (`\mathfrak`).
@@ -112,6 +112,13 @@ enum TexMathFontVariant {
 
   /// Monospace double-struck (`\mathbbmtt`).
   doubleStruckMonospace,
+
+  /// Script with the swashes of handwriting (`\mathscr`). It is drawn as
+  /// [script] when the font has a single design for both.
+  roundhand,
+
+  /// Bold script with the swashes of handwriting (`\mathbfscr`).
+  boldRoundhand,
 }
 
 /// Base sealed node of the typed TeX math syntax tree.
@@ -601,6 +608,7 @@ final class DelimiterNode extends MathNode {
     this.leftDelimiter,
     this.rightDelimiter,
     this.fixedSizeEm,
+    this.atomClass,
   }) : _children = children;
 
   final List<MathNode> _children;
@@ -617,6 +625,10 @@ final class DelimiterNode extends MathNode {
   /// Fixed delimiter height override in ems, or `null` for stretchy sizing.
   final double? fixedSizeEm;
 
+  /// Class of a delimiter that stands alone (`\big|`, `\bigl(`, `\bigm|`), or
+  /// `null` for delimiters around [children].
+  final TexMathAtomClass? atomClass;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -625,6 +637,7 @@ final class DelimiterNode extends MathNode {
           leftDelimiter == other.leftDelimiter &&
           rightDelimiter == other.rightDelimiter &&
           fixedSizeEm == other.fixedSizeEm &&
+          atomClass == other.atomClass &&
           _listEquals(_children, other._children);
 
   @override
@@ -633,6 +646,7 @@ final class DelimiterNode extends MathNode {
     leftDelimiter,
     rightDelimiter,
     fixedSizeEm,
+    atomClass,
     Object.hashAll(_children),
   );
 
