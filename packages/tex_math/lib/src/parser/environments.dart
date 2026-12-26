@@ -574,6 +574,7 @@ MathNode parseEnvironment({
     final cell = host.parseEnvironmentCell(
       envName: envName,
       allowAlignTab: false,
+      breaksLines: true,
     );
     final SourceSpan endSpan = host.consumeEndEnvironment(envName, beginSpan);
     final SourceSpan totalSpan = beginSpan.merge(endSpan);
@@ -1139,6 +1140,7 @@ MathNode _parseEmpheqBody({
     final cell = host.parseEnvironmentCell(
       envName: outerEnv,
       allowAlignTab: false,
+      breaksLines: true,
     );
     return _buildSingleCellEnvNode(
       host: host,

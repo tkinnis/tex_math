@@ -51,7 +51,11 @@ DisplayList layoutMathTree(
   );
   final MathBox rootBox = engine._layoutNode(
     syntaxTree,
-    _LayoutState(style: initialStyle, isTopLevel: true),
+    _LayoutState(
+      style: initialStyle,
+      isTopLevel: true,
+      isInline: rootDisplayMode == TexMathDisplayMode.inline,
+    ),
   );
   return rootBox.toDisplayList(
     unitsPerEm: font.unitsPerEm,
@@ -68,6 +72,8 @@ class _LayoutState {
     this.isTextMode = false,
     this.fontScale = 1.0,
     this.isTopLevel = false,
+    this.isInline = false,
+    this.alignsLinesLeft = false,
   });
 
   final TexMathStyle style;
@@ -76,6 +82,13 @@ class _LayoutState {
   final double fontScale;
   final bool isTopLevel;
 
+  /// Whether the whole formula is set inline.
+  final bool isInline;
+
+  /// Whether the lines of a broken formula start together instead of being
+  /// centred on one another, as inside a radical or an accent.
+  final bool alignsLinesLeft;
+
   _LayoutState copyWith({
     TexMathStyle? style,
     TexMathFontVariant? fontVariant,
@@ -83,6 +96,7 @@ class _LayoutState {
     bool? isTextMode,
     double? fontScale,
     bool? isTopLevel,
+    bool? alignsLinesLeft,
   }) {
     return _LayoutState(
       style: style ?? this.style,
@@ -90,6 +104,8 @@ class _LayoutState {
       isTextMode: isTextMode ?? this.isTextMode,
       fontScale: fontScale ?? this.fontScale,
       isTopLevel: isTopLevel ?? this.isTopLevel,
+      isInline: isInline,
+      alignsLinesLeft: alignsLinesLeft ?? this.alignsLinesLeft,
     );
   }
 
@@ -99,6 +115,7 @@ class _LayoutState {
     bool clearFontVariant = false,
     bool? isTextMode,
     double? fontScale,
+    bool? alignsLinesLeft,
   }) {
     return copyWith(
       style: style,
@@ -107,6 +124,7 @@ class _LayoutState {
       isTextMode: isTextMode,
       fontScale: fontScale,
       isTopLevel: false,
+      alignsLinesLeft: alignsLinesLeft,
     );
   }
 }
@@ -116,11 +134,25 @@ class _RowAtom {
     required this.box,
     required this.scriptLevel,
     required this.isTransparent,
+    this.lineSpacingEm,
   });
 
   final MathBox box;
   final int scriptLevel;
   final bool isTransparent;
+
+  /// Space below the line that this atom ends, or null inside a line.
+  final double? lineSpacingEm;
+}
+
+/// One line of a formula broken by `\\`.
+class _Line {
+  const _Line({required this.box, this.spacingEm = 0.0});
+
+  final MathBox box;
+
+  /// Space between this line and the next.
+  final double spacingEm;
 }
 
 class _AppendixGLayoutEngine {
@@ -200,7 +232,7 @@ class _AppendixGLayoutEngine {
               }) {
                 return _layoutNode(
                   cell,
-                  state.nested(style: style),
+                  state.nested(style: style, alignsLinesLeft: false),
                   leadingImplicitClass: leadingImplicitClass,
                 );
               },
@@ -210,19 +242,13 @@ class _AppendixGLayoutEngine {
         return _layoutTextNode(node, state.nested());
 
       case SpaceNode():
-        final double scale = _scale(state);
-        final BreakPoint bp = (state.isTopLevel && node.command == r'\\')
-            ? const BreakPoint(
-                kind: MathBreakKind.explicit,
-                isExplicit: true,
-                isGood: true,
-              )
-            : BreakPoint.none;
+        if (node.isLineBreak) {
+          return _layoutSequence(<MathNode>[node], state, span: node.span);
+        }
         return KernBox(
-          widthEm: node.widthEm * scale,
+          widthEm: node.widthEm * _scale(state),
           atomClass: TexMathAtomClass.ord,
           span: node.span,
-          breakPoint: bp,
         );
 
       case StyleNode():
@@ -258,6 +284,10 @@ class _AppendixGLayoutEngine {
     }
   }
 
+  /// Lays out [nodes] in a row, or in one row per line when `\\` breaks them.
+  ///
+  /// When [linesOut] is given and the nodes hold a line break, their lines are
+  /// added to it for the enclosing row to join, and the result is empty.
   MathBox _layoutSequence(
     List<MathNode> nodes,
     _LayoutState state, {
@@ -265,6 +295,7 @@ class _AppendixGLayoutEngine {
     TexMathAtomClass outerClass = TexMathAtomClass.ord,
     TexMathAtomClass? leadingImplicitClass,
     bool preserveInnerBoundaryClass = false,
+    List<_Line>? linesOut,
   }) {
     if (nodes.isEmpty) {
       return KernBox(widthEm: 0.0, atomClass: outerClass, span: span);
@@ -348,7 +379,8 @@ class _AppendixGLayoutEngine {
     }
 
     // Insert TeX inter-atom spacing and BreakPoint hints.
-    final List<MathBox> laidChildren = <MathBox>[];
+    List<MathBox> laidChildren = <MathBox>[];
+    final List<_Line> lines = <_Line>[];
     int? prevAtomIdx;
     TexMathAtomClass? prevAtomClass = leadingImplicitClass;
     int prevAtomLevel = curLevel;
@@ -357,11 +389,24 @@ class _AppendixGLayoutEngine {
       final _RowAtom entry = rawAtoms[i];
       if (entry.isTransparent) {
         laidChildren.add(entry.box);
+        final double? lineSpacingEm = entry.lineSpacingEm;
+        if (lineSpacingEm != null) {
+          lines.add(
+            _Line(
+              box: HBox(children: laidChildren),
+              spacingEm: lineSpacingEm,
+            ),
+          );
+          laidChildren = <MathBox>[];
+        }
         continue;
       }
 
       final TexMathAtomClass resolvedClass = promoted[i];
-      if (prevAtomClass != null &&
+      // The first atom of a line has nothing beside it to be spaced from.
+      final bool startsLine = lines.isNotEmpty && laidChildren.isEmpty;
+      if (!startsLine &&
+          prevAtomClass != null &&
           (prevAtomIdx != null || leadingImplicitClass != null)) {
         final double spaceEm = interAtomSpaceEm(
           left: prevAtomClass,
@@ -393,6 +438,15 @@ class _AppendixGLayoutEngine {
       prevAtomLevel = entry.scriptLevel;
     }
 
+    if (lines.isNotEmpty) {
+      lines.add(_Line(box: HBox(children: laidChildren)));
+      if (linesOut != null) {
+        linesOut.addAll(lines);
+        return KernBox(widthEm: 0.0, atomClass: outerClass, span: span);
+      }
+      return _stackLines(lines, state, atomClass: outerClass, span: span);
+    }
+
     final TexMathAtomClass finalOuterClass =
         preserveInnerBoundaryClass && atomIndices.length == 1
         ? promoted[atomIndices.first]
@@ -405,6 +459,150 @@ class _AppendixGLayoutEngine {
           : single.withMetadata(atomClass: finalOuterClass);
     }
     return HBox(children: laidChildren, atomClass: finalOuterClass, span: span);
+  }
+
+  /// Stacks [lines] with the baseline of the first as the baseline of all.
+  MathBox _stackLines(
+    List<_Line> lines,
+    _LayoutState state, {
+    required TexMathAtomClass atomClass,
+    SourceSpan? span,
+  }) {
+    final double scale = _scale(state);
+    final double minHeight = LayoutDefaults.lineHeightEm * scale;
+    final double minDepth = LayoutDefaults.lineDepthEm * scale;
+    final bool alignsLeft = state.isInline || state.alignsLinesLeft;
+    double width = 0.0;
+    for (final _Line line in lines) {
+      width = math.max(width, line.box.widthEm);
+    }
+
+    final List<VBoxChild> placed = <VBoxChild>[];
+    double height = double.negativeInfinity;
+    double depth = double.negativeInfinity;
+    double baseline = 0.0;
+    // Inline lines are drawn without the space between them, which still
+    // counts in the depth of the formula.
+    double skipped = 0.0;
+    for (int i = 0; i < lines.length; i++) {
+      final MathBox box = lines[i].box;
+      final double lineHeight = math.max(minHeight, box.heightEm);
+      final double lineDepth = math.max(minDepth, box.depthEm);
+      if (i > 0) {
+        baseline -= lineHeight;
+      }
+      placed.add(
+        VBoxChild(
+          box: box,
+          xEm: alignsLeft ? 0.0 : (width - box.widthEm) / 2.0,
+          yEm: baseline + skipped,
+        ),
+      );
+      height = math.max(height, baseline + lineHeight);
+      depth = math.max(depth, lineDepth - baseline);
+      final double spacing = lines[i].spacingEm;
+      baseline -= lineDepth + spacing;
+      if (state.isInline) {
+        skipped += spacing;
+      }
+    }
+    return VBox.positioned(
+      children: placed,
+      widthEm: width,
+      heightEm: math.max(0.0, height),
+      depthEm: math.max(0.0, depth),
+      atomClass: atomClass,
+      span: span,
+    );
+  }
+
+  /// Raises [box], a stack of lines, so that its last line is on the baseline,
+  /// as the lines under a radical are.
+  MathBox _alignOnLastLine(MathBox box, double scale) {
+    if (box is! VBox || box.placements.isEmpty) {
+      return box;
+    }
+    final double lastDepth = math.max(
+      LayoutDefaults.lineDepthEm * scale,
+      box.placements.last.box.depthEm,
+    );
+    final double raise = box.depthEm - lastDepth;
+    return VBox.positioned(
+      children: <VBoxChild>[VBoxChild(box: box, yEm: raise)],
+      widthEm: box.widthEm,
+      heightEm: box.heightEm + raise,
+      depthEm: lastDepth,
+      atomClass: box.atomClass,
+      span: box.span,
+    );
+  }
+
+  /// Whether the lines of [node] join the row it stands in, so that what
+  /// follows the group continues its last line.
+  bool _flowsLines(MathNode node) {
+    switch (node) {
+      case MathGroupNode(role: null, atomClass: null):
+        return _holdsLineBreak(node.children);
+      case ColorNode(backgroundColor: null, borderColor: null):
+        return _holdsLineBreak(node.children);
+      case _:
+        return false;
+    }
+  }
+
+  bool _holdsLineBreak(List<MathNode> nodes) {
+    for (final MathNode node in nodes) {
+      final bool holds = switch (node) {
+        SpaceNode(:final bool isLineBreak) => isLineBreak,
+        StyleNode(:final List<MathNode> children) => _holdsLineBreak(children),
+        _ => _flowsLines(node),
+      };
+      if (holds) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void _appendFlowingLines({
+    required MathNode node,
+    required _LayoutState state,
+    required List<_RowAtom> out,
+    required int scriptLevel,
+  }) {
+    final List<_Line> lines = <_Line>[];
+    switch (node) {
+      case MathGroupNode(:final List<MathNode> children):
+        _layoutSequence(
+          children,
+          state.copyWith(fontVariant: node.fontVariant, isTopLevel: false),
+          linesOut: lines,
+        );
+      case ColorNode(:final List<MathNode> children):
+        _layoutSequence(children, state, linesOut: lines);
+      case _:
+        break;
+    }
+    for (int i = 0; i < lines.length; i++) {
+      final MathBox box = lines[i].box;
+      out.add(
+        _RowAtom(
+          box: node is ColorNode ? _withForeground(node, box) : box,
+          scriptLevel: scriptLevel,
+          isTransparent: false,
+        ),
+      );
+      if (i + 1 < lines.length) {
+        out.add(
+          _RowAtom(
+            box: const KernBox(widthEm: 0.0),
+            scriptLevel: scriptLevel,
+            isTransparent: true,
+            lineSpacingEm: lines[i].spacingEm,
+          ),
+        );
+      }
+    }
   }
 
   void _appendNodeAtoms({
@@ -452,6 +650,41 @@ class _AppendixGLayoutEngine {
           defaultLevel: defaultLevel,
         );
       }
+      return;
+    }
+
+    if (node is SpaceNode && node.isLineBreak) {
+      out.add(
+        _RowAtom(
+          box: KernBox(
+            widthEm: 0.0,
+            atomClass: TexMathAtomClass.ord,
+            span: node.span,
+            breakPoint: state.isTopLevel
+                ? const BreakPoint(
+                    kind: MathBreakKind.explicit,
+                    isExplicit: true,
+                    isGood: true,
+                  )
+                : BreakPoint.none,
+          ),
+          scriptLevel: defaultLevel,
+          isTransparent: true,
+          lineSpacingEm:
+              (node.lineSpacingEm ?? LayoutDefaults.lineSpacingEm) *
+              _scale(state),
+        ),
+      );
+      return;
+    }
+
+    if (_flowsLines(node)) {
+      _appendFlowingLines(
+        node: node,
+        state: state,
+        out: out,
+        scriptLevel: defaultLevel,
+      );
       return;
     }
 
@@ -622,18 +855,21 @@ class _AppendixGLayoutEngine {
     final String? role = node.role;
     if (role != null) {
       final _LayoutState innerState = state.nested();
+      final _LayoutState framedState = innerState.copyWith(
+        alignsLinesLeft: true,
+      );
       switch (role) {
         case 'boxed':
-          return _layoutBoxedGroup(node, innerState);
+          return _layoutBoxedGroup(node, framedState);
         case 'bbox':
-          return _layoutBboxGroup(node, innerState);
+          return _layoutBboxGroup(node, framedState);
         case 'cancel':
         case 'bcancel':
         case 'xcancel':
         case 'cancelto':
-          return _layoutCancelGroup(node, innerState, role);
+          return _layoutCancelGroup(node, framedState, role);
         case 'enclose':
-          return _layoutEncloseGroup(node, innerState);
+          return _layoutEncloseGroup(node, framedState);
         case 'prooftree':
         case 'prooftree_rule':
           return layoutProoftreeGroup(
@@ -1422,11 +1658,11 @@ class _AppendixGLayoutEngine {
 
     final MathBox num = _layoutNode(
       node.numerator,
-      state.nested(style: numeratorStyle(fracStyle)),
+      state.nested(style: numeratorStyle(fracStyle), alignsLinesLeft: false),
     );
     final MathBox den = _layoutNode(
       node.denominator,
-      state.nested(style: denominatorStyle(fracStyle)),
+      state.nested(style: denominatorStyle(fracStyle), alignsLinesLeft: false),
     );
 
     final double axis = (constants.axisHeight / upem) * scale;
@@ -1626,13 +1862,21 @@ class _AppendixGLayoutEngine {
       useLimits = node.limitsAboveBelow;
     }
 
-    final MathBox baseBox = _layoutNode(node.base, innerState);
+    // Limits stack on lines that start together, and so do the labels of
+    // `\underset` and its relatives.
+    final _LayoutState limitState = node.movableLimits
+        ? innerState
+        : innerState.copyWith(alignsLinesLeft: true);
+    final MathBox baseBox = _layoutNode(
+      node.base,
+      useLimits ? innerState.copyWith(alignsLinesLeft: true) : innerState,
+    );
     if (useLimits && node.presubscript == null && node.presuperscript == null) {
       return _assembleLimitsBox(
         baseBox: baseBox,
         underNode: node.subscript,
         overNode: node.superscript,
-        state: innerState,
+        state: limitState,
         span: node.span,
       );
     }
@@ -1643,7 +1887,7 @@ class _AppendixGLayoutEngine {
         baseBox: baseBox,
         underNode: node.subscript,
         overNode: node.superscript,
-        state: innerState,
+        state: limitState,
         span: node.span,
       );
     }
@@ -2094,14 +2338,20 @@ class _AppendixGLayoutEngine {
   MathBox _layoutRadicalNode(RadicalNode node, _LayoutState state) {
     final bool isDisplay = isDisplayStyle(state.style);
     final double scale = _scale(state);
-    final MathBox radicand = _layoutNode(
+    final MathBox radicandBox = _layoutNode(
       node.radicand,
-      state.nested(style: toCrampedStyle(state.style)),
+      state.nested(style: toCrampedStyle(state.style), alignsLinesLeft: true),
     );
+    final MathBox radicand = _holdsLineBreak(<MathNode>[node.radicand])
+        ? _alignOnLastLine(radicandBox, scale)
+        : radicandBox;
     final MathBox? degree = node.index != null
         ? _layoutNode(
             node.index!,
-            state.nested(style: TexMathStyle.scriptScript),
+            state.nested(
+              style: TexMathStyle.scriptScript,
+              alignsLinesLeft: true,
+            ),
           )
         : null;
 
@@ -2192,7 +2442,7 @@ class _AppendixGLayoutEngine {
   }
 
   MathBox _layoutAccentNode(AccentNode node, _LayoutState state) {
-    final _LayoutState innerState = state.nested();
+    final _LayoutState innerState = state.nested(alignsLinesLeft: true);
     final double scale = _scale(state);
 
     // Overline and underline (`U+2015` marker from parser) follow Appendix G
@@ -2571,31 +2821,32 @@ class _AppendixGLayoutEngine {
     );
   }
 
-  MathBox _layoutColorNode(ColorNode node, _LayoutState state) {
+  /// Returns [box] in the foreground colour of [node].
+  MathBox _withForeground(ColorNode node, MathBox box) {
+    if (node.colorValue == null && node.role == TexMathColorRole.custom) {
+      return box;
+    }
     final int? customArgb = resolveColorSpecArgb(node.colorValue);
+    return box.withMetadata(
+      colorRole: customArgb != null ? TexMathColorRole.custom : node.role,
+      customColor: customArgb,
+      inheritColor: false,
+    );
+  }
+
+  MathBox _layoutColorNode(ColorNode node, _LayoutState state) {
     final int? bgArgb = resolveColorSpecArgb(node.backgroundColor);
     final int? borderArgb = resolveColorSpecArgb(node.borderColor);
     final bool hasBox = bgArgb != null || borderArgb != null;
 
     final MathBox inner = _layoutSequence(
       node.children,
-      hasBox ? state.nested() : state,
+      hasBox ? state.nested(alignsLinesLeft: true) : state,
       span: node.span,
       preserveInnerBoundaryClass: !hasBox,
     );
 
-    final bool hasForeground =
-        node.colorValue != null || node.role != TexMathColorRole.custom;
-    final TexMathColorRole effectiveRole = customArgb != null
-        ? TexMathColorRole.custom
-        : node.role;
-    final MathBox coloredInner = hasForeground
-        ? inner.withMetadata(
-            colorRole: effectiveRole,
-            customColor: customArgb,
-            inheritColor: false,
-          )
-        : inner;
+    final MathBox coloredInner = _withForeground(node, inner);
 
     if (!hasBox) {
       return coloredInner;

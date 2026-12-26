@@ -485,6 +485,9 @@ void _writeMathMlNode(
       writeEscapedXmlAttr(out, text);
       out.write('</mtext>');
 
+    case SpaceNode(isLineBreak: true):
+      out.write('<mspace linebreak="newline"/>');
+
     case SpaceNode(:final double widthEm):
       out.write('<mspace width="');
       out.write(_formatNumber(widthEm));

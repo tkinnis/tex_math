@@ -46,6 +46,15 @@ abstract final class LayoutDefaults {
   /// Compact `smallmatrix` baseline spacing (`0.95em`).
   static const double smallMatrixRowBaselineSpacingEm = 0.95;
 
+  /// Least height of each line in a formula broken by `\\` (`0.75em`).
+  static const double lineHeightEm = 0.75;
+
+  /// Least depth of each line in a formula broken by `\\` (`0.25em`).
+  static const double lineDepthEm = 0.25;
+
+  /// Space between two lines of a formula broken by `\\` (`0.2em`).
+  static const double lineSpacingEm = 0.2;
+
   /// Matrix vertical padding added around top/bottom rows (`0.1em`).
   static const double matrixVerticalPaddingEm = 0.1;
 

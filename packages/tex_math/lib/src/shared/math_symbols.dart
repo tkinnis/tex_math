@@ -452,6 +452,36 @@ final RegExp _cssLengthPattern = RegExp(r'^(\d+(?:\.\d+)?)\s*([a-zA-Z]*)$');
 bool isValidTexDimension(String dim) =>
     _validTexDimensionPattern.hasMatch(dim.trim());
 
+final RegExp _rowSpacingPattern = RegExp(
+  r'^([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*(em|ex|pt|pc|px|in|cm|mm|mu)$',
+);
+
+/// Ems per unit in the bracketed length of `\\[length]`, on MathJax's scale of
+/// ten points to the em.
+const Map<String, double> _rowSpacingUnitEms = <String, double>{
+  'em': 1.0,
+  'ex': 0.43,
+  'pt': 0.1,
+  'pc': 1.2,
+  'px': 0.1,
+  'in': 7.2,
+  'cm': 7.2 / 2.54,
+  'mm': 7.2 / 25.4,
+  'mu': 1.0 / 18.0,
+};
+
+/// Parses the bracketed length of `\\[length]` to ems, or returns null when it
+/// is not a finite number followed by a unit that `\\` accepts.
+double? parseRowSpacingToEm(String length) {
+  final RegExpMatch? match = _rowSpacingPattern.firstMatch(length.trim());
+  if (match == null) {
+    return null;
+  }
+  final double? value = double.tryParse(match.group(1)!.replaceAll(',', '.'));
+  final double em = (value ?? double.nan) * _rowSpacingUnitEms[match.group(2)]!;
+  return em.isFinite ? em : null;
+}
+
 /// Parses a TeX dimension string (such as `2em`, `4pt`, `1.5ex`, `18mu`) to
 /// em units using [exFactor] for `ex`. Throws [TexMathSyntaxError] on non-finite
 /// values.

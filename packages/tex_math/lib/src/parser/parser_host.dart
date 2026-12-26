@@ -80,6 +80,10 @@ abstract interface class TexParserHost {
   });
 
   /// Parses a cell inside an environment until `&`, `\\`, `\cr`, or `\end`.
+  ///
+  /// With [breaksLines] the environment has a single cell, in which `\\` ends
+  /// a line instead of a row. The `rowSpacingEm` of the result is the length
+  /// that a `\\[length]` ending the row gives.
   ({
     MathNode node,
     String? stopReason,
@@ -90,12 +94,18 @@ abstract interface class TexParserHost {
     String? cellBackground,
     String? rowBackground,
     String? columnBackground,
+    double? rowSpacingEm,
   })
   parseEnvironmentCell({
     required String envName,
     required bool allowAlignTab,
     bool textMode = false,
+    bool breaksLines = false,
   });
+
+  /// Reads the `*` and `[length]` that touch the `\\` just consumed, and
+  /// returns the length in ems or null when there is none.
+  double? readRowSpacing();
 
   /// Allocates and returns the next 1-based automatic equation tag number.
   int nextAutoTag();

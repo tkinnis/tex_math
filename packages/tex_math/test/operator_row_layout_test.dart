@@ -349,6 +349,213 @@ void main() {
       expect(engine.toSpokenText(r'\mathop{\rm lim}_x y'), 'lim from x y');
     });
   });
+
+  group('Line breaks outside an alignment environment', () {
+    test('each line is a centred row under the one before', () {
+      const List<_Placed> rows = <_Placed>[
+        ('𝑎', 0.379, 0.0),
+        ('𝑏', 0.0, -1.2),
+        ('𝑏', 0.429, -1.2),
+        ('𝑏', 0.858, -1.2),
+      ];
+      for (final String tex in <String>[
+        r'a \\ bbb',
+        r'a \\* bbb',
+        r'{a \\ bbb}',
+        r'\textstyle a \\ bbb',
+        r'\begin{equation*} a \\ bbb \end{equation*}',
+        r'\begin{displaymath} a \\ bbb \end{displaymath}',
+      ]) {
+        expectDrawn(tex, rows, widthEm: 1.287, heightEm: 0.75, depthEm: 1.45);
+      }
+    });
+
+    test('inline lines start together with no leading drawn', () {
+      expectDrawn(
+        r'a \\ bbb \\ c',
+        <_Placed>[
+          ('𝑎', 0.0, 0.0),
+          ('𝑏', 0.0, -1.0),
+          ('𝑏', 0.429, -1.0),
+          ('𝑏', 0.858, -1.0),
+          ('𝑐', 0.0, -2.0),
+        ],
+        inline: true,
+        widthEm: 1.287,
+        heightEm: 0.75,
+        depthEm: 2.65,
+      );
+    });
+
+    test('a bracketed length replaces the space between two lines', () {
+      expectDrawn(r'a \\[6pt] a', <_Placed>[
+        ('𝑎', 0.0, 0.0),
+        ('𝑎', 0.0, -1.6),
+      ], depthEm: 1.85);
+      expectDrawn(r'a \\[-3pt] a', <_Placed>[
+        ('𝑎', 0.0, 0.0),
+        ('𝑎', 0.0, -0.7),
+      ], depthEm: 0.95);
+      expectDrawn(
+        r'a \\[-30pt] a',
+        <_Placed>[('𝑎', 0.0, 0.0), ('𝑎', 0.0, 2.0)],
+        heightEm: 2.75,
+        depthEm: 0.25,
+      );
+    });
+
+    test('an empty line keeps its place', () {
+      expectDrawn(r'a \\', <_Placed>[('𝑎', 0.0, 0.0)], depthEm: 1.45);
+      expectDrawn(
+        r'\\ a',
+        <_Placed>[('𝑎', 0.0, -1.2)],
+        heightEm: 0.75,
+        depthEm: 1.45,
+      );
+      expectDrawn(r'a \\ \\ a', <_Placed>[
+        ('𝑎', 0.0, 0.0),
+        ('𝑎', 0.0, -2.4),
+      ], depthEm: 2.65);
+    });
+
+    test('spacing around an operator stops at the end of its line', () {
+      expectDrawn(r'a + b \\ + c', <_Placed>[
+        ('𝑎', 0.0, 0.0),
+        ('+', 0.751, 0.0),
+        ('𝑏', 1.751, 0.0),
+        ('+', 0.374, -1.2),
+        ('𝑐', 1.374, -1.2),
+      ]);
+      expectDrawn(r'x \\ \; = b', <_Placed>[
+        ('𝑥', 0.734, 0.0),
+        ('=', 0.556, -1.2),
+        ('𝑏', 1.612, -1.2),
+      ]);
+    });
+
+    test('a group, a colour and an alphabet carry the lines out', () {
+      expectDrawn(r'\textcolor{red}{a \\ bbb} c', <_Placed>[
+        ('𝑎', 0.596, 0.0),
+        ('𝑏', 0.0, -1.2),
+        ('𝑏', 0.429, -1.2),
+        ('𝑏', 0.858, -1.2),
+        ('𝑐', 1.287, -1.2),
+      ]);
+      expectDrawn(r'\mathrm{a \\ bbb} c', <_Placed>[
+        ('a', 0.800, 0.0),
+        ('b', 0.0, -1.2),
+        ('b', 0.556, -1.2),
+        ('b', 1.112, -1.2),
+        ('𝑐', 1.668, -1.2),
+      ]);
+      final List<GlyphItem> colored = render(
+        r'\textcolor{red}{a \\ b} c',
+      ).items.whereType<GlyphItem>().toList();
+      expect(colored.map((GlyphItem g) => g.customColor).toList(), <int?>[
+        0xFFFF0000,
+        0xFFFF0000,
+        null,
+      ]);
+    });
+
+    test('a size, style or colour switch ends with its line', () {
+      expectDrawn(r'\Large a \\ b', <_Placed>[
+        ('𝑎', 0.0, 0.0),
+        ('𝑏', 0.103, -1.2),
+      ], widthEm: 0.635);
+      expectDrawn(r'\Large \bf a \\ b', <_Placed>[
+        ('𝐚', 0.0, 0.0),
+        ('𝐛', 0.016, -1.2),
+      ]);
+      final List<GlyphItem> colored = render(
+        r'\color{red} a \\ b',
+      ).items.whereType<GlyphItem>().toList();
+      expect(colored.map((GlyphItem g) => g.customColor).toList(), <int?>[
+        0xFFFF0000,
+        null,
+      ]);
+    });
+
+    test('an infix fraction ends with its line', () {
+      final DisplayList list = render(r'{a \over b \\ c}');
+      expect(list.items.whereType<RuleItem>(), hasLength(1));
+      expect(
+        list.items.whereType<RuleItem>().single.widthEm,
+        closeTo(0.729, 0.02),
+      );
+      expectDrawn(r'{a \over b \\ c}', <_Placed>[
+        ('𝑎', 0.220, 0.676),
+        ('𝑏', 0.270, -0.686),
+        ('𝑐', 0.268, -1.647),
+      ]);
+    });
+
+    test('a container keeps the lines inside it', () {
+      expectDrawn(r'\frac{a \\ bbb}{c}', <_Placed>[
+        ('𝑎', 0.599, 1.840),
+        ('𝑏', 0.220, 0.640),
+        ('𝑏', 0.649, 0.640),
+        ('𝑏', 1.078, 0.640),
+        ('𝑐', 0.647, -0.686),
+      ]);
+      expectDrawn(r'\underset{x}{X \\ yyy}', <_Placed>[
+        ('𝑋', 0.0, 0.0),
+        ('𝑦', 0.0, -1.2),
+        ('𝑦', 0.490, -1.2),
+        ('𝑦', 0.980, -1.2),
+        ('𝑥', 0.533, -2.050),
+      ]);
+      final List<GlyphItem> root = render(
+        r'\sqrt{a \\ bbb}',
+      ).items.whereType<GlyphItem>().toList();
+      final GlyphItem a = root.firstWhere(
+        (GlyphItem g) => g.codePoint == '𝑎'.runes.single,
+      );
+      final GlyphItem b = root.firstWhere(
+        (GlyphItem g) => g.codePoint == '𝑏'.runes.single,
+      );
+      expect(a.xEm, closeTo(b.xEm, 1e-9));
+      expect(a.yEm - b.yEm, closeTo(1.2, _toleranceEm));
+      expect(
+        b.yEm,
+        closeTo(0.0, 1e-9),
+        reason: 'the last line is on the baseline',
+      );
+    });
+
+    test('a tag sits level with the first line', () {
+      final List<GlyphItem> glyphs = render(
+        r'\begin{equation} a \\ b \tag{1} \end{equation}',
+      ).items.whereType<GlyphItem>().toList();
+      expect(glyphs.map((GlyphItem g) => g.yEm).toList(), <Matcher>[
+        closeTo(0.0, 1e-9),
+        closeTo(-1.2, _toleranceEm),
+        closeTo(0.0, 1e-9),
+        closeTo(0.0, 1e-9),
+        closeTo(0.0, 1e-9),
+      ]);
+    });
+
+    test('exports keep the lines apart', () {
+      expect(
+        engine.toMathMl(r'a \\[6pt] b'),
+        contains('<mspace linebreak="newline"/>'),
+      );
+    });
+
+    test('a misplaced cr is refused', () {
+      expect(
+        () => render(r'\begin{equation} a \cr b \end{equation}'),
+        throwsA(
+          isA<TexMathSyntaxError>().having(
+            (TexMathSyntaxError e) => e.errorClass,
+            'errorClass',
+            TexMathErrorClass.misplacedNewline,
+          ),
+        ),
+      );
+    });
+  });
 }
 
 File _locateBundledFont() {

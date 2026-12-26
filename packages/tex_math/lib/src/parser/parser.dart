@@ -234,6 +234,7 @@ final class _TexParser implements TexParserHost {
     required _StopMode stopMode,
     String? activeEnvName,
     bool allowAlignTab = false,
+    bool endsAtNewline = false,
   }) {
     final List<MathNode> nodes = <MathNode>[];
     int? infixSplitIndex;
@@ -247,6 +248,10 @@ final class _TexParser implements TexParserHost {
     String? cellBackground;
     String? rowBackground;
     String? columnBackground;
+
+    // An alphabet switch outlives a line break that ends the switches around it.
+    TexMathFontVariant? fontAfterNewline;
+    double? rowSpacingEm;
 
     _SeqResult finish(String? stopReason, [_SeqResult? rest]) =>
         _buildSeqResult(
@@ -263,10 +268,73 @@ final class _TexParser implements TexParserHost {
           cellBackground: rest?.cellBackground ?? cellBackground,
           rowBackground: rest?.rowBackground ?? rowBackground,
           columnBackground: rest?.columnBackground ?? columnBackground,
+          fontAfterNewline: rest?.fontAfterNewline ?? fontAfterNewline,
+          rowSpacingEm: rest?.rowSpacingEm ?? rowSpacingEm,
         );
 
     void appendNode(MathNode node) {
       nodes.add(node);
+    }
+
+    // Ends an open infix fraction, which a line break closes.
+    void closeInfixFraction() {
+      if (infixSplitIndex == null) {
+        return;
+      }
+      final List<MathNode> closed = finish(null).nodes;
+      nodes
+        ..clear()
+        ..addAll(closed);
+      infixSplitIndex = null;
+      infixLeftDelim = null;
+      infixRightDelim = null;
+      infixThicknessEm = null;
+      infixSpan = null;
+    }
+
+    _SeqResult parseRest({bool endsAtNewline = false}) => _parseSequence(
+      stopMode: stopMode,
+      activeEnvName: activeEnvName,
+      allowAlignTab: allowAlignTab,
+      endsAtNewline: endsAtNewline,
+    );
+
+    // Whether [rest] stopped at a line break that this sequence reads on from,
+    // keeping what the switched part of the line set.
+    bool continuesAfter(_SeqResult rest) {
+      if (rest.stopReason != 'newline' || endsAtNewline) {
+        return false;
+      }
+      rowHasNoTag = rowHasNoTag || rest.rowHasNoTag;
+      rowTag ??= rest.rowTag;
+      rowLabel = rest.rowLabel ?? rowLabel;
+      fontAfterNewline = rest.fontAfterNewline;
+      return true;
+    }
+
+    // Parses what follows an alphabet switch and appends it in [variant].
+    _SeqResult appendInFont(TexMathFontVariant variant, SourceSpan span) {
+      final TexMathFontVariant? prevVariant = _fontVariant;
+      _fontVariant = variant;
+      enterNesting(span);
+      try {
+        final _SeqResult rest = parseRest(endsAtNewline: endsAtNewline);
+        appendNode(
+          MathGroupNode(
+            span: _mergeSpanList(span, rest.nodes),
+            isExplicitGroup: false,
+            fontVariant: variant,
+            children: _unmodifiableNodes(rest.nodes),
+          ),
+        );
+        if (rest.stopReason == 'newline') {
+          fontAfterNewline = variant;
+        }
+        return finish(rest.stopReason, rest);
+      } finally {
+        exitNesting();
+        _fontVariant = prevVariant;
+      }
     }
 
     while (true) {
@@ -287,7 +355,7 @@ final class _TexParser implements TexParserHost {
             span: SourceSpan.empty(source.length),
           );
         }
-        if (stopMode == _StopMode.envCell) {
+        if (stopMode.isEnvironment) {
           throw TexMathSyntaxError(
             'Missing \\end{$activeEnvName}.',
             errorClass: TexMathErrorClass.mismatchedEnvironment,
@@ -317,7 +385,7 @@ final class _TexParser implements TexParserHost {
       }
 
       if (peeked.kind == TexTokenKind.alignmentTab) {
-        if (stopMode == _StopMode.envCell) {
+        if (stopMode.isEnvironment) {
           if (!allowAlignTab) {
             throw TexMathSyntaxError(
               'Misplaced alignment tab & inside \\begin{$activeEnvName}.',
@@ -347,7 +415,7 @@ final class _TexParser implements TexParserHost {
           if (tryExpandUserEnvEnd()) {
             continue;
           }
-          if (stopMode == _StopMode.envCell) {
+          if (stopMode.isEnvironment) {
             return finish('end');
           }
           if (stopMode == _StopMode.rightDelim) {
@@ -368,14 +436,30 @@ final class _TexParser implements TexParserHost {
         if ((cs == '\\' || cs == 'cr') && stopMode == _StopMode.envCell) {
           cursor.next();
           if (cs == '\\') {
-            _consumeNewlineStarAndDimen(peeked.span);
+            rowSpacingEm = readRowSpacing();
           }
           return finish('cr');
         }
         if (cs == '\\') {
+          if (endsAtNewline) {
+            // The sequence outside the switch reads the line break itself.
+            return finish('newline');
+          }
           cursor.next();
-          _consumeNewlineStarAndDimen(peeked.span);
-          appendNode(SpaceNode(span: peeked.span, widthEm: 0, command: r'\\'));
+          closeInfixFraction();
+          appendNode(
+            SpaceNode(
+              span: peeked.span,
+              widthEm: 0,
+              command: r'\\',
+              lineSpacingEm: readRowSpacing(),
+            ),
+          );
+          final TexMathFontVariant? font = fontAfterNewline;
+          if (font != null) {
+            fontAfterNewline = null;
+            return appendInFont(font, peeked.span);
+          }
           continue;
         }
         if (cs == 'hline' || cs == 'hdashline') {
@@ -480,11 +564,7 @@ final class _TexParser implements TexParserHost {
           final _SeqResult rest;
           enterNesting(token.span);
           try {
-            rest = _parseSequence(
-              stopMode: stopMode,
-              activeEnvName: activeEnvName,
-              allowAlignTab: allowAlignTab,
-            );
+            rest = parseRest(endsAtNewline: stopMode != _StopMode.envCell);
           } finally {
             exitNesting();
           }
@@ -496,6 +576,9 @@ final class _TexParser implements TexParserHost {
               children: _unmodifiableNodes(rest.nodes),
             ),
           );
+          if (continuesAfter(rest)) {
+            continue;
+          }
           return finish(rest.stopReason, rest);
         }
 
@@ -504,11 +587,7 @@ final class _TexParser implements TexParserHost {
           final _SeqResult rest;
           enterNesting(token.span);
           try {
-            rest = _parseSequence(
-              stopMode: stopMode,
-              activeEnvName: activeEnvName,
-              allowAlignTab: allowAlignTab,
-            );
+            rest = parseRest(endsAtNewline: stopMode != _StopMode.envCell);
           } finally {
             exitNesting();
           }
@@ -519,6 +598,9 @@ final class _TexParser implements TexParserHost {
               children: _unmodifiableNodes(rest.nodes),
             ),
           );
+          if (continuesAfter(rest)) {
+            continue;
+          }
           return finish(rest.stopReason, rest);
         }
 
@@ -527,11 +609,7 @@ final class _TexParser implements TexParserHost {
           final _SeqResult rest;
           enterNesting(token.span);
           try {
-            rest = _parseSequence(
-              stopMode: stopMode,
-              activeEnvName: activeEnvName,
-              allowAlignTab: allowAlignTab,
-            );
+            rest = parseRest(endsAtNewline: stopMode != _StopMode.envCell);
           } finally {
             exitNesting();
           }
@@ -545,41 +623,23 @@ final class _TexParser implements TexParserHost {
               children: _unmodifiableNodes(rest.nodes),
             ),
           );
+          if (continuesAfter(rest)) {
+            continue;
+          }
           return finish(rest.stopReason, rest);
         }
 
         final TexMathFontVariant? legacyFont = _legacyFontSwitchForCommand(cs);
         if (legacyFont != null) {
-          final TexMathFontVariant? prevVariant = _fontVariant;
-          final TexMathFontVariant effectiveLegacy = _inBoldSymbol
-              ? boldSymbolVariantFor(legacyFont, null)
-              : legacyFont;
-          _fontVariant = effectiveLegacy;
-          enterNesting(token.span);
-          try {
-            final _SeqResult rest = _parseSequence(
-              stopMode: stopMode,
-              activeEnvName: activeEnvName,
-              allowAlignTab: allowAlignTab,
-            );
-            appendNode(
-              MathGroupNode(
-                span: _mergeSpanList(token.span, rest.nodes),
-                isExplicitGroup: false,
-                fontVariant: effectiveLegacy,
-                children: _unmodifiableNodes(rest.nodes),
-              ),
-            );
-            return finish(rest.stopReason, rest);
-          } finally {
-            exitNesting();
-            _fontVariant = prevVariant;
-          }
+          return appendInFont(
+            _inBoldSymbol ? boldSymbolVariantFor(legacyFont, null) : legacyFont,
+            token.span,
+          );
         }
 
         if ((cs == 'cellcolor' || cs == 'rowcolor' || cs == 'columncolor') &&
             activePackages.has('colortbl')) {
-          if (stopMode != _StopMode.envCell) {
+          if (!stopMode.isEnvironment) {
             throw TexMathSyntaxError(
               'Unsupported use of \\$cs outside a table cell.',
               span: token.span,
@@ -627,16 +687,18 @@ final class _TexParser implements TexParserHost {
             label: tagText,
             isStarred: starred,
           );
-          if (rowLabel != null) {
-            _labels[rowLabel] = tagText;
+          final String? pendingLabel = rowLabel;
+          if (pendingLabel != null) {
+            _labels[pendingLabel] = tagText;
           }
           continue;
         }
         if (cs == 'label') {
           final String labelName = readArgumentText('label').trim();
           rowLabel = labelName;
-          if (rowTag != null) {
-            _labels[labelName] = rowTag.label;
+          final TagNode? currentTag = rowTag;
+          if (currentTag != null) {
+            _labels[labelName] = currentTag.label;
           }
           appendNode(
             TagNode(
@@ -672,6 +734,8 @@ final class _TexParser implements TexParserHost {
     String? cellBackground,
     String? rowBackground,
     String? columnBackground,
+    TexMathFontVariant? fontAfterNewline,
+    double? rowSpacingEm,
   }) {
     if (infixSplitIndex == null) {
       return _SeqResult(
@@ -683,6 +747,8 @@ final class _TexParser implements TexParserHost {
         cellBackground: cellBackground,
         rowBackground: rowBackground,
         columnBackground: columnBackground,
+        fontAfterNewline: fontAfterNewline,
+        rowSpacingEm: rowSpacingEm,
       );
     }
     final List<MathNode> numNodes = nodes.sublist(0, infixSplitIndex);
@@ -719,6 +785,8 @@ final class _TexParser implements TexParserHost {
       cellBackground: cellBackground,
       rowBackground: rowBackground,
       columnBackground: columnBackground,
+      fontAfterNewline: fontAfterNewline,
+      rowSpacingEm: rowSpacingEm,
     );
   }
 
@@ -3941,18 +4009,20 @@ final class _TexParser implements TexParserHost {
     String? cellBackground,
     String? rowBackground,
     String? columnBackground,
+    double? rowSpacingEm,
   })
   parseEnvironmentCell({
     required String envName,
     required bool allowAlignTab,
     bool textMode = false,
+    bool breaksLines = false,
   }) {
     if (textMode) {
       return _parseTextModeEnvCell(envName: envName);
     }
     final SourceSpan startSpan = cursor.currentSpan();
     final _SeqResult result = _parseSequence(
-      stopMode: _StopMode.envCell,
+      stopMode: breaksLines ? _StopMode.envLines : _StopMode.envCell,
       activeEnvName: envName,
       allowAlignTab: allowAlignTab,
     );
@@ -3974,6 +4044,7 @@ final class _TexParser implements TexParserHost {
       cellBackground: result.cellBackground,
       rowBackground: result.rowBackground,
       columnBackground: result.columnBackground,
+      rowSpacingEm: result.rowSpacingEm,
     );
   }
 
@@ -3987,11 +4058,13 @@ final class _TexParser implements TexParserHost {
     String? cellBackground,
     String? rowBackground,
     String? columnBackground,
+    double? rowSpacingEm,
   })
   _parseTextModeEnvCell({required String envName}) {
     final SourceSpan startSpan = cursor.currentSpan();
     final List<TexToken> cellTokens = <TexToken>[];
     String? stopReason;
+    double? rowSpacingEm;
     int braceDepth = 0;
 
     while (true) {
@@ -4015,7 +4088,7 @@ final class _TexParser implements TexParserHost {
             (peeked.text == '\\' || peeked.text == 'cr')) {
           cursor.nextRaw();
           if (peeked.text == '\\') {
-            _consumeNewlineStarAndDimen(peeked.span);
+            rowSpacingEm = readRowSpacing();
           }
           stopReason = 'cr';
           break;
@@ -4053,6 +4126,7 @@ final class _TexParser implements TexParserHost {
       cellBackground: null,
       rowBackground: null,
       columnBackground: null,
+      rowSpacingEm: rowSpacingEm,
     );
   }
 
@@ -4423,19 +4497,37 @@ final class _TexParser implements TexParserHost {
     }
   }
 
-  void _consumeNewlineStarAndDimen(SourceSpan nlSpan) {
-    consumeOptionalStar();
-    final TexToken? next = cursor.peek(skipSpaces: false);
-    if (next != null && next.kind == TexTokenKind.other && next.text == '[') {
-      final String rawDim = (readOptionalBracketText('\\') ?? '').trim();
-      if (rawDim.isNotEmpty && !isValidTexDimension(rawDim)) {
-        throw TexMathSyntaxError(
-          'Bracket argument to \\\\ must be a valid TeX dimension: "$rawDim".',
-          errorClass: TexMathErrorClass.misplacedNewline,
-          span: next.span,
-        );
-      }
+  @override
+  double? readRowSpacing() {
+    // A space keeps `*` or `[` from belonging to the `\\` before it.
+    TexToken? next = cursor.peek(skipSpaces: false);
+    if (next != null && next.kind == TexTokenKind.other && next.text == '*') {
+      cursor.next(skipSpaces: false);
+      next = cursor.peek(skipSpaces: false);
     }
+    if (next == null || next.kind != TexTokenKind.other || next.text != '[') {
+      return null;
+    }
+    return _rowSpacingOrThrow(
+      readOptionalBracketText('\\') ?? '',
+      span: next.span,
+    );
+  }
+
+  double? _rowSpacingOrThrow(String rawLength, {required SourceSpan span}) {
+    final String length = rawLength.trim();
+    if (length.isEmpty) {
+      return null;
+    }
+    final double? em = parseRowSpacingToEm(length);
+    if (em == null) {
+      throw TexMathSyntaxError(
+        'Bracket argument to \\\\ must be a dimension: "$length".',
+        errorClass: TexMathErrorClass.misplacedNewline,
+        span: span,
+      );
+    }
+    return em;
   }
 
   bool _isInfixFractionCommand(String cs) {
@@ -5015,7 +5107,19 @@ final class _TextModeParser {
   }
 }
 
-enum _StopMode { eof, closeBrace, rightDelim, envCell }
+enum _StopMode {
+  eof,
+  closeBrace,
+  rightDelim,
+
+  /// A table cell, which `&` and `\\` end.
+  envCell,
+
+  /// The body of an environment with one cell, in which `\\` ends a line.
+  envLines;
+
+  bool get isEnvironment => this == envCell || this == envLines;
+}
 
 final class _AutoTagCounter {
   int value = 0;
@@ -5033,6 +5137,8 @@ final class _SeqResult {
     this.cellBackground,
     this.rowBackground,
     this.columnBackground,
+    this.fontAfterNewline,
+    this.rowSpacingEm,
   });
 
   final List<MathNode> nodes;
@@ -5043,6 +5149,12 @@ final class _SeqResult {
   final String? cellBackground;
   final String? rowBackground;
   final String? columnBackground;
+
+  /// Alphabet that the next line resumes in after a `newline` stop.
+  final TexMathFontVariant? fontAfterNewline;
+
+  /// Length of the `\\[length]` that ended the cell.
+  final double? rowSpacingEm;
 }
 
 const Set<String> _taggableDisplayEnvironments = <String>{

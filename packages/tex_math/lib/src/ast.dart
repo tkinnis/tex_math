@@ -802,7 +802,12 @@ final class TextNode extends MathNode {
 @immutable
 final class SpaceNode extends MathNode {
   /// Creates an explicit horizontal space node of [widthEm] ems.
-  const SpaceNode({required super.span, required this.widthEm, this.command});
+  const SpaceNode({
+    required super.span,
+    required this.widthEm,
+    this.command,
+    this.lineSpacingEm,
+  });
 
   /// Horizontal width in ems (negative for `\!`).
   final double widthEm;
@@ -810,16 +815,24 @@ final class SpaceNode extends MathNode {
   /// Optional TeX spacing command name.
   final String? command;
 
+  /// Bracketed length of a `\\[length]` line break in ems, which replaces the
+  /// space between the two lines. Null when the source gives no length.
+  final double? lineSpacingEm;
+
+  /// Whether this node ends a line (`\\` outside an alignment environment).
+  bool get isLineBreak => command == r'\\';
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is SpaceNode &&
           span == other.span &&
           widthEm == other.widthEm &&
-          command == other.command;
+          command == other.command &&
+          lineSpacingEm == other.lineSpacingEm;
 
   @override
-  int get hashCode => Object.hash(span, widthEm, command);
+  int get hashCode => Object.hash(span, widthEm, command, lineSpacingEm);
 
   @override
   String toString() =>
