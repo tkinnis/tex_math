@@ -393,14 +393,14 @@ void main() {
     });
   });
 
-  group('Full 362-case corpus layout and SVG integrity', () {
-    test('all 324 accepted corpus items lay out cleanly into valid SVG and '
-        'all 38 error fixtures match oracleErrorClass', () {
+  group('Full 369-case corpus layout and SVG integrity', () {
+    test('all 329 accepted corpus items lay out cleanly into valid SVG and '
+        'all 40 error fixtures match oracleErrorClass', () {
       final Map<String, Object?> doc =
           jsonDecode(_expectationsFile().readAsStringSync())
               as Map<String, Object?>;
       final Map<String, Object?> cases = doc['cases']! as Map<String, Object?>;
-      expect(cases.length, 362);
+      expect(cases.length, 369);
 
       int acceptedCount = 0;
       int errorCount = 0;
@@ -437,7 +437,12 @@ void main() {
           final String svg = result.toSvg();
           expect(svg.startsWith('<svg '), isTrue, reason: id);
           expect(svg.endsWith('</svg>'), isTrue, reason: id);
-          expect(svg, isNot(contains('<text')), reason: id);
+          // Only this case has characters that the math font lacks.
+          expect(
+            svg.contains('<text'),
+            id == 'tier1_core/base/text_other_scripts',
+            reason: id,
+          );
           expect(svg, isNot(contains('NaN')), reason: id);
           expect(svg, isNot(contains('Infinity')), reason: id);
         } else {
@@ -455,8 +460,8 @@ void main() {
         }
       }
 
-      expect(acceptedCount, 324);
-      expect(errorCount, 38);
+      expect(acceptedCount, 329);
+      expect(errorCount, 40);
     });
   });
 
@@ -1216,7 +1221,7 @@ void main() {
           }
         }
 
-        expect(checkedAccepted, 324);
+        expect(checkedAccepted, 329);
       },
     );
   });

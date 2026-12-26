@@ -380,33 +380,33 @@ void main() {
   });
 
   group('Corpus loader & web asset locator', () {
-    test('loads all 362 .tex corpus entries from repository root', () {
+    test('loads all 369 .tex corpus entries from repository root', () {
       final StudioCorpusCatalog catalog = StudioCorpusLoader.load();
 
       expect(catalog.isFromDisk, isTrue);
-      expect(catalog.length, 362);
+      expect(catalog.length, 369);
       expect(catalog.availableTiers, canonicalCorpusTiers);
       expect(
         catalog
             .filter(acceptance: StudioCorpusAcceptanceFilter.accepted)
             .length,
-        324,
+        329,
       );
       expect(
         catalog.filter(acceptance: StudioCorpusAcceptanceFilter.refused).length,
-        38,
+        40,
       );
 
       final Map<String, List<StudioCorpusEntry>> byTier = catalog.groupEntries(
         catalog.entries,
         StudioCorpusGrouping.tier,
       );
-      expect(byTier['Tier 1']?.length, 134);
-      expect(byTier['Tier 2']?.length, 105);
+      expect(byTier['Tier 1']?.length, 138);
+      expect(byTier['Tier 2']?.length, 106);
       expect(byTier['Tier 3']?.length, 35);
       expect(byTier['Stretchy']?.length, 25);
       expect(byTier['Notebooks']?.length, 25);
-      expect(byTier['Errors']?.length, 38);
+      expect(byTier['Errors']?.length, 40);
     });
 
     test('falls back cleanly to embedded presets outside repo root', () {

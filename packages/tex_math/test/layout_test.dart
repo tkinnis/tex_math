@@ -251,7 +251,7 @@ void main() {
   });
 
   group('Tier 1, Stretchy, and Notebooks end-to-end coverage', () {
-    test('lays out all 184 Tier 1, Stretchy, and Notebook corpus cases', () {
+    test('lays out all 188 Tier 1, Stretchy, and Notebook corpus cases', () {
       final Map<String, Object?> raw =
           jsonDecode(_expectationsFile().readAsStringSync())
               as Map<String, Object?>;
@@ -290,7 +290,7 @@ void main() {
         expect(svg, endsWith('</svg>'));
         evaluated++;
       }
-      expect(evaluated, 184);
+      expect(evaluated, 188);
     });
 
     test('matches MathJax 4.1.3 within 0.02em on calibrated Tier 1 suite', () {

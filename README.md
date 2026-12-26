@@ -109,7 +109,7 @@ R(\theta) = \begin{pmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta 
 * **OpenType Font & Variable Font Reader**: Reads OpenType math constants, glyph metrics, TrueType outlines, PostScript outlines with optional stem hinting, and variable font axes directly from in-memory bytes via `MathFont.fromBytes`.
 * **Flutter Rendering Suite**: Provides `TexMath` and `TexMathSpan` widgets with baseline alignment inside rich text, zero-relayout theme updates via cached glyph paths, spoken-text accessibility labels, copy-as-LaTeX sub-expression selection, and a persistent background isolate layouter.
 * **Safety Budgets & Hardening**: Bounds untrusted TeX inputs and font payloads using configurable `TexMathBudgets` limits, SFNT table validation, safe link URI allowlists, XML character filtering, and structured `TexMathError` exceptions.
-* **Differential Verification & Studio**: Checked against a live MathJax `4.1.3` oracle across 362 corpus entries and inspectable interactively in the macOS Comparison Studio.
+* **Differential Verification & Studio**: Checked against a live MathJax `4.1.3` oracle across 369 corpus entries and inspectable interactively in the macOS Comparison Studio.
 
 ## Display Lists & Box Metrics
 
@@ -131,25 +131,25 @@ The layout engine produces a flat display list containing positioned glyph items
 
 ## Comparison Studio
 
-The macOS Comparison Studio (`studio/`) renders live expressions side by side across **`tex_math`**, the **MathJax `4.1.3`** reference oracle, and **KaTeX `0.19.1`** alongside a 362-case corpus browser, pixel-level RGBA diffing, an interactive curtain wipe, and lazy SVG, MathML, and spoken-text inspectors. See the [Comparison Studio Guide](doc/STUDIO_GUIDE.md) for setup, diff modes, and keyboard shortcuts.
+The macOS Comparison Studio (`studio/`) renders live expressions side by side across **`tex_math`**, the **MathJax `4.1.3`** reference oracle, and **KaTeX `0.19.1`** alongside a 369-case corpus browser, pixel-level RGBA diffing, an interactive curtain wipe, and lazy SVG, MathML, and spoken-text inspectors. See the [Comparison Studio Guide](doc/STUDIO_GUIDE.md) for setup, diff modes, and keyboard shortcuts.
 
 ![tex_math macOS Comparison Studio in Side-by-Side mode](doc/images/studio_side_by_side.png)
 
 ## Corpus Coverage & Native AOT Benchmarks
 
-`tex_math` achieves **100.0% feature support** across all 42 MathJax packages tracked in [`doc/COVERAGE.md`](doc/COVERAGE.md): **324/324** valid corpus expressions render cleanly into vector layout and SVG output (`0` unsupported), and **37/37** invalid expressions are refused with the exact matching error class.
+`tex_math` achieves **100.0% feature support** across all 42 MathJax packages tracked in [`doc/COVERAGE.md`](doc/COVERAGE.md): **329/329** valid corpus expressions render cleanly into vector layout and SVG output (`0` unsupported), and **40/40** invalid expressions are refused with the exact matching error class.
 
-When comparing exact bounding boxes against MathJax 4.1.3, `Strict ±0.02em` acts as a diagnostic tolerance tracking verbatim agreement with MathJax's JavaScript `.tfm` font tables rather than a measure of broken features. Because `tex_math` reads authentic OpenType math tables from `NewCMMath-Regular.otf`, the 239 expressions with minor metric deltas (76/324 strict matches, 113/362 combined strict oracle matches) reflect expected typographic differences such as fraction rule thickness and optical script spacing—see [OpenType MATH Conformance](doc/ARCHITECTURE.md#opentype-math-conformance-vs-mathjax-4-js-fontdata-divergences) for details.
+When comparing exact bounding boxes against MathJax 4.1.3, `Strict ±0.02em` acts as a diagnostic tolerance tracking verbatim agreement with MathJax's JavaScript `.tfm` font tables rather than a measure of broken features. Because `tex_math` reads authentic OpenType math tables from `NewCMMath-Regular.otf`, the 244 expressions with minor metric deltas (85/329 strict matches, 125/369 combined strict oracle matches) reflect expected typographic differences such as fraction rule thickness and optical script spacing—see [OpenType MATH Conformance](doc/ARCHITECTURE.md#opentype-math-conformance-vs-mathjax-4-js-fontdata-divergences) for details.
 
 | Tier | Rendered | Refused Match | Unsupported | Total | Supported | Strict ±0.02em* |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Tier 1 (Core TeX, AMS, Macros, Textmacros, Tag/ConfigMacros) | 134 | 0 | 0 | 134 | 100.0% | 46 / 134 (34.3%) |
-| Tier 2 (JupyterLab Standard Extensions) | 105 | 0 | 0 | 105 | 100.0% | 29 / 105 (27.6%) |
+| Tier 1 (Core TeX, AMS, Macros, Textmacros, Tag/ConfigMacros) | 138 | 0 | 0 | 138 | 100.0% | 47 / 138 (34.1%) |
+| Tier 2 (JupyterLab Standard Extensions) | 106 | 0 | 0 | 106 | 100.0% | 29 / 106 (27.4%) |
 | Tier 3 (Remaining MathJax 4 Extensions) | 35 | 0 | 0 | 35 | 100.0% | 6 / 35 (17.1%) |
 | Stretchy (Delimiters, Radicals, Braces, Wide Accents) | 25 | 0 | 0 | 25 | 100.0% | 3 / 25 (12.0%) |
 | Notebooks (Physics, Calculus, Linear Algebra, ML, Chemistry) | 25 | 0 | 0 | 25 | 100.0% | 0 / 25 (0.0%) |
-| Errors (Malformed Inputs & Macro/Delimiter Violations) | 0 | 38 | 0 | 38 | 100.0% | — |
-| **Total** | **324** | **38** | **0** | **362** | **100.0%** | **84 / 324 (25.9%)** |
+| Errors (Malformed Inputs & Macro/Delimiter Violations) | 0 | 40 | 0 | 40 | 100.0% | — |
+| **Total** | **329** | **40** | **0** | **369** | **100.0%** | **85 / 329 (25.8%)** |
 
 \* *Diagnostic `±0.02em` box parity vs. MathJax `.tfm` font tables (`Pass / Oracle Accepted`, or `—` for refusal-only rows); small metric deltas reflect OpenType math constants rather than missing support.*
 

@@ -1045,7 +1045,7 @@ String _renderBenchmarksMarkdown({
     _writeHorizontalMeanChart(
       out,
       corpusResults,
-      title: 'Native AOT Mean Timings (Full 362-Case Corpus)',
+      title: 'Native AOT Mean Timings (Full 369-Case Corpus)',
       stepUs: 100.0,
     );
   }
@@ -1152,7 +1152,7 @@ String _chartLabel(String id) {
     case 'corpus_layout_phase':
       return 'corpus layout';
     case 'corpus_full_dispatch':
-      return 'corpus 362';
+      return 'corpus 369';
     case 'display_list_to_svg_small':
       return 'toSvg small';
     case 'display_list_to_svg_large':

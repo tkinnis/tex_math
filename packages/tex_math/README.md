@@ -231,7 +231,7 @@ Including `autoload` in `packages` activates supported Tier 2 commands and envir
 
 ## Verification & Performance
 
-Tested against a live MathJax `4.1.3` oracle across 362 corpus entries, `tex_math` achieves **100.0% feature support**: **324/324** valid expressions render into clean vector output (0 unsupported), and **38/38** malformed inputs are refused with matching error classes. Strict ±0.02em bounding-box matching against MathJax (76/324 accepted expressions, 113/362 overall) is tracked as a diagnostic comparison against JavaScript `.tfm` font tables rather than missing coverage, since `tex_math` computes layout directly from OpenType `MATH` metrics.
+Tested against a live MathJax `4.1.3` oracle across 369 corpus entries, `tex_math` achieves **100.0% feature support**: **329/329** valid expressions render into clean vector output (0 unsupported), and **40/40** malformed inputs are refused with matching error classes. Strict ±0.02em bounding-box matching against MathJax (85/329 accepted expressions, 125/369 overall) is tracked as a diagnostic comparison against JavaScript `.tfm` font tables rather than missing coverage, since `tex_math` computes layout directly from OpenType `MATH` metrics.
 
 Native Dart AOT benchmarks on Apple M4 (`arm64`, macOS 15.6, Dart `3.13.5`) demonstrate microsecond layout and sub-millisecond cold font loading:
 
