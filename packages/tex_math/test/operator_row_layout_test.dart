@@ -189,6 +189,166 @@ void main() {
       expect(engine.toMathMl(tex), isNot(contains(r'\mathbf')));
     });
   });
+
+  group('Limits above and below an operator', () {
+    test('mathop with explicit limits stacks its scripts', () {
+      const List<_Placed> stacked = <_Placed>[
+        ('𝑥', 0.0, 0.0),
+        ('𝑎', 0.106, -0.600),
+        ('𝑏', 0.136, 0.650),
+        (_apply, 0.572, 0.0),
+        ('𝑦', 0.739, 0.0),
+      ];
+      expectDrawn(r'\mathop{x}\limits_a^b y', stacked);
+      expectDrawn(r'\mathop{x}\limits_a^b y', stacked, inline: true);
+      expectDrawn(r'\mathop{x}_a^b y', stacked);
+      expectDrawn(r'\mathop{x}_a\limits^b y', stacked, inline: true);
+      expectDrawn(r'\mathop{\rm lim}\limits_x y', <_Placed>[
+        ('l', 0.0, 0.0),
+        ('i', 0.278, 0.0),
+        ('m', 0.556, 0.0),
+        ('𝑥', 0.492, -0.600),
+        (_apply, 1.389, 0.0),
+        ('𝑦', 1.556, 0.0),
+      ], depthEm: 0.708);
+    });
+
+    test('mathop without explicit limits follows the style', () {
+      const List<_Placed> beside = <_Placed>[
+        ('𝑥', 0.0, 0.0),
+        ('𝑎', 0.572, -0.247),
+        (_apply, 0.998, 0.0),
+        ('𝑦', 1.165, 0.0),
+      ];
+      expectDrawn(r'\mathop{x}_a y', beside, inline: true);
+      expectDrawn(r'\mathop{x}\nolimits_a y', beside);
+    });
+
+    test('underset and overset stack over a named operator', () {
+      const List<_Placed> argmin = <_Placed>[
+        ('a', 0.0, 0.0),
+        ('r', 0.5, 0.0),
+        ('g', 0.892, 0.0),
+        ('m', 1.392, 0.0),
+        ('i', 2.225, 0.0),
+        ('n', 2.503, 0.0),
+        ('𝑥', 1.327, -0.806),
+        ('𝑓', 3.226, 0.0),
+      ];
+      expectDrawn(
+        r'\underset{x}{\operatorname{argmin}} f',
+        argmin,
+        depthEm: 0.914,
+      );
+      expectDrawn(
+        r'\underset{x}{\operatorname{argmin}} f',
+        argmin,
+        inline: true,
+        depthEm: 0.914,
+      );
+      expectDrawn(r'\underset{x}{\operatorname*{argmin}} f', argmin);
+      expectDrawn(r'\overunderset{a}{b}{\operatorname{g}} f', <_Placed>[
+        ('g', 0.0, 0.0),
+        ('𝑏', 0.098, -0.864),
+        ('𝑎', 0.063, 0.653),
+        ('𝑓', 0.667, 0.0),
+      ]);
+      expectDrawn(r'\underset{a}{\sum} x', <_Placed>[
+        ('∑', 0.0, 0.0),
+        ('𝑎', 0.340, -0.850),
+        ('𝑥', 1.223, 0.0),
+      ], inline: true);
+    });
+
+    test('a script after underset or overset goes beside the stack', () {
+      expectDrawn(r'\underset{a}{X}^2', <_Placed>[
+        ('𝑋', 0.0, 0.0),
+        ('𝑎', 0.203, -0.600),
+        ('2', 0.828, 0.433),
+      ]);
+      expectDrawn(r'\overset{a}{X}_b', <_Placed>[
+        ('𝑋', 0.0, 0.0),
+        ('𝑎', 0.256, 0.883),
+        ('𝑏', 0.808, -0.247),
+      ]);
+      expect(
+        () => render(r'\overunderset{a}{b}{X}^c'),
+        throwsA(
+          isA<TexMathSyntaxError>().having(
+            (TexMathSyntaxError e) => e.errorClass,
+            'errorClass',
+            TexMathErrorClass.doubleScript,
+          ),
+        ),
+      );
+    });
+
+    test('explicit limits hold in inline style for every operator', () {
+      expectDrawn(r'\sum\limits_a x', <_Placed>[
+        ('∑', 0.0, 0.0),
+        ('𝑎', 0.340, -0.850),
+        ('𝑥', 1.223, 0.0),
+      ], inline: true);
+      expectDrawn(r'\lim\limits_x y', <_Placed>[
+        ('l', 0.0, 0.0),
+        ('i', 0.278, 0.0),
+        ('m', 0.556, 0.0),
+        ('𝑥', 0.492, -0.600),
+        ('𝑦', 1.556, 0.0),
+      ], inline: true);
+      expectDrawn(r'{\sum}\limits_a x', <_Placed>[
+        ('∑', 0.0, 0.0),
+        ('𝑎', 0.340, -0.850),
+        ('𝑥', 1.056, 0.0),
+      ], inline: true);
+    });
+
+    test('limits after an unstarred operator name stay at its side', () {
+      expectDrawn(r'\operatorname{op}\limits_x y', <_Placed>[
+        ('o', 0.0, 0.0),
+        ('p', 0.5, 0.0),
+        ('𝑥', 1.056, -0.394),
+        (_apply, 1.512, 0.0),
+        ('𝑦', 1.679, 0.0),
+      ]);
+    });
+
+    test('limits on something other than an operator are refused', () {
+      for (final String tex in <String>[
+        r'x\limits_a',
+        r'\mathrm{x}\limits_a',
+        r'\mathbin{X}\limits_a',
+        r'\bigl(\limits_a',
+        r'\frac{a}{b}\limits_a',
+        r'\underset{x}{X}\limits_a',
+        r'\xrightarrow{a}\limits_b',
+      ]) {
+        expect(
+          () => render(tex),
+          throwsA(
+            isA<TexMathSyntaxError>().having(
+              (TexMathSyntaxError e) => e.errorClass,
+              'errorClass',
+              TexMathErrorClass.syntaxError,
+            ),
+          ),
+          reason: tex,
+        );
+      }
+    });
+
+    test('exports fix the limits that do not move', () {
+      expect(
+        engine.toMathMl(r'\sum\limits_a x'),
+        contains('<munder><mo movablelimits="false">∑</mo>'),
+      );
+      expect(
+        engine.toMathMl(r'\underset{a}{\sum} x'),
+        contains('<munder><mo movablelimits="false">∑</mo>'),
+      );
+      expect(engine.toSpokenText(r'\mathop{\rm lim}_x y'), 'lim from x y');
+    });
+  });
 }
 
 File _locateBundledFont() {

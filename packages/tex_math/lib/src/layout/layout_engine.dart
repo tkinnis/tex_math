@@ -529,7 +529,7 @@ class _AppendixGLayoutEngine {
       if (node.body == null && node.operatorName.trim().isEmpty) {
         return false;
       }
-      if (node.isDeclared || node.command == 'operatorname') {
+      if (node.isDeclared || node.command == 'mathop') {
         return true;
       }
       final String? cmd = node.command;
@@ -540,7 +540,7 @@ class _AppendixGLayoutEngine {
           namedFunctionOperators.contains(node.operatorName);
     }
     if (node is ScriptNode) {
-      return _isNamedFunctionAtom(node.base);
+      return node.movableLimits && _isNamedFunctionAtom(node.base);
     }
     if (node is MathGroupNode &&
         node.role == null &&
@@ -1617,16 +1617,11 @@ class _AppendixGLayoutEngine {
     final bool useLimits;
     if (hasHorizAccent) {
       useLimits = true;
-    } else if (baseOp != null) {
-      if (!node.limitsAboveBelow || !baseOp.hasLimits) {
-        useLimits = false;
-      } else if (isDisplayStyle(state.style)) {
-        useLimits = true;
-      } else {
-        // Integrals default to side scripts, so hasLimits here indicates an
-        // explicit \limits modifier.
-        useLimits = _isIntegralOperator(baseOp);
-      }
+    } else if (baseOp != null && node.movableLimits) {
+      useLimits =
+          node.limitsAboveBelow &&
+          baseOp.hasLimits &&
+          (!baseOp.movableLimits || isDisplayStyle(state.style));
     } else {
       useLimits = node.limitsAboveBelow;
     }
@@ -1637,7 +1632,6 @@ class _AppendixGLayoutEngine {
         baseBox: baseBox,
         underNode: node.subscript,
         overNode: node.superscript,
-        addBigOpPadding: baseOp != null,
         state: innerState,
         span: node.span,
       );
@@ -1649,7 +1643,6 @@ class _AppendixGLayoutEngine {
         baseBox: baseBox,
         underNode: node.subscript,
         overNode: node.superscript,
-        addBigOpPadding: baseOp != null,
         state: innerState,
         span: node.span,
       );
@@ -1657,7 +1650,7 @@ class _AppendixGLayoutEngine {
 
     return _assembleSideScripts(
       baseBox: coreBox,
-      isLargeOp: !useLimits && baseOp != null && baseOp.isLarge,
+      isLargeOp: !useLimits && baseOp != null && _isLargeOperator(baseOp),
       subscriptNode: useLimits ? null : node.subscript,
       superscriptNode: useLimits ? null : node.superscript,
       presubscriptNode: node.presubscript,
@@ -1758,7 +1751,6 @@ class _AppendixGLayoutEngine {
     required MathBox baseBox,
     required MathNode? underNode,
     required MathNode? overNode,
-    required bool addBigOpPadding,
     required _LayoutState state,
     required SourceSpan span,
   }) {
@@ -1798,7 +1790,7 @@ class _AppendixGLayoutEngine {
     double maxRight = shiftRight + baseBox.widthEm;
     double maxTop = baseBox.heightEm;
     double maxBottom = baseBox.depthEm;
-    final double opPadding = addBigOpPadding ? 0.10 * scale : 0.0;
+    final double opPadding = 0.10 * scale;
 
     if (underBox != null) {
       final double underGapMin = (constants.lowerLimitGapMin / upem) * scale;
@@ -3434,13 +3426,7 @@ class _AppendixGLayoutEngine {
 
   bool _isHorizontalLimiterAccent(MathNode node) {
     if (node is AccentNode && node.accent.isNotEmpty) {
-      final int cp = firstCodePointOr(node.accent, 0);
-      return cp == 0x23DE ||
-          cp == 0x23DF ||
-          cp == 0x23B4 ||
-          cp == 0x23B5 ||
-          cp == 0x23DC ||
-          cp == 0x23DD;
+      return isHorizontalBraceCodePoint(firstCodePointOr(node.accent, 0));
     }
     if (node is MathGroupNode &&
         node.role == null &&
@@ -3464,12 +3450,15 @@ class _AppendixGLayoutEngine {
     return null;
   }
 
-  bool _isIntegralOperator(OperatorNode op) {
-    if (op.operatorName.isEmpty) {
-      return false;
+  bool _isLargeOperator(OperatorNode op) {
+    if (op.isLarge) {
+      return true;
     }
-    final int cp = firstCodePointOr(op.operatorName, 0);
-    return (cp >= 0x222B && cp <= 0x2233) || cp == 0x2A0C;
+    final MathNode? body = op.body;
+    final OperatorNode? inner = body == null
+        ? null
+        : _extractCoreOperator(body);
+    return inner != null && _isLargeOperator(inner);
   }
 
   bool _isEmptyNode(MathNode node) {

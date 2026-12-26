@@ -869,3 +869,13 @@ const Map<int, Map<TexMathFontVariant, int>> _greekVariantExceptions =
         TexMathFontVariant.boldItalic: 0x1D735,
       },
     };
+
+/// Whether [codePoint] is a brace, bracket, or parenthesis that stretches over
+/// or under an expression and takes its scripts as a label.
+bool isHorizontalBraceCodePoint(int codePoint) =>
+    codePoint == 0x23DE ||
+    codePoint == 0x23DF ||
+    codePoint == 0x23B4 ||
+    codePoint == 0x23B5 ||
+    codePoint == 0x23DC ||
+    codePoint == 0x23DD;

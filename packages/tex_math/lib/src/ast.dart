@@ -311,6 +311,7 @@ final class OperatorNode extends MathNode {
     required this.operatorName,
     this.body,
     this.hasLimits = false,
+    this.movableLimits = true,
     this.isLarge = false,
     this.command,
     this.isDeclared = false,
@@ -325,13 +326,18 @@ final class OperatorNode extends MathNode {
 
   /// Mathematics drawn as the operator, or null when [operatorName] is drawn.
   ///
-  /// Holds the argument of `\operatorname` and the definition of a
-  /// `\DeclareMathOperator` command whenever it is more than letters, digits,
-  /// and thin spaces.
+  /// Holds the argument of `\mathop`, and the argument of `\operatorname` or
+  /// the definition of a `\DeclareMathOperator` command whenever it is more
+  /// than letters, digits, and thin spaces.
   final MathNode? body;
 
   /// Whether scripts attach above and below in display style.
   final bool hasLimits;
+
+  /// Whether the limits of [hasLimits] move to the side outside display style.
+  ///
+  /// False after an explicit `\limits`, which stacks them in every style.
+  final bool movableLimits;
 
   /// Whether this operator uses display-size glyph variants.
   final bool isLarge;
@@ -354,6 +360,7 @@ final class OperatorNode extends MathNode {
           operatorName == other.operatorName &&
           body == other.body &&
           hasLimits == other.hasLimits &&
+          movableLimits == other.movableLimits &&
           isLarge == other.isLarge &&
           command == other.command &&
           isDeclared == other.isDeclared &&
@@ -365,6 +372,7 @@ final class OperatorNode extends MathNode {
     operatorName,
     body,
     hasLimits,
+    movableLimits,
     isLarge,
     command,
     isDeclared,
@@ -453,6 +461,7 @@ final class ScriptNode extends MathNode {
     this.subscript,
     this.superscript,
     this.limitsAboveBelow = false,
+    this.movableLimits = true,
     this.presubscript,
     this.presuperscript,
   });
@@ -469,6 +478,13 @@ final class ScriptNode extends MathNode {
   /// Whether scripts should be stacked as limits above and below [base].
   final bool limitsAboveBelow;
 
+  /// Whether the scripts of an operator base move to its side outside display
+  /// style.
+  ///
+  /// False for `\underset`, `\overset`, `\overunderset`, and `\stackrel`,
+  /// which stack over any base in every style.
+  final bool movableLimits;
+
   /// Optional leading presubscript expression (e.g. `\prescript`).
   final MathNode? presubscript;
 
@@ -484,6 +500,7 @@ final class ScriptNode extends MathNode {
           subscript == other.subscript &&
           superscript == other.superscript &&
           limitsAboveBelow == other.limitsAboveBelow &&
+          movableLimits == other.movableLimits &&
           presubscript == other.presubscript &&
           presuperscript == other.presuperscript;
 
@@ -494,6 +511,7 @@ final class ScriptNode extends MathNode {
     subscript,
     superscript,
     limitsAboveBelow,
+    movableLimits,
     presubscript,
     presuperscript,
   );

@@ -105,6 +105,10 @@ final class _TexParser implements TexParserHost {
   TexMathFontVariant? _fontVariant;
   bool _inBoldSymbol = false;
 
+  /// Nodes built by `\underset` and its relatives. A script that follows one
+  /// goes beside the whole stack instead of joining it.
+  final Set<ScriptNode> _stacks = Set<ScriptNode>.identity();
+
   /// Whether the tokens name an operator, where `-` and `*` are letters.
   bool _inOperatorName = false;
 
@@ -450,6 +454,7 @@ final class _TexParser implements TexParserHost {
           nodes.last,
           limits,
           token.span,
+          command: token.text,
         );
         continue;
       }
@@ -1579,31 +1584,40 @@ final class _TexParser implements TexParserHost {
       case 'stackbin':
         final MathNode top = _parseRequiredArgNode(cs);
         final MathNode base = _parseRequiredArgNode(cs);
-        return ScriptNode(
-          span: span.merge(base.span),
-          base: base,
-          superscript: top,
-          limitsAboveBelow: true,
+        return _registerStack(
+          ScriptNode(
+            span: span.merge(base.span),
+            base: base,
+            superscript: top,
+            limitsAboveBelow: true,
+            movableLimits: false,
+          ),
         );
       case 'underset':
         final MathNode bot = _parseRequiredArgNode(cs);
         final MathNode base = _parseRequiredArgNode(cs);
-        return ScriptNode(
-          span: span.merge(base.span),
-          base: base,
-          subscript: bot,
-          limitsAboveBelow: true,
+        return _registerStack(
+          ScriptNode(
+            span: span.merge(base.span),
+            base: base,
+            subscript: bot,
+            limitsAboveBelow: true,
+            movableLimits: false,
+          ),
         );
       case 'overunderset':
         final MathNode top = _parseRequiredArgNode(cs);
         final MathNode bot = _parseRequiredArgNode(cs);
         final MathNode base = _parseRequiredArgNode(cs);
-        return ScriptNode(
-          span: span.merge(base.span),
-          base: base,
-          superscript: top,
-          subscript: bot,
-          limitsAboveBelow: true,
+        return _registerStack(
+          ScriptNode(
+            span: span.merge(base.span),
+            base: base,
+            superscript: top,
+            subscript: bot,
+            limitsAboveBelow: true,
+            movableLimits: false,
+          ),
         );
 
       // Delimiters
@@ -1745,8 +1759,16 @@ final class _TexParser implements TexParserHost {
         );
 
       // Atom class modifiers
-      case 'mathord':
       case 'mathop':
+        final MathNode opBody = _parseRequiredArgNode('mathop');
+        return OperatorNode(
+          span: span.merge(opBody.span),
+          operatorName: _operatorTextOrNull(opBody) ?? '',
+          body: opBody,
+          hasLimits: true,
+          command: 'mathop',
+        );
+      case 'mathord':
       case 'mathbin':
       case 'mathrel':
       case 'mathopen':
@@ -1755,7 +1777,6 @@ final class _TexParser implements TexParserHost {
       case 'mathinner':
         final TexMathAtomClass atomClass = switch (cs) {
           'mathord' => TexMathAtomClass.ord,
-          'mathop' => TexMathAtomClass.op,
           'mathbin' => TexMathAtomClass.bin,
           'mathrel' => TexMathAtomClass.rel,
           'mathopen' => TexMathAtomClass.open,
@@ -4126,6 +4147,22 @@ final class _TexParser implements TexParserHost {
     return current;
   }
 
+  ScriptNode _registerStack(ScriptNode stack) {
+    _stacks.add(stack);
+    return stack;
+  }
+
+  /// Whether a script goes beside [node], a stack that leaves room for it.
+  bool _takesScriptBeside(ScriptNode node, {required bool isSuperscript}) {
+    if (!_stacks.contains(node)) {
+      return false;
+    }
+    if (node.subscript == null) {
+      return true;
+    }
+    return isSuperscript && node.superscript == null;
+  }
+
   MathNode _attachSingleScript(MathNode current, TexToken scriptTok) {
     final bool isPrime =
         scriptTok.kind == TexTokenKind.other &&
@@ -4137,7 +4174,8 @@ final class _TexParser implements TexParserHost {
         value: primeStr,
         command: 'prime_char',
       );
-      if (current is ScriptNode) {
+      if (current is ScriptNode &&
+          !_takesScriptBeside(current, isSuperscript: true)) {
         if (current.superscript != null) {
           throw TexMathSyntaxError(
             'Prime causes double exponent.',
@@ -4151,6 +4189,7 @@ final class _TexParser implements TexParserHost {
           subscript: current.subscript,
           superscript: primeNode,
           limitsAboveBelow: current.limitsAboveBelow,
+          movableLimits: current.movableLimits,
           presubscript: current.presubscript,
           presuperscript: current.presuperscript,
         );
@@ -4170,7 +4209,8 @@ final class _TexParser implements TexParserHost {
       scriptTok.span,
     );
 
-    if (current is ScriptNode) {
+    if (current is ScriptNode &&
+        !_takesScriptBeside(current, isSuperscript: isSup)) {
       if (isSup) {
         final bool existingIsPrimeOnly = _isPrimeOnlyNode(current.superscript);
         if (current.superscript != null && !existingIsPrimeOnly) {
@@ -4193,6 +4233,7 @@ final class _TexParser implements TexParserHost {
           subscript: current.subscript,
           superscript: mergedSup,
           limitsAboveBelow: current.limitsAboveBelow,
+          movableLimits: current.movableLimits,
           presubscript: current.presubscript,
           presuperscript: current.presuperscript,
         );
@@ -4210,6 +4251,7 @@ final class _TexParser implements TexParserHost {
           subscript: scriptArg,
           superscript: current.superscript,
           limitsAboveBelow: current.limitsAboveBelow,
+          movableLimits: current.movableLimits,
           presubscript: current.presubscript,
           presuperscript: current.presuperscript,
         );
@@ -4271,16 +4313,27 @@ final class _TexParser implements TexParserHost {
     return node ?? MathGroupNode(span: tok.span, children: const <MathNode>[]);
   }
 
+  /// Applies `\limits`, `\nolimits`, or `\displaylimits` (null [limits]) to
+  /// [target], refusing a target that is not an operator.
   MathNode _applyLimitsModifier(
     MathNode target,
     bool? limits,
-    SourceSpan span,
-  ) {
+    SourceSpan span, {
+    required String command,
+  }) {
+    if (!_acceptsLimits(target)) {
+      throw TexMathSyntaxError(
+        '\\$command is allowed only on operators.',
+        span: span,
+      );
+    }
     if (target is OperatorNode) {
       return OperatorNode(
         span: target.span.merge(span),
         operatorName: target.operatorName,
+        body: target.body,
         hasLimits: limits ?? target.isLarge,
+        movableLimits: limits == null,
         isLarge: target.isLarge,
         command: target.command,
         isDeclared: target.isDeclared,
@@ -4288,20 +4341,86 @@ final class _TexParser implements TexParserHost {
       );
     }
     if (target is ScriptNode) {
-      final MathNode modBase = target.base is OperatorNode
-          ? _applyLimitsModifier(target.base, limits, span)
-          : target.base;
+      final MathNode base = target.base;
       return ScriptNode(
         span: target.span.merge(span),
-        base: modBase,
+        base: base is OperatorNode
+            ? _applyLimitsModifier(base, limits, span, command: command)
+            : base,
         subscript: target.subscript,
         superscript: target.superscript,
         limitsAboveBelow: limits ?? target.limitsAboveBelow,
+        movableLimits: base is OperatorNode
+            ? target.movableLimits
+            : limits == null,
         presubscript: target.presubscript,
         presuperscript: target.presuperscript,
       );
     }
-    return target;
+    // A group around an operator keeps its own atom class, so the scripts to
+    // come are stacked on the group itself.
+    return ScriptNode(
+      span: target.span.merge(span),
+      base: target,
+      limitsAboveBelow: limits ?? true,
+      movableLimits: limits == null,
+    );
+  }
+
+  /// Whether `\limits` may follow [node]: an operator, a brace drawn over or
+  /// under an expression, or a group or accent holding nothing but an operator
+  /// that takes limits by itself, such as `\sum` or `\lim`.
+  bool _acceptsLimits(MathNode node) {
+    switch (node) {
+      case OperatorNode(:final bool isExtensible):
+        return !isExtensible;
+      case ScriptNode(:final MathNode base):
+        return _acceptsLimits(base);
+      case AccentNode(:final MathNode base, :final String accent):
+        return (accent.isNotEmpty &&
+                isHorizontalBraceCodePoint(accent.runes.first)) ||
+            _holdsOnlyLimitOperator(<MathNode>[base]);
+      case SymbolNode(:final TexMathAtomClass? atomClass):
+        return atomClass == TexMathAtomClass.op;
+      case MathGroupNode(atomClass: TexMathAtomClass.op):
+      case MathGroupNode(role: 'sideset'):
+        return true;
+      case MathGroupNode(:final List<MathNode> children):
+        return _holdsOnlyLimitOperator(children);
+      case StyleNode(:final List<MathNode> children):
+        return _holdsOnlyLimitOperator(children);
+      case ColorNode(:final List<MathNode> children):
+        return _holdsOnlyLimitOperator(children);
+      case MathRootNode():
+      case FractionNode():
+      case RadicalNode():
+      case DelimiterNode():
+      case MatrixNode():
+      case TextNode():
+      case SpaceNode():
+      case TagNode():
+      case ErrorNode():
+        return false;
+    }
+  }
+
+  bool _holdsOnlyLimitOperator(List<MathNode> children) {
+    if (children.length != 1) {
+      return false;
+    }
+    switch (children.first) {
+      case OperatorNode(isDeclared: false, body: null):
+        final OperatorNode operator = children.first as OperatorNode;
+        return operator.isLarge || operator.hasLimits;
+      case ScriptNode(:final MathNode base):
+        return _holdsOnlyLimitOperator(<MathNode>[base]);
+      case MathGroupNode(:final List<MathNode> children):
+      case StyleNode(:final List<MathNode> children):
+      case ColorNode(:final List<MathNode> children):
+        return _holdsOnlyLimitOperator(children);
+      case _:
+        return false;
+    }
   }
 
   void _consumeNewlineStarAndDimen(SourceSpan nlSpan) {

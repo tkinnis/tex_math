@@ -24,7 +24,13 @@ String mathNodeToMathMl(MathNode node, {bool includeXmlNamespace = true}) {
   return out.toString();
 }
 
-void _writeMathMlNode(StringBuffer out, MathNode node) {
+/// Writes [node]. [fixedLimits] marks an operator at its core whose limits
+/// stay above and below it in every style.
+void _writeMathMlNode(
+  StringBuffer out,
+  MathNode node, {
+  bool fixedLimits = false,
+}) {
   switch (node) {
     case MathRootNode(
       :final List<MathNode> children,
@@ -141,7 +147,7 @@ void _writeMathMlNode(StringBuffer out, MathNode node) {
         return;
       }
       if (children.length == 1) {
-        _writeMathMlNode(out, children.first);
+        _writeMathMlNode(out, children.first, fixedLimits: fixedLimits);
         return;
       }
       out.write('<mrow>');
@@ -187,15 +193,22 @@ void _writeMathMlNode(StringBuffer out, MathNode node) {
       out.write(tag);
       out.write('>');
 
-    case OperatorNode(:final MathNode body?):
-      _writeMathMlNode(out, body);
+    case OperatorNode(:final MathNode body?, :final bool movableLimits):
+      _writeMathMlNode(out, body, fixedLimits: fixedLimits || !movableLimits);
 
-    case OperatorNode(:final String operatorName, :final bool isLarge):
+    case OperatorNode(
+      :final String operatorName,
+      :final bool isLarge,
+      :final bool movableLimits,
+    ):
       final String tag = (isLarge || _isSymbolOperator(operatorName))
           ? 'mo'
           : 'mi';
       out.write('<');
       out.write(tag);
+      if (tag == 'mo' && (fixedLimits || !movableLimits)) {
+        out.write(' movablelimits="false"');
+      }
       out.write('>');
       writeEscapedXmlAttr(out, operatorName);
       out.write('</');
@@ -251,6 +264,7 @@ void _writeMathMlNode(StringBuffer out, MathNode node) {
       :final MathNode? subscript,
       :final MathNode? superscript,
       :final bool limitsAboveBelow,
+      :final bool movableLimits,
       :final MathNode? presubscript,
       :final MathNode? presuperscript,
     ):
@@ -284,9 +298,10 @@ void _writeMathMlNode(StringBuffer out, MathNode node) {
         return;
       }
       if (limitsAboveBelow) {
+        final bool fixed = fixedLimits || !movableLimits;
         if (subscript != null && superscript != null) {
           out.write('<munderover>');
-          _writeMathMlNode(out, base);
+          _writeMathMlNode(out, base, fixedLimits: fixed);
           _writeMathMlNode(out, subscript);
           _writeMathMlNode(out, superscript);
           out.write('</munderover>');
@@ -294,19 +309,19 @@ void _writeMathMlNode(StringBuffer out, MathNode node) {
         }
         if (subscript != null) {
           out.write('<munder>');
-          _writeMathMlNode(out, base);
+          _writeMathMlNode(out, base, fixedLimits: fixed);
           _writeMathMlNode(out, subscript);
           out.write('</munder>');
           return;
         }
         if (superscript != null) {
           out.write('<mover>');
-          _writeMathMlNode(out, base);
+          _writeMathMlNode(out, base, fixedLimits: fixed);
           _writeMathMlNode(out, superscript);
           out.write('</mover>');
           return;
         }
-        _writeMathMlNode(out, base);
+        _writeMathMlNode(out, base, fixedLimits: fixed);
         return;
       }
       if (subscript != null && superscript != null) {
