@@ -367,6 +367,105 @@ final class GlyphBox extends MathBox {
   );
 }
 
+/// Run of text that the math font has no glyphs for, drawn in another font.
+@immutable
+final class TextBox extends MathBox {
+  /// Creates a box for [run] set at [sizeEm] with the reserved width
+  /// [widthEm].
+  const TextBox({
+    required this.run,
+    required this.sizeEm,
+    required super.widthEm,
+    required super.heightEm,
+    required super.depthEm,
+    super.atomClass,
+    super.italicsCorrectionEm,
+    super.shiftYEm,
+    super.span,
+    super.colorRole,
+    super.customColor,
+    super.inheritColor,
+    super.breakPoint,
+  });
+
+  /// The characters to draw and their type style.
+  final TexMathTextRun run;
+
+  /// Font size of the run in ems.
+  final double sizeEm;
+
+  @override
+  TextBox withMetadata({
+    TexMathAtomClass? atomClass,
+    double? italicsCorrectionEm,
+    double? shiftYEm,
+    SourceSpan? span,
+    TexMathColorRole? colorRole,
+    int? customColor,
+    bool? inheritColor,
+    BreakPoint? breakPoint,
+  }) {
+    return TextBox(
+      run: run,
+      sizeEm: sizeEm,
+      widthEm: widthEm,
+      heightEm: heightEm,
+      depthEm: depthEm,
+      atomClass: atomClass ?? this.atomClass,
+      italicsCorrectionEm: italicsCorrectionEm ?? this.italicsCorrectionEm,
+      shiftYEm: shiftYEm ?? this.shiftYEm,
+      span: span ?? this.span,
+      colorRole: colorRole ?? this.colorRole,
+      customColor: customColor ?? this.customColor,
+      inheritColor: inheritColor ?? this.inheritColor,
+      breakPoint: breakPoint ?? this.breakPoint,
+    );
+  }
+
+  @override
+  void _flattenInto({
+    required List<DisplayItem> items,
+    required List<DisplayBreakHint> breakHints,
+    required double originXEm,
+    required double originYEm,
+    required TexMathColorRole inheritedRole,
+    required int? inheritedCustomColor,
+    required int maxOutputItems,
+  }) {
+    final (TexMathColorRole role, int? custom) = MathBox._resolveColor(
+      this,
+      inheritedRole,
+      inheritedCustomColor,
+    );
+    MathBox._appendItem(
+      items,
+      TextItem(
+        run: run,
+        xEm: originXEm,
+        yEm: originYEm,
+        widthEm: widthEm,
+        sizeEm: sizeEm,
+        span: span,
+        colorRole: role,
+        customColor: custom,
+      ),
+      maxOutputItems,
+      span,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TextBox &&
+          _baseEquals(other) &&
+          run == other.run &&
+          sizeEm == other.sizeEm;
+
+  @override
+  int get hashCode => Object.hash(_baseHash, run, sizeEm);
+}
+
 /// Rectangular filled or stroked rule box (fraction bars, radical overbars,
 /// array rules, and `\boxed` borders).
 @immutable

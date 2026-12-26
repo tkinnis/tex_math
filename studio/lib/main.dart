@@ -275,6 +275,7 @@ final class _StudioWorkbenchPageState extends State<StudioWorkbenchPage> {
         _inspection = StudioInspectionSuccess(
           renderResult: current.renderResult,
           glyphCount: current.glyphCount,
+          textCount: current.textCount,
           ruleCount: current.ruleCount,
           anchorCount: current.anchorCount,
           breakHintCount: current.breakHintCount,

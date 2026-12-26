@@ -1144,6 +1144,12 @@ void main() {
                     reason: id,
                   );
                 }
+              case TextItem():
+                expect(item.xEm.isFinite, isTrue, reason: id);
+                expect(item.yEm.isFinite, isTrue, reason: id);
+                expect(item.widthEm.isFinite, isTrue, reason: id);
+                expect(item.widthEm, greaterThanOrEqualTo(0.0), reason: id);
+                expect(item.sizeEm, greaterThan(0.0), reason: id);
               case AnchorItem():
                 expect(item.xEm.isFinite, isTrue, reason: id);
                 expect(item.yEm.isFinite, isTrue, reason: id);

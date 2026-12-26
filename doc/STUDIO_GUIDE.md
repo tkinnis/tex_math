@@ -50,7 +50,7 @@ The bottom diagnostic panel shares the active expression's single parsed and lai
 
 | Tab | Contents |
 | :--- | :--- |
-| **Metrics** | Displays `widthEm`, `heightEm`, `depthEm`, `baselineEm`, item counts (`GlyphItem`, `RuleItem`, `AnchorItem`), `BreakHints`, and live `Oracle Δ(w,h,d)` deltas when a corpus entry includes oracle box expectations. |
+| **Metrics** | Displays `widthEm`, `heightEm`, `depthEm`, `baselineEm`, item counts (`GlyphItem`, `TextItem`, `RuleItem`, `AnchorItem`), `BreakHints`, and live `Oracle Δ(w,h,d)` deltas when a corpus entry includes oracle box expectations. |
 | **SVG** | Serializes standalone XML SVG output on demand for the active expression and theme colors. |
 | **MathML** | Generates Presentation MathML markup from the parsed syntax tree. |
 | **Spoken** | Generates natural-language spoken math text matching the accessibility label exposed to Flutter screen readers. |

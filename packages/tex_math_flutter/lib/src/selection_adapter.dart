@@ -526,7 +526,7 @@ final class _LinkRegion extends MouseTrackerAnnotation
 /// implementing [Selectable] with AST-expanded `"copy as LaTeX"` sub-expression
 /// selection.
 final class RenderTexMath extends RenderBox
-    with Selectable, SelectionRegistrant
+    with Selectable, SelectionRegistrant, RelayoutWhenSystemFontsChangeMixin
     implements MouseTrackerAnnotation {
   /// Creates a math render box.
   RenderTexMath(
@@ -1604,6 +1604,27 @@ final class RenderTexMath extends RenderBox
           }
           built.add(
             _SelectableAtom(rect: rect, span: span, isHorizontalRule: false),
+          );
+
+        case TextItem(
+          :final double xEm,
+          :final double yEm,
+          :final double widthEm,
+          :final double heightEm,
+          :final double depthEm,
+          :final SourceSpan? span,
+        ):
+          built.add(
+            _SelectableAtom(
+              rect: Rect.fromLTWH(
+                xEm * safeFontSize,
+                (metrics.baselineEm - (yEm + heightEm)) * safeFontSize,
+                math.max(widthEm * safeFontSize, 1.0),
+                math.max((heightEm + depthEm) * safeFontSize, 1.0),
+              ),
+              span: span,
+              isHorizontalRule: false,
+            ),
           );
 
         case AnchorItem():

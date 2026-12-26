@@ -7,6 +7,7 @@ import 'package:tex_math/tex_math.dart';
 import 'async_zone.dart';
 import 'font_bundle.dart';
 import 'isolate_layouter_cache_key.dart';
+import 'text_run.dart';
 
 /// Runs TeX parsing and layout asynchronously on Web and Wasm targets where
 /// `dart:isolate` is unavailable, backed by an in-memory bounded LRU cache.
@@ -139,6 +140,15 @@ final class TexMathIsolateLayouter {
     _cache[key] = result;
   }
 
+  /// Removes the cached results that hold text drawn in the platform's fonts,
+  /// whose widths are out of date once those fonts change.
+  void evictMeasuredText() {
+    _cache.removeWhere(
+      (TexMathLayoutCacheKey _, RenderResult result) =>
+          hasTextRuns(result.displayList),
+    );
+  }
+
   /// Clears all cached layout results and hit/miss counters.
   void clearCache() {
     _cache.clear();
@@ -206,6 +216,7 @@ final class TexMathIsolateLayouter {
               source,
               options: options,
               font: resolvedFont,
+              measureText: measureTexMathTextRun,
             );
             if (!_disposed) {
               _putCachedByKey(key, result);

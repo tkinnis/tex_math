@@ -68,6 +68,18 @@ abstract final class LayoutDefaults {
   /// Depth of the invisible `\strut` below the baseline (`0.3em`).
   static const double strutDepthEm = 0.3;
 
+  /// Height of a run of text that the math font lacks (`0.75em`).
+  static const double textRunHeightEm = 0.75;
+
+  /// Depth of a run of text that the math font lacks (`0.2em`).
+  static const double textRunDepthEm = 0.2;
+
+  /// Estimated advance of a full-width character that the math font lacks.
+  static const double fullWidthTextAdvanceEm = 1.0;
+
+  /// Estimated advance of any other character that the math font lacks.
+  static const double textAdvanceEm = 0.6;
+
   /// Double rule separation width multiplier relative to single rule thickness.
   static const double doubleRuleGapMultiplier = 3.0;
 

@@ -28,7 +28,10 @@ export 'package:tex_math/tex_math.dart'
         TexMathOptions,
         TexMathSyntaxError,
         TexMathTagMode,
-        TexMathUnsupportedError;
+        TexMathTextMeasurer,
+        TexMathTextRun,
+        TexMathUnsupportedError,
+        TextItem;
 
 export 'src/display_painter.dart' show TexMathDisplayPainter, TexMathPathCache;
 export 'src/error_widget.dart' show TexMathErrorWidget;
@@ -38,4 +41,5 @@ export 'src/isolate_layouter.dart'
 export 'src/selection_adapter.dart' show TexMathOverflow, TexMathSelectionUtils;
 export 'src/tex_math_widget.dart'
     show TexMath, TexMathErrorBuilder, TexMathSpan;
+export 'src/text_run.dart' show measureTexMathTextRun;
 export 'src/theme.dart' show TexMathTheme, TexMathThemeData;

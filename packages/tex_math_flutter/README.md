@@ -111,6 +111,8 @@ Both `TexMath` and `TexMathSpan` accept the shared widget parameters below:
 | `semanticsLabel` / `selectable` | `String?` / `bool?` | Override generated spoken-text semantics or toggle `"copy as LaTeX"` selection handling (`bool` defaulting to `true` on `TexMath`, nullable `bool?` on `TexMathSpan` inheriting ancestor `SelectionArea`). |
 | `onLinkTap` | `ValueChanged<String>?` | Callback invoked when a safe `\href` link is tapped; shows `SystemMouseCursors.click` on hover without interrupting drag selection. |
 
+Text that the math font has no glyphs for, such as Chinese inside `\text`, is measured and drawn in the platform's own fonts. When you lay out a formula yourself for `TexMath.displayList`, pass `measureText: measureTexMathTextRun` to `TexMathEngine.render` or `layout` so that it gets its real width.
+
 ### Theming, Selection & Font Caching
 
 | Component | Role & Behavior |

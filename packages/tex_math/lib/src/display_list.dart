@@ -7,6 +7,7 @@ import 'font/outline.dart';
 import 'format_utils.dart';
 import 'options.dart';
 import 'shared/colors.dart';
+import 'shared/layout_constants.dart';
 import 'source_span.dart';
 
 export 'break_point.dart' show BreakPoint, MathBreakKind;
@@ -158,6 +159,107 @@ final class GlyphItem extends DisplayItem {
   String toString() =>
       'GlyphItem(glyphId: $glyphId, codePoint: $codePoint, '
       'xEm: $xEm, yEm: $yEm)';
+}
+
+/// Characters in a row that the math font has no glyphs for, such as Chinese
+/// inside `\text`.
+///
+/// They are drawn in another font, so layout needs to be told their width. See
+/// [TexMathTextMeasurer].
+@immutable
+final class TexMathTextRun {
+  /// Creates a run of [text].
+  const TexMathTextRun(this.text, {this.isBold = false, this.isItalic = false});
+
+  /// The characters of the run in logical order.
+  final String text;
+
+  /// Whether the run is set in bold type, as inside `\textbf`.
+  final bool isBold;
+
+  /// Whether the run is set in italic type, as inside `\textit`.
+  final bool isItalic;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TexMathTextRun &&
+          text == other.text &&
+          isBold == other.isBold &&
+          isItalic == other.isItalic;
+
+  @override
+  int get hashCode => Object.hash(text, isBold, isItalic);
+
+  @override
+  String toString() =>
+      'TexMathTextRun($text, isBold: $isBold, isItalic: $isItalic)';
+}
+
+/// Returns the advance width of [run] as a multiple of the font size it is
+/// drawn at, or null when it is not known and layout is to estimate it.
+typedef TexMathTextMeasurer = double? Function(TexMathTextRun run);
+
+/// Positioned run of text that the math font has no glyphs for.
+///
+/// The renderer draws it in a font of its own choosing, no wider than
+/// [widthEm].
+@immutable
+final class TextItem extends DisplayItem {
+  /// Creates a text item with its baseline origin at `(` [xEm], [yEm] `)`.
+  const TextItem({
+    required this.run,
+    required this.xEm,
+    required this.yEm,
+    required this.widthEm,
+    this.sizeEm = 1.0,
+    super.span,
+    super.colorRole,
+    super.customColor,
+  });
+
+  /// The characters to draw and their type style.
+  final TexMathTextRun run;
+
+  /// Left edge offset from the expression origin in ems.
+  final double xEm;
+
+  /// Baseline-relative vertical offset in ems (positive upward).
+  final double yEm;
+
+  /// Width that layout reserves for the run in ems.
+  final double widthEm;
+
+  /// Font size of the run in ems of the expression.
+  final double sizeEm;
+
+  /// Ascent above [yEm] in ems.
+  double get heightEm => LayoutDefaults.textRunHeightEm * sizeEm;
+
+  /// Descent below [yEm] in ems.
+  double get depthEm => LayoutDefaults.textRunDepthEm * sizeEm;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TextItem &&
+          run == other.run &&
+          xEm == other.xEm &&
+          yEm == other.yEm &&
+          widthEm == other.widthEm &&
+          sizeEm == other.sizeEm &&
+          span == other.span &&
+          colorRole == other.colorRole &&
+          customColor == other.customColor;
+
+  @override
+  int get hashCode =>
+      Object.hash(run, xEm, yEm, widthEm, sizeEm, span, colorRole, customColor);
+
+  @override
+  String toString() =>
+      'TextItem(run: $run, xEm: $xEm, yEm: $yEm, widthEm: $widthEm, '
+      'sizeEm: $sizeEm)';
 }
 
 /// Positioned horizontal or vertical rule (e.g. fraction bar or radical
@@ -396,7 +498,10 @@ final class DisplayList {
   /// Serializes this display list as a standalone XML SVG document.
   ///
   /// Handles [RuleItem], [AnchorItem], and [GlyphItem] cleanly with or without
-  /// resolved [GlyphOutline] paths. Throws [TexMathBudgetError] when item count
+  /// resolved [GlyphOutline] paths. A [TextItem] becomes a `<text>` element in
+  /// the viewer's `serif` font, whose `textLength` makes it fill exactly the
+  /// width that layout reserved: the document does not carry the glyphs of
+  /// that text, so its shapes depend on the viewer. Throws [TexMathBudgetError] when item count
   /// exceeds [maxOutputItems] or serialized output exceeds [maxSvgLength].
   String toSvg({
     double fontSize = 16.0,
@@ -513,6 +618,47 @@ final class DisplayList {
             writeResolvedFill(colorRole, customColor);
             buffer.write('"/>');
           }
+
+        case TextItem(
+          :final TexMathTextRun run,
+          :final double xEm,
+          :final double yEm,
+          :final double widthEm,
+          :final double sizeEm,
+          :final TexMathColorRole colorRole,
+          :final int? customColor,
+        ):
+          buffer.write('<text x="');
+          writeFormattedNumber(buffer, _finite(xEm * safeFontSize));
+          buffer.write('" y="');
+          writeFormattedNumber(
+            buffer,
+            _finite((metrics.baselineEm - yEm) * safeFontSize),
+          );
+          buffer.write('" font-family="serif" font-size="');
+          writeFormattedNumber(
+            buffer,
+            _nonNegativeFinite(sizeEm * safeFontSize),
+          );
+          if (run.isBold) {
+            buffer.write('" font-weight="bold');
+          }
+          if (run.isItalic) {
+            buffer.write('" font-style="italic');
+          }
+          if (widthEm > 0) {
+            buffer.write('" textLength="');
+            writeFormattedNumber(
+              buffer,
+              _nonNegativeFinite(widthEm * safeFontSize),
+            );
+            buffer.write('" lengthAdjust="spacingAndGlyphs');
+          }
+          buffer.write('" fill="');
+          writeResolvedFill(colorRole, customColor);
+          buffer.write('">');
+          writeEscapedXmlText(buffer, run.text);
+          buffer.write('</text>');
 
         case AnchorItem(
           :final String id,

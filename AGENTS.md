@@ -31,7 +31,7 @@ This document defines the architectural invariants, monorepo boundaries, referen
 ### B. OpenType `MATH`-Driven Layout
 
 * All TeX Appendix G layout constants, glyph metrics, italics corrections, top accent attachment coordinates, math kerns, size variants, and extensible `GlyphAssembly` parts must come from the parsed OpenType `MATH` table (`NewCMMath-Regular.otf` by default) rather than hardcoded per-font tables.
-* Display lists (`DisplayList`) reference glyphs by font glyph ID (`GlyphItem`) alongside rules (`RuleItem`) and semantic anchors (`AnchorItem`), allowing both standalone SVG path emission (`DisplayList.toSvg()`) and Flutter `Canvas.drawPath` caching.
+* Display lists (`DisplayList`) reference glyphs by font glyph ID (`GlyphItem`) alongside text the math font lacks (`TextItem`), rules (`RuleItem`) and semantic anchors (`AnchorItem`), allowing both standalone SVG path emission (`DisplayList.toSvg()`) and Flutter `Canvas.drawPath` caching.
 
 ### C. Five-Stage Pipeline & Safety Contracts
 

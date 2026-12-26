@@ -44,10 +44,15 @@ final class TexMathEngine {
   /// Enforces [TexMathBudgets.maxNestingDepth] on [syntaxTree] and resolves
   /// OpenType `MATH` metrics from [font] (or [TexMathEngine.font]). Throws
   /// [TexMathFontError] when no [MathFont] is provided.
+  ///
+  /// [measureText] gives the width of text that the font has no glyphs for, such
+  /// as Chinese inside `\text`. Without it that width is an estimate: one em for
+  /// a full-width character and 0.6 em for any other.
   DisplayList layout(
     MathNode syntaxTree, {
     TexMathOptions? options,
     MathFont? font,
+    TexMathTextMeasurer? measureText,
   }) {
     final TexMathOptions effective = options ?? defaultOptions;
     _enforceNestingDepthBudget(syntaxTree, effective.budgets, 1);
@@ -59,14 +64,22 @@ final class TexMathEngine {
         span: syntaxTree.span,
       );
     }
-    return layoutMathTree(syntaxTree, font: effectiveFont, options: effective);
+    return layoutMathTree(
+      syntaxTree,
+      font: effectiveFont,
+      options: effective,
+      measureText: measureText,
+    );
   }
 
   /// Parses and lays out [source], returning a complete [RenderResult].
+  ///
+  /// [measureText] is used as in [layout].
   RenderResult render(
     String source, {
     TexMathOptions? options,
     MathFont? font,
+    TexMathTextMeasurer? measureText,
   }) {
     final TexMathOptions effective = options ?? defaultOptions;
     final MathNode tree = parse(source, options: effective);
@@ -83,6 +96,7 @@ final class TexMathEngine {
       font: effectiveFont,
       options: effective,
       source: source,
+      measureText: measureText,
     );
     return RenderResult(
       displayList: displayList,
@@ -92,14 +106,23 @@ final class TexMathEngine {
   }
 
   /// Parses, lays out, and serializes [source] directly to standalone SVG XML.
+  ///
+  /// [measureText] is used as in [layout]. Text that the font has no glyphs for
+  /// is written as described in [DisplayList.toSvg].
   String renderToSvg(
     String source, {
     TexMathOptions? options,
     MathFont? font,
     double fontSize = 16.0,
+    TexMathTextMeasurer? measureText,
   }) {
     final TexMathOptions effective = options ?? defaultOptions;
-    final RenderResult result = render(source, options: effective, font: font);
+    final RenderResult result = render(
+      source,
+      options: effective,
+      font: font,
+      measureText: measureText,
+    );
     return result.toSvg(
       fontSize: fontSize,
       maxOutputItems: effective.budgets.maxOutputItems,

@@ -55,9 +55,11 @@ The layout engine turns the immutable syntax tree into positioned horizontal box
 
 Construct layout modules (`matrix_layout.dart`, `stretchy.dart`, `style_spacing.dart`) consume validated OpenType math table data alongside centralized fallback defaults. The engine resolves `ex` height from `MathFont.xHeight` relative to `unitsPerEm` (falling back to `0.431em` when absent) and computes extensible glyph assembly repeats in constant time.
 
+Characters that the font has no glyphs for are gathered into text boxes (`fallback_text.dart`) for the renderer to draw in another font. The package has no such font, so the caller supplies their widths through a `TexMathTextMeasurer`, and an estimate stands in when it does not.
+
 ### Stage 5: Flat Display List & Exporters
 
-`DisplayList` flattens the positioned box tree into bounding-box metrics, break hints, an optional font payload signature, and display primitives (`GlyphItem`, `RuleItem`, and `AnchorItem`). `RenderResult` pairs the display list, syntax tree, and original source string, exposing `toSvg()`, `toMathMl()`, and `toSpokenText()`. Incremental SVG serialization streams vector `<path>` contours and `<rect>` bars while checking output-item and serialized-length limits on the fly.
+`DisplayList` flattens the positioned box tree into bounding-box metrics, break hints, an optional font payload signature, and display primitives (`GlyphItem`, `TextItem`, `RuleItem`, and `AnchorItem`). `RenderResult` pairs the display list, syntax tree, and original source string, exposing `toSvg()`, `toMathMl()`, and `toSpokenText()`. Incremental SVG serialization streams vector `<path>` contours, `<rect>` bars, and `<text>` runs fitted to their reserved width while checking output-item and serialized-length limits on the fly.
 
 ![Sample DisplayList rendered via DisplayList.toSvg()](images/display_list_sample.svg)
 
@@ -140,7 +142,7 @@ The Flutter package wraps the pure-Dart engine in idiomatic widgets, caches, and
 | **`TexMathDisplayPainter` & `TexMathTheme`** | Resolves semantic `TexMathColorRole` colors at paint time, allowing light and dark theme changes to repaint immediately without re-running TeX layout or rebuilding glyph paths. |
 | **`TexMathFontBundle`** | Reads `NewCMMath-Regular.otf` (`8.1.1`) once per app lifecycle and decodes it via conditional `Isolate.run` on native targets (and async Web/Wasm fallback), using a real async zone guard so `FakeAsync` widget tests never stall. |
 | **`TexMath` & `TexMathSpan`** | Resolves font size in precedence order (`widget.textStyle`, `TexMathTheme`, `DefaultTextStyle`, theme fallback) scaled by `MediaQuery.textScalerOf(context)`. Passes pre-parsed syntax trees directly to `engine.layout()` on cold bundled font loads, aligns alphabetic and ideographic baselines, and scales baselines proportionally under `TexMathOverflow.scaleToFit`. |
-| **`TexMathIsolateLayouter`** | Maintains a persistent worker isolate on native platforms via conditional exports (`TransferableTypedData` font initialization, worker-side font caching, and crash recovery) and falls back seamlessly to asynchronous main-thread execution on Web/Wasm with shared in-flight request deduplication and 256-entry LRU caching. |
+| **`TexMathIsolateLayouter`** | Maintains a persistent worker isolate on native platforms via conditional exports (`TransferableTypedData` font initialization, worker-side font caching, and crash recovery) and falls back seamlessly to asynchronous main-thread execution on Web/Wasm with shared in-flight request deduplication and 256-entry LRU caching. Text cannot be measured off the UI isolate, so the worker reports the runs whose width it lacked and lays the formula out again with their measured widths. |
 | **Selection & Error Semantics** | Builds selection hit boxes lazily only when an ancestor `SelectionArea` registers the render object, expands hit bounds under `TexMathOverflow.visible`, and respects `selectable: false` and semantic exclusion inside `TexMathErrorWidget`. |
 
 ```mermaid

@@ -159,12 +159,14 @@ Pass `const MathFont.stub()` in unit tests that exercise parsing or layout struc
 | Type | Key Members | Role |
 | :--- | :--- | :--- |
 | `RenderResult` | `displayList`, `syntaxTree`, `source`, `toSvg(...)`, `toMathMl()`, `toSpokenText()` | Bundles parsed AST and laid-out display primitives with XML and spoken-text exporters. |
-| `DisplayList` | `metrics`, `items`, `breakHints`, `source`, `fontSignature`, `toSvg(...)` | Flat list of positioned primitives (`GlyphItem`, `RuleItem`, `AnchorItem`) and top-level line-break hints. |
+| `DisplayList` | `metrics`, `items`, `breakHints`, `source`, `fontSignature`, `toSvg(...)` | Flat list of positioned primitives (`GlyphItem`, `TextItem`, `RuleItem`, `AnchorItem`) and top-level line-break hints. |
 | `DisplayMetrics` | `widthEm`, `heightEm`, `depthEm`, `baselineEm`, `totalHeightEm`, `unitsPerEm` | Em-space bounding box and baseline measurements plus integer font-unit helpers (`widthUnits`, `heightUnits`, `depthUnits`). |
 | `AnchorItem` | `id`, `xEm`, `yEm`, `widthEm`, `heightEm`, `depthEm`, `label`, `href` | Non-inked semantic anchor with optional hitbox bounds and validated `\href` URI getter; `toSvg()` emits SVG `<a>` overlays when `href != null` and `widthEm > 0`. |
 | `TexMathColorRole` | `foreground`, `accent`, `error`, `muted`, `custom` | Semantic color roles mapped to CSS hex strings via the `colors` argument of `toSvg()`. |
 
 Pass `fontSize` (default 16.0), `colors`, and an accessible `title` to `toSvg()` when customizing SVG output.
+
+Text that the math font has no glyphs for, such as Chinese inside `\text`, becomes a `TextItem`. SVG writes it as `<text>` in the viewer's serif font, fitted to the width that layout reserved, so its shapes depend on the viewer. That width is an estimate (1 em for a full-width character, 0.6 em for any other) unless you pass `measureText` to `render`, `layout`, or `renderToSvg`.
 
 ### Error Diagnostics (`TexMathError`)
 

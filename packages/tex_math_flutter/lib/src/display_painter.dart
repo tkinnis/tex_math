@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:tex_math/tex_math.dart';
 
+import 'text_run.dart';
 import 'theme.dart';
 
 /// Cache mapping `(fontSignature, glyphId)` pairs (and standalone or synthetic
@@ -173,18 +174,12 @@ final class TexMathPathCache {
   }
 
   TextPainter _resolveFallbackTextPainter({
-    required int codePoint,
+    required TexMathTextRun run,
     required Color color,
     required double fontSize,
-    required double scaleY,
   }) {
     final int argb = color.toARGB32();
-    final _FallbackTextKey key = _FallbackTextKey(
-      codePoint,
-      argb,
-      fontSize,
-      scaleY,
-    );
+    final _FallbackTextKey key = _FallbackTextKey(run, argb, fontSize);
     final TextPainter? cached = _textPainterCache.remove(key);
     if (cached != null) {
       _textPainterCache[key] = cached;
@@ -192,13 +187,11 @@ final class TexMathPathCache {
       return cached;
     }
 
-    final TextPainter painter = TextPainter(
-      text: TextSpan(
-        text: String.fromCharCode(codePoint),
-        style: TextStyle(color: color, fontSize: fontSize * scaleY),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    final TextPainter painter = buildTextRunPainter(
+      run,
+      fontSize: fontSize,
+      color: color,
+    );
     _textPainterBuildCount++;
 
     while (_textPainterCache.length >= maxTextPainterEntries) {
@@ -212,20 +205,69 @@ final class TexMathPathCache {
     return painter;
   }
 
+  /// Paints [run] with its baseline starting at [origin], made narrower when it
+  /// would be wider than [maxWidth].
+  void _paintTextRun(
+    Canvas canvas, {
+    required TexMathTextRun run,
+    required Offset origin,
+    required double fontSize,
+    required Color color,
+    double maxWidth = double.infinity,
+  }) {
+    final bool isCached = maxTextPainterEntries > 0;
+    final TextPainter painter;
+    if (isCached) {
+      painter = _resolveFallbackTextPainter(
+        run: run,
+        color: color,
+        fontSize: fontSize,
+      );
+    } else {
+      painter = buildTextRunPainter(run, fontSize: fontSize, color: color);
+      _textPainterBuildCount++;
+    }
+    try {
+      final double ascent = painter.computeDistanceToActualBaseline(
+        TextBaseline.alphabetic,
+      );
+      if (painter.width <= maxWidth) {
+        painter.paint(canvas, origin.translate(0.0, -ascent));
+        return;
+      }
+      canvas
+        ..save()
+        ..translate(origin.dx, origin.dy - ascent)
+        ..scale(maxWidth / painter.width, 1.0);
+      painter.paint(canvas, Offset.zero);
+      canvas.restore();
+    } finally {
+      if (!isCached) {
+        _disposeTextPainter(painter);
+      }
+    }
+  }
+
   void _disposeTextPainter(TextPainter painter) {
     painter.dispose();
     assert(painter.debugDisposed);
     _textPainterDisposedCount++;
   }
 
-  /// Removes all cached [Path] and [TextPainter] entries (disposing any cached
-  /// [TextPainter] resources) and resets cache counters.
-  void clear() {
-    _entries.clear();
+  /// Disposes the cached [TextPainter]s, whose shapes are out of date once the
+  /// platform's fonts change.
+  void clearTextPainters() {
     for (final TextPainter painter in _textPainterCache.values) {
       _disposeTextPainter(painter);
     }
     _textPainterCache.clear();
+  }
+
+  /// Removes all cached [Path] and [TextPainter] entries (disposing any cached
+  /// [TextPainter] resources) and resets cache counters.
+  void clear() {
+    _entries.clear();
+    clearTextPainters();
     _hitCount = 0;
     _buildCount = 0;
     _textPainterHitCount = 0;
@@ -265,24 +307,22 @@ final class _FontGlyphKey {
 
 @immutable
 final class _FallbackTextKey {
-  const _FallbackTextKey(this.codePoint, this.argb, this.fontSize, this.scaleY);
+  const _FallbackTextKey(this.run, this.argb, this.fontSize);
 
-  final int codePoint;
+  final TexMathTextRun run;
   final int argb;
   final double fontSize;
-  final double scaleY;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is _FallbackTextKey &&
-          codePoint == other.codePoint &&
+          run == other.run &&
           argb == other.argb &&
-          fontSize == other.fontSize &&
-          scaleY == other.scaleY;
+          fontSize == other.fontSize;
 
   @override
-  int get hashCode => Object.hash(codePoint, argb, fontSize, scaleY);
+  int get hashCode => Object.hash(run, argb, fontSize);
 }
 
 /// Paints a laid-out [DisplayList] onto a Flutter [Canvas] using theme colors
@@ -444,51 +484,34 @@ final class TexMathDisplayPainter extends CustomPainter {
                 ..restore();
             }
           } else if (_isPrintableFallbackCodePoint(codePoint)) {
-            if (effectiveCache.maxTextPainterEntries == 0) {
-              final TextPainter textPainter = TextPainter(
-                text: TextSpan(
-                  text: String.fromCharCode(codePoint),
-                  style: TextStyle(
-                    color: resolvedColor,
-                    fontSize: safeFontSize * scaleY,
-                  ),
-                ),
-                textDirection: TextDirection.ltr,
-              )..layout();
-              effectiveCache._textPainterBuildCount++;
-              try {
-                textPainter.paint(
-                  canvas,
-                  Offset(
-                    dx,
-                    dy -
-                        textPainter.computeDistanceToActualBaseline(
-                          TextBaseline.alphabetic,
-                        ),
-                  ),
-                );
-              } finally {
-                effectiveCache._disposeTextPainter(textPainter);
-              }
-            } else {
-              final TextPainter textPainter = effectiveCache
-                  ._resolveFallbackTextPainter(
-                    codePoint: codePoint,
-                    color: resolvedColor,
-                    fontSize: safeFontSize,
-                    scaleY: scaleY,
-                  );
-              textPainter.paint(
-                canvas,
-                Offset(
-                  dx,
-                  dy -
-                      textPainter.computeDistanceToActualBaseline(
-                        TextBaseline.alphabetic,
-                      ),
-                ),
-              );
-            }
+            effectiveCache._paintTextRun(
+              canvas,
+              run: TexMathTextRun(String.fromCharCode(codePoint)),
+              origin: Offset(dx, dy),
+              fontSize: safeFontSize * scaleY,
+              color: resolvedColor,
+            );
+          }
+
+        case TextItem(
+          :final TexMathTextRun run,
+          :final double xEm,
+          :final double yEm,
+          :final double widthEm,
+          :final double sizeEm,
+        ):
+          if (widthEm > 0.0 && sizeEm > 0.0) {
+            effectiveCache._paintTextRun(
+              canvas,
+              run: run,
+              origin: Offset(
+                xEm * safeFontSize,
+                (metrics.baselineEm - yEm) * safeFontSize,
+              ),
+              fontSize: sizeEm * safeFontSize,
+              color: resolvedColor,
+              maxWidth: widthEm * safeFontSize,
+            );
           }
 
         case AnchorItem():

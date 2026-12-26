@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:tex_math/tex_math.dart';
+import 'package:tex_math_flutter/tex_math_flutter.dart'
+    show measureTexMathTextRun;
 
 import 'corpus_loader.dart';
 
@@ -94,6 +96,7 @@ final class StudioInspectionSuccess extends StudioInspectionResult {
   StudioInspectionSuccess({
     required this.renderResult,
     required this.glyphCount,
+    required this.textCount,
     required this.ruleCount,
     required this.anchorCount,
     required this.breakHintCount,
@@ -121,6 +124,9 @@ final class StudioInspectionSuccess extends StudioInspectionResult {
 
   /// Number of emitted [GlyphItem] primitives.
   final int glyphCount;
+
+  /// Number of emitted [TextItem] primitives.
+  final int textCount;
 
   /// Number of emitted [RuleItem] primitives.
   final int ruleCount;
@@ -166,6 +172,7 @@ final class StudioInspectionSuccess extends StudioInspectionResult {
       other is StudioInspectionSuccess &&
           renderResult == other.renderResult &&
           glyphCount == other.glyphCount &&
+          textCount == other.textCount &&
           ruleCount == other.ruleCount &&
           anchorCount == other.anchorCount &&
           breakHintCount == other.breakHintCount &&
@@ -179,6 +186,7 @@ final class StudioInspectionSuccess extends StudioInspectionResult {
   int get hashCode => Object.hash(
     renderResult,
     glyphCount,
+    textCount,
     ruleCount,
     anchorCount,
     breakHintCount,
@@ -309,6 +317,7 @@ StudioInspectionResult inspectTexExpression({
       tree,
       options: effectiveOptions,
       font: font,
+      measureText: measureTexMathTextRun,
     );
     final RenderResult result = RenderResult(
       displayList: displayList,
@@ -316,12 +325,15 @@ StudioInspectionResult inspectTexExpression({
       source: source,
     );
     int glyphCount = 0;
+    int textCount = 0;
     int ruleCount = 0;
     int anchorCount = 0;
     for (final DisplayItem item in displayList.items) {
       switch (item) {
         case GlyphItem():
           glyphCount++;
+        case TextItem():
+          textCount++;
         case RuleItem():
           ruleCount++;
         case AnchorItem():
@@ -335,6 +347,7 @@ StudioInspectionResult inspectTexExpression({
     return StudioInspectionSuccess(
       renderResult: result,
       glyphCount: glyphCount,
+      textCount: textCount,
       ruleCount: ruleCount,
       anchorCount: anchorCount,
       breakHintCount: displayList.breakHints.length,
@@ -523,6 +536,7 @@ final class _StudioMetricsInspectorState extends State<StudioMetricsInspector>
       case StudioInspectionSuccess(
         :final DisplayMetrics metrics,
         :final int glyphCount,
+        :final int textCount,
         :final int ruleCount,
         :final int anchorCount,
         :final int breakHintCount,
@@ -553,6 +567,7 @@ final class _StudioMetricsInspectorState extends State<StudioMetricsInspector>
                 value: metrics.baselineEm.toStringAsFixed(4),
               ),
               _MetricBadge(label: 'GlyphItem', value: '$glyphCount'),
+              _MetricBadge(label: 'TextItem', value: '$textCount'),
               _MetricBadge(label: 'RuleItem', value: '$ruleCount'),
               _MetricBadge(label: 'AnchorItem', value: '$anchorCount'),
               _MetricBadge(label: 'BreakHints', value: '$breakHintCount'),

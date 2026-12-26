@@ -28,9 +28,9 @@ flutter pub add tex_math_flutter
 | :--- | :--- | :--- |
 | `TexMathEngine` | `const TexMathEngine({TexMathOptions defaultOptions = const TexMathOptions(), MathFont? font})` | Constructs a stateless engine with default options and an optional default font. |
 | `parse` | `MathNode parse(String source, {TexMathOptions? options})` | Tokenizes and expands macros within input/token budgets, returning a `MathNode` tree within `maxNestingDepth`. |
-| `layout` | `DisplayList layout(MathNode syntaxTree, {TexMathOptions? options, MathFont? font})` | Enforces `maxNestingDepth` and applies TeX Appendix G OpenType math layout, throwing `TexMathFontError` if no font is supplied. |
-| `render` | `RenderResult render(String source, {TexMathOptions? options, MathFont? font})` | Composes `parse` and `layout` into an immutable `RenderResult` carrying `displayList`, `syntaxTree`, and `source`. |
-| `renderToSvg` | `String renderToSvg(String source, {TexMathOptions? options, MathFont? font, double fontSize = 16.0})` | Composes `render` and SVG serialization while enforcing `maxOutputItems` and `maxSvgLength`. |
+| `layout` | `DisplayList layout(MathNode syntaxTree, {TexMathOptions? options, MathFont? font, TexMathTextMeasurer? measureText})` | Enforces `maxNestingDepth` and applies TeX Appendix G OpenType math layout, throwing `TexMathFontError` if no font is supplied. `measureText` gives the width of text that the font has no glyphs for; see [Text Outside the Math Font](#text-outside-the-math-font). |
+| `render` | `RenderResult render(String source, {TexMathOptions? options, MathFont? font, TexMathTextMeasurer? measureText})` | Composes `parse` and `layout` into an immutable `RenderResult` carrying `displayList`, `syntaxTree`, and `source`. |
+| `renderToSvg` | `String renderToSvg(String source, {TexMathOptions? options, MathFont? font, double fontSize = 16.0, TexMathTextMeasurer? measureText})` | Composes `render` and SVG serialization while enforcing `maxOutputItems` and `maxSvgLength`. |
 | `toMathMl` | `String toMathMl(String source, {TexMathOptions? options})` | Parses `source` within budgets and emits Presentation MathML XML. |
 | `toSpokenText` | `String toSpokenText(String source, {TexMathOptions? options})` | Parses `source` within budgets and emits natural-language spoken math text. |
 | `parseTex` | `MathNode parseTex(String source, {TexMathOptions options = const TexMathOptions()})` | Top-level convenience wrapper calling `const TexMathEngine().parse(...)`. |
@@ -171,8 +171,17 @@ String toSvg({
 | :--- | :--- | :--- |
 | `DisplayMetrics` | `widthEm`, `heightEm`, `depthEm`, `baselineEm`, `unitsPerEm`, `totalHeightEm`, `widthUnits`, `heightUnits`, `depthUnits` | Em-space and design-unit layout dimensions relative to the baseline. |
 | `DisplayBreakHint` & `BreakPoint` | `xEm`, `afterItemIndex`, `breakPoint`, `span`, `kind` (`MathBreakKind`: `none`, `afterBinary`, `afterRelation`, `penalty`, `explicit`), `penalty`, `isExplicit`, `isGood` | Top-level discretionary and forced line-break metadata for wrapping downstream consumers. |
-| `DisplayItem` | `GlyphItem`, `RuleItem`, `AnchorItem` (each carrying `span`, `colorRole`, `customColor`) | Positioned glyph IDs with optional cached outlines, filled/stroked rules, and semantic anchors. |
+| `DisplayItem` | `GlyphItem`, `TextItem`, `RuleItem`, `AnchorItem` (each carrying `span`, `colorRole`, `customColor`) | Positioned glyph IDs with optional cached outlines, text the math font lacks, filled/stroked rules (a dashed rule is one `RuleItem` per dash), and semantic anchors. |
+| `TextItem` | `run` (`TexMathTextRun`: `text`, `isBold`, `isItalic`), `xEm`, `yEm`, `widthEm`, `sizeEm`, `heightEm`, `depthEm` | Characters that the math font has no glyphs for, to be drawn in another font at `sizeEm` and no wider than `widthEm`. |
 | `AnchorItem` | `id`, `xEm`, `yEm`, `widthEm`, `heightEm`, `depthEm`, `label`, `href` (getter) | Non-inked anchor marker carrying optional hitbox bounds (`widthEm`, `heightEm` above `yEm`, `depthEm` below `yEm`, defaulting to `0.0`); the `href` getter returns the validated safe URI for `href:` anchors (`null` otherwise), and `DisplayList.toSvg()` appends `<a href="..." data-href="..."><rect ... fill="none" pointer-events="all"/></a>` overlays when `href != null` and `widthEm > 0`. |
+
+### Text Outside the Math Font
+
+A math font holds Latin, Greek, and some Cyrillic letters, but no Chinese, Arabic, Thai, or emoji. Characters without a glyph are gathered into runs, inside `\text` and outside it, and each run becomes one `TextItem`. Its height is 0.75 em and its depth 0.2 em, as in MathJax.
+
+* **Width**: `TexMathTextMeasurer` (`double? Function(TexMathTextRun run)`) returns the advance of a run as a multiple of its font size. Pass one as `measureText` whenever the font that will draw the text is known. Without it layout uses the estimate MathJax uses outside a browser: 1 em for a full-width character and 0.6 em for any other.
+* **SVG**: `toSvg()` writes a run as a `<text>` element with `font-family="serif"`. The document does not contain the glyphs, so the viewer's own font decides their shapes, and `textLength` with `lengthAdjust="spacingAndGlyphs"` makes them fill exactly the reserved width. Nothing overlaps, but a poor estimate stretches or squeezes the text.
+* **Flutter**: `TexMath` and `TexMathIsolateLayouter` measure and draw runs in the platform's fonts without any setup.
 
 ### Example Usage (Pure-Dart OpenType `MATH` Pipeline)
 
@@ -203,7 +212,7 @@ String renderIntegralToSvg(Uint8List otfBytes) {
 
 ## 2. Flutter Package (`package:tex_math_flutter/tex_math_flutter.dart`)
 
-`package:tex_math_flutter/tex_math_flutter.dart` gives Flutter callers a single import by re-exporting 24 core types alongside the Flutter widget, theme, caching, selection, and background-isolate APIs:
+`package:tex_math_flutter/tex_math_flutter.dart` gives Flutter callers a single import by re-exporting 27 core types alongside the Flutter widget, theme, caching, selection, and background-isolate APIs:
 
 ```dart
 export 'package:tex_math/tex_math.dart'
@@ -231,7 +240,10 @@ export 'package:tex_math/tex_math.dart'
         TexMathOptions,
         TexMathSyntaxError,
         TexMathTagMode,
-        TexMathUnsupportedError;
+        TexMathTextMeasurer,
+        TexMathTextRun,
+        TexMathUnsupportedError,
+        TextItem;
 ```
 
 ### Widgets & Overflow (`TexMath`, `TexMathSpan`, `TexMathOverflow`, `TexMathErrorWidget`)
@@ -241,7 +253,7 @@ export 'package:tex_math/tex_math.dart'
 | `TexMath(source, ...)` | Default `StatefulWidget` (`displayMode = TexMathDisplayMode.display`), resolving font size from `textStyle`, `TexMathTheme`, `DefaultTextStyle`, or theme fallback scaled by `MediaQuery.textScalerOf(context)`. |
 | `TexMath.inline(source, ...)` | Inline preset (`displayMode = TexMathDisplayMode.inline`, `overflow = TexMathOverflow.visible`). |
 | `TexMath.display(source, ...)` | Display preset (`displayMode = TexMathDisplayMode.display`, `overflow = TexMathOverflow.scroll`). |
-| `TexMath.displayList(displayList, ...)` | Renders a pre-computed display list directly without running parsing or layout again. |
+| `TexMath.displayList(displayList, ...)` | Renders a pre-computed display list directly without running parsing or layout again. Lay the formula out with `measureText: measureTexMathTextRun` so that text outside the math font has its real width. |
 | `TexMathSpan(source, ...)` | `WidgetSpan` aligned with `PlaceholderAlignment.baseline` and `TextBaseline.alphabetic` for `Text.rich` and `RichText`, scaling baselines proportionally under `scaleToFit`. |
 | `TexMathOverflow` | Horizontal overflow policy: `scroll`, `scaleToFit`, `clip`, or `visible` (expanding hit-test bounds cleanly). |
 | `TexMathErrorWidget` & `TexMathErrorBuilder` | Monospace diagnostic fallback taking `source`, optional `error`, `errorMessage`, `displayMode`, and `selectable`; highlights offending UTF-16 error spans or caret positions (`error?.formattedMessage`), respects `selectable: false` inside ancestor selection areas, and sets `Semantics(excludeSemantics: true)`. `TexMathErrorBuilder` allows custom error UI. |
@@ -274,9 +286,11 @@ Inside a `SelectionArea`, `TexMath` builds hit boxes lazily only when registered
 
 | Type | Role & Key Members |
 | :--- | :--- |
-| `TexMathPathCache` | Bounded LRU `Path` cache (`defaultMaxEntries = 4096`, `maxTextPainterEntries` defaulting to `min(maxEntries, 256)`, singleton `TexMathPathCache.shared`) keyed by font signature, glyph ID, and optional `ppemBucket` for real glyphs while isolating synthetic `glyphId == 0` procedural outlines (e.g. `\enclose`, `\cancel`) by outline identity. Exposes `length`, `hitCount`, `buildCount`, `pathForGlyph`, `resolvePath`, and `clear`. |
-| `TexMathDisplayPainter` | `CustomPainter` drawing glyphs, filled or stroked rules, and selection highlights onto a `Canvas` using cached `Paint` objects; exposes static `paintDisplayList` and `buildPathFromCommands`. |
+| `TexMathPathCache` | Bounded LRU `Path` cache (`defaultMaxEntries = 4096`, `maxTextPainterEntries` defaulting to `min(maxEntries, 256)`, singleton `TexMathPathCache.shared`) keyed by font signature, glyph ID, and optional `ppemBucket` for real glyphs while isolating synthetic `glyphId == 0` procedural outlines (e.g. `\enclose`, `\cancel`) by outline identity. Exposes `length`, `hitCount`, `buildCount`, `pathForGlyph`, `resolvePath`, `clearTextPainters`, and `clear`. |
+| `TexMathDisplayPainter` | `CustomPainter` drawing glyphs, text in the platform's fonts, filled or stroked rules, and selection highlights onto a `Canvas` using cached `Paint` objects; exposes static `paintDisplayList` and `buildPathFromCommands`. |
 | `TexMathThemeData` & `TexMathTheme` | `InheritedTheme` propagating `foreground`, `accent`, `error`, `muted`, `errorBackground`, and `fontSize = 18.0`, with `fromColorScheme`, `fallback`, `colorForRole`, `copyWith`, `lerp`, `of`, and `maybeOf`. |
+
+`double measureTexMathTextRun(TexMathTextRun run)` measures text that the math font has no glyphs for in the fonts `TexMathDisplayPainter` draws it with. It needs the UI isolate. `TexMath` measures and draws such text again when the platform's fonts change, for example when a web font finishes loading.
 
 ### Bundled Math Font & Persistent Isolate Layouter (`TexMathFontBundle`, `TexMathIsolateLayouter`)
 
@@ -295,7 +309,7 @@ Inside a `SelectionArea`, `TexMath` builds hit boxes lazily only when registered
 | :--- | :--- |
 | Constructors | `TexMathIsolateLayouter({maxCacheEntries = 256, fontId = 'NewCMMath-Regular', fontBytes, shutdownTimeout = Duration(milliseconds: 500)})` and `TexMathIsolateLayouter.withBundledFont(...)`. |
 | Lifecycle & Status | `warmUp()`, `dispose()` (killing unresponsive native workers after `shutdownTimeout`), `hasFontBytes`, `isWorkerRunning`, and `isDisposed`. |
-| Rendering & Cache | `renderInBackground`, `layoutInBackground`, `getCached`, `putCached`, `clearCache`, `cacheLength`, `hitCount`, and `missCount`. Transfers font bytes once on native isolates, deduplicates in-flight renders, recovers automatically from native worker crashes, and preserves `TexMathError` diagnostics and stack traces. |
+| Rendering & Cache | `renderInBackground`, `layoutInBackground`, `getCached`, `putCached`, `evictMeasuredText`, `clearCache`, `cacheLength`, `hitCount`, and `missCount`. Transfers font bytes once on native isolates, deduplicates in-flight renders, recovers automatically from native worker crashes, and preserves `TexMathError` diagnostics and stack traces. A formula with text outside the math font goes to the worker twice, the second time with the widths measured on the calling isolate. |
 
 ### Example Usage (Flutter Theme, Inline Span, & Persistent Isolate Layouter)
 

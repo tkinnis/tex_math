@@ -8,6 +8,7 @@ import 'package:tex_math/tex_math.dart';
 import 'async_zone.dart';
 import 'font_bundle.dart';
 import 'isolate_layouter_cache_key.dart';
+import 'text_run.dart';
 
 /// Runs TeX parsing and layout in a persistent background [Isolate] backed by
 /// an in-memory bounded LRU result cache.
@@ -59,8 +60,8 @@ final class TexMathIsolateLayouter {
       <TexMathLayoutCacheKey, RenderResult>{};
   final Map<TexMathLayoutCacheKey, Future<RenderResult>> _inFlight =
       <TexMathLayoutCacheKey, Future<RenderResult>>{};
-  final Map<int, Completer<RenderResult>> _pending =
-      <int, Completer<RenderResult>>{};
+  final Map<int, Completer<_WorkerRenderSuccess>> _pending =
+      <int, Completer<_WorkerRenderSuccess>>{};
 
   _WorkerSession? _activeSession;
   Future<_WorkerSession>? _workerFuture;
@@ -153,6 +154,15 @@ final class TexMathIsolateLayouter {
     _cache[key] = result;
   }
 
+  /// Removes the cached results that hold text drawn in the platform's fonts,
+  /// whose widths are out of date once those fonts change.
+  void evictMeasuredText() {
+    _cache.removeWhere(
+      (TexMathLayoutCacheKey _, RenderResult result) =>
+          hasTextRuns(result.displayList),
+    );
+  }
+
   /// Clears all cached layout results and hit/miss counters.
   void clearCache() {
     _cache.clear();
@@ -174,6 +184,10 @@ final class TexMathIsolateLayouter {
   /// isolate, deduplicates concurrent in-flight renders for identical keys
   /// (including custom fonts), and propagates [TexMathError] instances and
   /// worker stack traces across the isolate boundary.
+  ///
+  /// Only the calling isolate can measure text that the math font has no glyphs
+  /// for, so a formula with such text goes to the worker a second time with the
+  /// widths that the first pass asked for.
   Future<RenderResult> renderInBackground(
     String source, {
     TexMathOptions options = const TexMathOptions(),
@@ -315,6 +329,35 @@ final class TexMathIsolateLayouter {
     required MathFont? font,
     required TexMathLayoutCacheKey cacheKey,
   }) async {
+    _WorkerRenderSuccess reply = await _sendRender(
+      source: source,
+      options: options,
+      font: font,
+      textWidths: const <TexMathTextRun, double>{},
+    );
+    if (reply.unmeasuredText.isNotEmpty && !_disposed) {
+      reply = await _sendRender(
+        source: source,
+        options: options,
+        font: font,
+        textWidths: <TexMathTextRun, double>{
+          for (final TexMathTextRun run in reply.unmeasuredText)
+            run: measureTexMathTextRun(run),
+        },
+      );
+    }
+    if (!_disposed) {
+      _putCachedByKey(cacheKey, reply.result);
+    }
+    return reply.result;
+  }
+
+  Future<_WorkerRenderSuccess> _sendRender({
+    required String source,
+    required TexMathOptions options,
+    required MathFont? font,
+    required Map<TexMathTextRun, double> textWidths,
+  }) async {
     final _WorkerSession session = await _ensureWorker();
     _checkNotDisposed();
 
@@ -328,7 +371,8 @@ final class TexMathIsolateLayouter {
     }
 
     final int requestId = _nextRequestId++;
-    final Completer<RenderResult> completer = Completer<RenderResult>();
+    final Completer<_WorkerRenderSuccess> completer =
+        Completer<_WorkerRenderSuccess>();
     _pending[requestId] = completer;
 
     final int? fontSignature = font?.signature;
@@ -350,6 +394,7 @@ final class TexMathIsolateLayouter {
           options: options,
           fontSignature: fontSignature,
           fontToCache: fontToCache,
+          textWidths: textWidths,
           replyPort: session.responsePort.sendPort,
         ),
       );
@@ -361,11 +406,7 @@ final class TexMathIsolateLayouter {
       rethrow;
     }
 
-    final RenderResult result = await completer.future;
-    if (!_disposed) {
-      _putCachedByKey(cacheKey, result);
-    }
-    return result;
+    return completer.future;
   }
 
   Future<_WorkerSession> _ensureWorker() {
@@ -497,9 +538,10 @@ final class TexMathIsolateLayouter {
     if (_pending.isEmpty) {
       return;
     }
-    final List<Completer<RenderResult>> pending = _pending.values.toList();
+    final List<Completer<_WorkerRenderSuccess>> pending = _pending.values
+        .toList();
     _pending.clear();
-    for (final Completer<RenderResult> completer in pending) {
+    for (final Completer<_WorkerRenderSuccess> completer in pending) {
       if (!completer.isCompleted) {
         completer.completeError(error, stackTrace);
       }
@@ -508,14 +550,14 @@ final class TexMathIsolateLayouter {
 
   void _handleWorkerResponse(Object? message) {
     if (message is _WorkerRenderSuccess) {
-      final Completer<RenderResult>? completer = _pending.remove(
+      final Completer<_WorkerRenderSuccess>? completer = _pending.remove(
         message.requestId,
       );
       if (completer != null && !completer.isCompleted) {
-        completer.complete(message.result);
+        completer.complete(message);
       }
     } else if (message is _WorkerRenderFailure) {
-      final Completer<RenderResult>? completer = _pending.remove(
+      final Completer<_WorkerRenderSuccess>? completer = _pending.remove(
         message.requestId,
       );
       if (completer != null && !completer.isCompleted) {
@@ -636,6 +678,7 @@ final class _WorkerRenderRequest {
     required this.options,
     required this.fontSignature,
     required this.fontToCache,
+    required this.textWidths,
     required this.replyPort,
   });
 
@@ -644,15 +687,22 @@ final class _WorkerRenderRequest {
   final TexMathOptions options;
   final int? fontSignature;
   final MathFont? fontToCache;
+
+  /// Measured widths of the text that the font has no glyphs for.
+  final Map<TexMathTextRun, double> textWidths;
   final SendPort replyPort;
 }
 
 @immutable
 final class _WorkerRenderSuccess {
-  const _WorkerRenderSuccess(this.requestId, this.result);
+  const _WorkerRenderSuccess(this.requestId, this.result, this.unmeasuredText);
 
   final int requestId;
   final RenderResult result;
+
+  /// Text in [result] whose width is an estimate, because the request did not
+  /// give it.
+  final Set<TexMathTextRun> unmeasuredText;
 }
 
 @immutable
@@ -718,14 +768,22 @@ Future<void> _workerMain(_WorkerInit init) async {
         } else {
           effectiveFont = workerFont;
         }
+        final Set<TexMathTextRun> unmeasuredText = <TexMathTextRun>{};
         final RenderResult result = const TexMathEngine().render(
           message.source,
           options: message.options,
           font: effectiveFont,
+          measureText: (TexMathTextRun run) {
+            final double? width = message.textWidths[run];
+            if (width == null) {
+              unmeasuredText.add(run);
+            }
+            return width;
+          },
         );
         try {
           message.replyPort.send(
-            _WorkerRenderSuccess(message.requestId, result),
+            _WorkerRenderSuccess(message.requestId, result, unmeasuredText),
           );
         } catch (sendError, sendStack) {
           message.replyPort.send(

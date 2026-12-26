@@ -10,6 +10,7 @@ import '../shared/layout_constants.dart';
 import '../shared/math_symbols.dart';
 import '../source_span.dart';
 import 'box.dart';
+import 'fallback_text.dart';
 import 'glyph_resolve.dart';
 import 'matrix_layout.dart';
 import 'stretchy.dart';
@@ -17,11 +18,14 @@ import 'style_spacing.dart';
 
 /// Lays out a parsed [MathNode] syntax tree into a coordinate-resolved
 /// [DisplayList] strictly driven by [font]'s OpenType `MATH` table.
+///
+/// [measureText] gives the width of text that [font] has no glyphs for.
 DisplayList layoutMathTree(
   MathNode syntaxTree, {
   required MathFont font,
   required TexMathOptions options,
   String? source,
+  TexMathTextMeasurer? measureText,
 }) {
   final MathTableData? mathTable = font.mathTable;
   if (mathTable == null) {
@@ -48,6 +52,7 @@ DisplayList layoutMathTree(
     mathTable: mathTable,
     options: options,
     labels: labels,
+    measureText: measureText,
   );
   final MathBox rootBox = engine._layoutNode(
     syntaxTree,
@@ -161,6 +166,7 @@ class _AppendixGLayoutEngine {
     required this.mathTable,
     required this.options,
     required this.labels,
+    this.measureText,
   }) : constants = mathTable.constants,
        upem = font.unitsPerEm.toDouble();
 
@@ -169,6 +175,7 @@ class _AppendixGLayoutEngine {
   final MathConstants constants;
   final TexMathOptions options;
   final Map<String, String> labels;
+  final TexMathTextMeasurer? measureText;
   final double upem;
 
   double _scale(_LayoutState state) =>
@@ -1548,16 +1555,24 @@ class _AppendixGLayoutEngine {
         variant: variant,
         isTextMode: state.isTextMode,
       );
-      final GlyphBox glyph = buildGlyphBoxFromId(
-        font: font,
-        glyphId: gid,
-        codePoint: cp,
-        scale: scale,
-        atomClass: atomClass,
-        scriptLevel: scriptLevel,
-        useOpticalScriptVariants: options.useOpticalScriptVariants,
-        span: node.span,
-      );
+      final MathBox glyph = gid == 0
+          ? _characterRow(
+              <int>[singleCp],
+              resolve: (_) => (cp, gid),
+              state: state,
+              atomClass: atomClass,
+              span: node.span,
+            )
+          : buildGlyphBoxFromId(
+              font: font,
+              glyphId: gid,
+              codePoint: cp,
+              scale: scale,
+              atomClass: atomClass,
+              scriptLevel: scriptLevel,
+              useOpticalScriptVariants: options.useOpticalScriptVariants,
+              span: node.span,
+            );
       if (!node.isNegated &&
           (node.command == 'implies' || node.command == 'iff')) {
         final double pad = thickMuSkipEm * scale;
@@ -1574,27 +1589,18 @@ class _AppendixGLayoutEngine {
         symbolBox = glyph;
       }
     } else {
-      final List<MathBox> chars = <MathBox>[];
-      for (final int r in value.runes) {
-        final (int cp, int gid) = resolveMathGlyphCodePointAndId(
+      symbolBox = _characterRow(
+        value.runes,
+        resolve: (int r) => resolveMathGlyphCodePointAndId(
           baseCodePoint: r,
           font: font,
           variant: variant,
           isTextMode: state.isTextMode,
-        );
-        chars.add(
-          buildGlyphBoxFromId(
-            font: font,
-            glyphId: gid,
-            codePoint: cp,
-            scale: scale,
-            scriptLevel: scriptLevel,
-            useOpticalScriptVariants: options.useOpticalScriptVariants,
-            span: node.span,
-          ),
-        );
-      }
-      symbolBox = HBox(children: chars, atomClass: atomClass, span: node.span);
+        ),
+        state: state,
+        atomClass: atomClass,
+        span: node.span,
+      );
     }
 
     if (needsSlashOverlay) {
@@ -1691,41 +1697,145 @@ class _AppendixGLayoutEngine {
                   state.fontVariant == TexMathFontVariant.monospace
               ? state.fontVariant!
               : TexMathFontVariant.normal);
-    final List<MathBox> glyphs = <MathBox>[];
-    for (final int r in name.runes) {
-      if (r == 0x2006 || r == 0x2009) {
-        glyphs.add(KernBox(widthEm: thinMuSkipEm * scale));
-        continue;
-      }
-      final int cp = resolveMathGlyphCodePoint(
+    return _characterRow(
+      name.runes,
+      resolve: (int r) => resolveMathGlyphCodePointAndId(
         baseCodePoint: r,
         font: font,
         variant: opVariant,
         isTextMode: true,
-      );
-      glyphs.add(
-        buildGlyphBoxFromId(
-          font: font,
-          glyphId: font.glyphIdForCodePoint(cp),
-          codePoint: cp,
-          scale: scale,
-          scriptLevel: scriptLevel,
-          useOpticalScriptVariants: options.useOpticalScriptVariants,
-          span: node.span,
-        ),
-      );
-    }
-    if (glyphs.isEmpty) {
-      return KernBox(
-        widthEm: 0.0,
-        atomClass: TexMathAtomClass.op,
-        span: node.span,
-      );
-    }
-    return HBox(
-      children: glyphs,
+      ),
+      spaceFor: (int r) => r == 0x2006 || r == 0x2009
+          ? KernBox(widthEm: thinMuSkipEm * scale)
+          : null,
+      variant: opVariant,
+      state: state,
       atomClass: TexMathAtomClass.op,
       span: node.span,
+    );
+  }
+
+  /// Sets [codePoints] side by side.
+  ///
+  /// [resolve] gives the code point and glyph that draw a character, and
+  /// [spaceFor] the gap that stands for one. Characters without a glyph are
+  /// gathered into a [TextBox] for another font, together with the marks and
+  /// joiners that follow them. Between two right-to-left words of such text the
+  /// spaces join the run too, so that the words keep their order.
+  MathBox _characterRow(
+    Iterable<int> codePoints, {
+    required (int codePoint, int glyphId) Function(int codePoint) resolve,
+    MathBox? Function(int codePoint)? spaceFor,
+    TexMathFontVariant? variant,
+    required _LayoutState state,
+    required TexMathAtomClass atomClass,
+    required SourceSpan? span,
+  }) {
+    final double scale = _scale(state);
+    final int scriptLevel = scriptLevelForStyle(state.style);
+    final List<MathBox> boxes = <MathBox>[];
+    final StringBuffer run = StringBuffer();
+    final List<MathBox> spaces = <MathBox>[];
+    bool runEndsRightToLeft = false;
+
+    void closeRun() {
+      if (run.isNotEmpty) {
+        boxes.add(_textRunBox(run.toString(), variant, scale, span));
+        run.clear();
+      }
+      runEndsRightToLeft = false;
+      boxes.addAll(spaces);
+      spaces.clear();
+    }
+
+    for (final int r in codePoints) {
+      final MathBox? space = spaceFor?.call(r);
+      if (space != null) {
+        closeRun();
+        boxes.add(space);
+        continue;
+      }
+      if (run.isNotEmpty && spaces.isEmpty && joinsPreviousCharacter(r)) {
+        run.writeCharCode(r);
+        continue;
+      }
+      final (int cp, int gid) = resolve(r);
+      if (gid == 0 && !isControlCharacter(r)) {
+        if (isInvisibleFormatCharacter(r)) {
+          continue;
+        }
+        final bool rightToLeft = isRightToLeft(r);
+        if (spaces.isNotEmpty) {
+          if (rightToLeft) {
+            run.write(' ' * spaces.length);
+            spaces.clear();
+          } else {
+            closeRun();
+          }
+        }
+        run.writeCharCode(r);
+        runEndsRightToLeft = rightToLeft;
+        continue;
+      }
+      final GlyphBox glyph = buildGlyphBoxFromId(
+        font: font,
+        glyphId: gid,
+        codePoint: cp,
+        scale: scale,
+        scriptLevel: scriptLevel,
+        useOpticalScriptVariants: options.useOpticalScriptVariants,
+        span: span,
+      );
+      if (runEndsRightToLeft && (r == 0x20 || r == 0xA0)) {
+        spaces.add(glyph);
+        continue;
+      }
+      closeRun();
+      boxes.add(glyph);
+    }
+    closeRun();
+
+    if (boxes.isEmpty) {
+      return KernBox(widthEm: 0.0, atomClass: atomClass, span: span);
+    }
+    return HBox(children: boxes, atomClass: atomClass, span: span);
+  }
+
+  TextBox _textRunBox(
+    String text,
+    TexMathFontVariant? variant,
+    double scale,
+    SourceSpan? span,
+  ) {
+    final TexMathTextRun run = TexMathTextRun(
+      text,
+      isBold: switch (variant) {
+        TexMathFontVariant.bold ||
+        TexMathFontVariant.boldItalic ||
+        TexMathFontVariant.boldSansSerif ||
+        TexMathFontVariant.sansSerifBoldItalic => true,
+        _ => false,
+      },
+      isItalic: switch (variant) {
+        TexMathFontVariant.italic ||
+        TexMathFontVariant.boldItalic ||
+        TexMathFontVariant.sansSerifItalic ||
+        TexMathFontVariant.sansSerifBoldItalic => true,
+        _ => false,
+      },
+    );
+    final double? measured = measureText?.call(run);
+    final double width =
+        measured != null && measured.isFinite && measured >= 0.0
+        ? measured
+        : estimateTextRunWidthEm(run);
+    return TextBox(
+      run: run,
+      sizeEm: scale,
+      widthEm: width * scale,
+      heightEm: LayoutDefaults.textRunHeightEm * scale,
+      depthEm: LayoutDefaults.textRunDepthEm * scale,
+      span: span,
     );
   }
 
@@ -2885,45 +2995,23 @@ class _AppendixGLayoutEngine {
       );
     }
 
-    final double scale = _scale(state);
-    final int level = scriptLevelForStyle(state.style);
     final bool useNbspForSpace =
         node.styleCommand != 'texttt' && font.glyphIdForCodePoint(0x00A0) != 0;
     final int fallbackSpaceCp = font.glyphIdForCodePoint(0x20) != 0
         ? 0x20
         : 0x00A0;
-    final List<MathBox> glyphs = <MathBox>[];
-    for (final int r in node.text.runes) {
-      final int baseCp = r == 0x20
-          ? (useNbspForSpace ? 0x00A0 : fallbackSpaceCp)
-          : r;
-      final int cp = resolveMathGlyphCodePoint(
-        baseCodePoint: baseCp,
+    return _characterRow(
+      node.text.runes,
+      resolve: (int r) => resolveMathGlyphCodePointAndId(
+        baseCodePoint: r == 0x20
+            ? (useNbspForSpace ? 0x00A0 : fallbackSpaceCp)
+            : r,
         font: font,
         variant: textVariant,
         isTextMode: true,
-      );
-      glyphs.add(
-        buildGlyphBoxFromId(
-          font: font,
-          glyphId: font.glyphIdForCodePoint(cp),
-          codePoint: cp,
-          scale: scale,
-          scriptLevel: level,
-          useOpticalScriptVariants: options.useOpticalScriptVariants,
-          span: node.span,
-        ),
-      );
-    }
-    if (glyphs.isEmpty) {
-      return KernBox(
-        widthEm: 0.0,
-        atomClass: TexMathAtomClass.ord,
-        span: node.span,
-      );
-    }
-    return HBox(
-      children: glyphs,
+      ),
+      variant: textVariant,
+      state: state,
       atomClass: TexMathAtomClass.ord,
       span: node.span,
     );
@@ -3841,6 +3929,7 @@ class _AppendixGLayoutEngine {
             ? _trailingGlyph(placements.first.box)
             : null;
       case RuleBox():
+      case TextBox():
       case KernBox():
       case AnchorBox():
         return null;
@@ -3864,6 +3953,7 @@ class _AppendixGLayoutEngine {
             ? _leadingGlyph(placements.first.box)
             : null;
       case RuleBox():
+      case TextBox():
       case KernBox():
       case AnchorBox():
         return null;

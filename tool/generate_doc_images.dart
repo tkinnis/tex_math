@@ -380,6 +380,16 @@ List<DisplayItem> _recolorAndOffset(
           colorRole: colorRole ?? item.colorRole,
           customColor: colorRole != null ? null : item.customColor,
         ),
+        TextItem() => TextItem(
+          run: item.run,
+          xEm: item.xEm + dx,
+          yEm: item.yEm + dy,
+          widthEm: item.widthEm,
+          sizeEm: item.sizeEm,
+          span: item.span,
+          colorRole: colorRole ?? item.colorRole,
+          customColor: colorRole != null ? null : item.customColor,
+        ),
         RuleItem() => RuleItem(
           xEm: item.xEm + dx,
           yEm: item.yEm + dy,

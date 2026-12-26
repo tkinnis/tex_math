@@ -12,6 +12,7 @@ import 'error_widget.dart';
 import 'font_bundle.dart';
 import 'isolate_layouter.dart';
 import 'selection_adapter.dart';
+import 'text_run.dart';
 import 'theme.dart';
 
 /// Builder callback invoked when [TexMath] catches a [TexMathError].
@@ -211,7 +212,43 @@ final class _TexMathState extends State<TexMath> {
   @override
   void initState() {
     super.initState();
+    PaintingBinding.instance.systemFonts.addListener(_handleSystemFontsChange);
     _prepareLayout();
+  }
+
+  @override
+  void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(
+      _handleSystemFontsChange,
+    );
+    super.dispose();
+  }
+
+  /// Measures and draws text in the platform's fonts again after those change,
+  /// as they do on the web when a font finishes loading.
+  void _handleSystemFontsChange() {
+    final DisplayList? list = widget.displayList ?? _renderResult?.displayList;
+    if (list == null || !hasTextRuns(list)) {
+      return;
+    }
+    (widget.pathCache ?? TexMathPathCache.shared).clearTextPainters();
+    final RenderResult? result = _renderResult;
+    if (result == null) {
+      return;
+    }
+    widget.layouter?.evictMeasuredText();
+    setState(() {
+      final MathFont? font = _resolvedFont;
+      if (font == null) {
+        _prepareLayout();
+      } else {
+        _runLayoutFromTree(
+          syntaxTree: result.syntaxTree,
+          font: font,
+          options: _effectiveOptions,
+        );
+      }
+    });
   }
 
   @override
@@ -323,7 +360,12 @@ final class _TexMathState extends State<TexMath> {
     try {
       widget.debugOnLayout?.call();
       _setRenderResult(
-        widget.engine.render(widget.source, options: options, font: font),
+        widget.engine.render(
+          widget.source,
+          options: options,
+          font: font,
+          measureText: measureTexMathTextRun,
+        ),
       );
       _error = null;
       _isLoading = false;
@@ -345,6 +387,7 @@ final class _TexMathState extends State<TexMath> {
         syntaxTree,
         options: options,
         font: font,
+        measureText: measureTexMathTextRun,
       );
       _setRenderResult(
         RenderResult(

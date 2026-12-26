@@ -724,6 +724,7 @@ VBox _assembleHorizontalParts({
       final GlyphMetrics m = font.metricsForGlyph(glyphId);
       return ((m.yMin / upem) * scaleY, (m.yMax / upem) * scaleY);
     case RuleBox():
+    case TextBox():
       return (-box.depthEm, box.heightEm);
     case KernBox():
     case AnchorBox():
@@ -814,6 +815,7 @@ double boxTopAccentAnchorEm(
       }
       return box.widthEm / 2.0;
     case RuleBox():
+    case TextBox():
     case KernBox():
     case AnchorBox():
       return box.widthEm / 2.0;
