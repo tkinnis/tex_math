@@ -516,6 +516,57 @@ void main() {
       );
     });
   });
+
+  group('Extension names in require', () {
+    const TexMathOptions bare = TexMathOptions(
+      packages: <String>['base', 'require'],
+    );
+    const String diagram = r'\begin{CD}A@>>>B\end{CD}';
+
+    test('AMScd loads the commutative diagram package', () {
+      final DisplayList lower = engine
+          .render('\\require{amscd}$diagram', options: bare)
+          .displayList;
+      expect(lower.items.whereType<GlyphItem>().length, greaterThan(2));
+      for (final String name in <String>['AMScd', 'amsCd']) {
+        final DisplayList list = engine
+            .render('\\require{$name}$diagram', options: bare)
+            .displayList;
+        expect(
+          list.items.whereType<GlyphItem>().map(
+            (GlyphItem g) => (g.codePoint, g.xEm, g.yEm),
+          ),
+          lower.items.whereType<GlyphItem>().map(
+            (GlyphItem g) => (g.codePoint, g.xEm, g.yEm),
+          ),
+        );
+      }
+    });
+
+    test('the allow-list holds for every spelling', () {
+      expect(
+        () => engine.render(
+          '\\require{AMScd}$diagram',
+          options: const TexMathOptions(
+            packages: <String>['base', 'require'],
+            requireAllowlist: <String>['cancel'],
+          ),
+        ),
+        throwsA(isA<TexMathSyntaxError>()),
+      );
+    });
+
+    test('another unknown name is refused', () {
+      expect(
+        () => engine.render(r'\require{tikz-cd}x', options: bare),
+        throwsA(isA<TexMathSyntaxError>()),
+      );
+      expect(
+        () => engine.render(r'\require{nosuch}x', options: bare),
+        throwsA(isA<TexMathSyntaxError>()),
+      );
+    });
+  });
 }
 
 File _locateBundledFont() {

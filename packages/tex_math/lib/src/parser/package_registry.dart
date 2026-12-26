@@ -551,10 +551,18 @@ final class TexActivePackages {
   /// Whether [packageName] is currently active for this parse.
   bool has(String packageName) => _active.contains(packageName);
 
+  /// The registered name of [packageName], which LaTeX and MathJax also spell
+  /// with capitals for the commutative diagram package.
+  static String canonicalName(String packageName) =>
+      switch (packageName.trim()) {
+        'AMScd' || 'amsCd' => 'amscd',
+        final String name => name,
+      };
+
   /// Synchronously activates [packageName] via `\require{...}` after checking
   /// registry membership and [TexMathOptions.requireAllowlist].
   void require(String packageName, {SourceSpan? span}) {
-    final String name = packageName.trim();
+    final String name = canonicalName(packageName);
     if (!_isValidPackageName(name)) {
       throw TexMathSyntaxError(
         'Argument for \\require is not a valid package name: "$packageName".',
@@ -637,7 +645,7 @@ final class TexActivePackages {
     Map<String, String> entries, {
     SourceSpan? span,
   }) {
-    final String target = packageName.trim();
+    final String target = canonicalName(packageName);
     if (target != 'tex' && !TexPackageRegistry.contains(target)) {
       throw TexMathSyntaxError(
         'Unknown package "$target" in \\setOptions.',
