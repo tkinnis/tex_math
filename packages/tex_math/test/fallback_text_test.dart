@@ -182,6 +182,16 @@ void main() {
         contains('>ก</text>'),
       );
     });
+
+    test('SVG escapes the text it writes', () {
+      const DisplayList list = DisplayList(
+        metrics: DisplayMetrics(widthEm: 2, heightEm: 1, depthEm: 0),
+        items: <DisplayItem>[
+          TextItem(run: TexMathTextRun('a<&b'), xEm: 0, yEm: 0, widthEm: 2),
+        ],
+      );
+      expect(list.toSvg(), contains('>a&lt;&amp;b</text>'));
+    });
   });
 }
 
