@@ -452,13 +452,13 @@ final RegExp _cssLengthPattern = RegExp(r'^(\d+(?:\.\d+)?)\s*([a-zA-Z]*)$');
 bool isValidTexDimension(String dim) =>
     _validTexDimensionPattern.hasMatch(dim.trim());
 
-final RegExp _rowSpacingPattern = RegExp(
+final RegExp _lengthPattern = RegExp(
   r'^([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*(em|ex|pt|pc|px|in|cm|mm|mu)$',
 );
 
-/// Ems per unit in the bracketed length of `\\[length]`, on MathJax's scale of
-/// ten points to the em.
-const Map<String, double> _rowSpacingUnitEms = <String, double>{
+/// Ems per unit in the length of `\\[length]`, `\rule`, `\raise` and `\lower`,
+/// on MathJax's scale of ten points to the em.
+const Map<String, double> _lengthUnitEms = <String, double>{
   'em': 1.0,
   'ex': 0.43,
   'pt': 0.1,
@@ -470,15 +470,16 @@ const Map<String, double> _rowSpacingUnitEms = <String, double>{
   'mu': 1.0 / 18.0,
 };
 
-/// Parses the bracketed length of `\\[length]` to ems, or returns null when it
-/// is not a finite number followed by a unit that `\\` accepts.
-double? parseRowSpacingToEm(String length) {
-  final RegExpMatch? match = _rowSpacingPattern.firstMatch(length.trim());
+/// Parses the length of `\\[length]`, `\rule`, `\raise` or `\lower` to ems, or
+/// returns null when it is not a finite number followed by a unit that those
+/// commands accept.
+double? parseLengthToEm(String length) {
+  final RegExpMatch? match = _lengthPattern.firstMatch(length.trim());
   if (match == null) {
     return null;
   }
   final double? value = double.tryParse(match.group(1)!.replaceAll(',', '.'));
-  final double em = (value ?? double.nan) * _rowSpacingUnitEms[match.group(2)]!;
+  final double em = (value ?? double.nan) * _lengthUnitEms[match.group(2)]!;
   return em.isFinite ? em : null;
 }
 

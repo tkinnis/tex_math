@@ -935,6 +935,38 @@ class _AppendixGLayoutEngine {
             atomClass: node.atomClass ?? TexMathAtomClass.ord,
             span: node.span,
           );
+        case 'rule':
+          return _layoutRule(node, state);
+        case 'strut':
+          final double scale = _scale(state);
+          return KernBox(
+            widthEm: 0.0,
+            heightEm: LayoutDefaults.strutHeightEm * scale,
+            depthEm: LayoutDefaults.strutDepthEm * scale,
+            span: node.span,
+          );
+        case 'raise':
+          final MathBox raised = _layoutNode(node.children.first, framedState);
+          return _shiftBox(
+            raised,
+            (double.tryParse(node.attributes['shift'] ?? '') ?? 0.0) *
+                _scale(state),
+            atomClass: raised.atomClass,
+            span: node.span,
+          );
+        case 'vcenter':
+          final MathBox centered = _layoutSequence(
+            node.children,
+            framedState,
+            span: node.span,
+          );
+          final double axis = (constants.axisHeight / upem) * _scale(state);
+          return _shiftBox(
+            centered,
+            axis - (centered.heightEm - centered.depthEm) / 2.0,
+            atomClass: TexMathAtomClass.ord,
+            span: node.span,
+          );
         case 'rlap':
         case 'llap':
         case 'clap':
@@ -1184,6 +1216,52 @@ class _AppendixGLayoutEngine {
           !node.isExplicitGroup && node.atomClass == null,
     );
   }
+
+  /// Lays out `\rule`. A negative width moves back over what is before the rule
+  /// and a negative height reaches down from its raised edge.
+  MathBox _layoutRule(MathGroupNode node, _LayoutState state) {
+    final double scale = _scale(state);
+    double lengthOf(String name) =>
+        (double.tryParse(node.attributes[name] ?? '') ?? 0.0) * scale;
+    final double width = lengthOf('width');
+    final double height = lengthOf('height');
+    final double raise = lengthOf('raise');
+    return VBox.positioned(
+      children: <VBoxChild>[
+        if (width != 0.0 && height != 0.0)
+          VBoxChild(
+            box: RuleBox(
+              widthEm: width.abs(),
+              heightEm: height.abs(),
+              span: node.span,
+            ),
+            xEm: math.min(0.0, width),
+            yEm: math.min(raise, raise + height),
+          ),
+      ],
+      widthEm: width,
+      heightEm: math.max(0.0, raise + height),
+      depthEm: math.max(0.0, -raise),
+      atomClass: TexMathAtomClass.ord,
+      span: node.span,
+    );
+  }
+
+  /// Moves [box] up by [shiftEm], with a height and depth to match.
+  MathBox _shiftBox(
+    MathBox box,
+    double shiftEm, {
+    required TexMathAtomClass atomClass,
+    required SourceSpan span,
+  }) => VBox.positioned(
+    children: <VBoxChild>[VBoxChild(box: box, yEm: shiftEm)],
+    widthEm: box.widthEm,
+    heightEm: math.max(0.0, box.heightEm + shiftEm),
+    depthEm: math.max(0.0, box.depthEm - shiftEm),
+    atomClass: atomClass,
+    italicsCorrectionEm: box.italicsCorrectionEm,
+    span: span,
+  );
 
   MathBox _layoutBoxedGroup(MathGroupNode node, _LayoutState state) {
     final MathBox inner = _layoutSequence(
@@ -1894,6 +1972,7 @@ class _AppendixGLayoutEngine {
 
     return _assembleSideScripts(
       baseBox: coreBox,
+      baseMetrics: useLimits ? coreBox : _scriptBaseMetrics(node.base, coreBox),
       isLargeOp: !useLimits && baseOp != null && _isLargeOperator(baseOp),
       subscriptNode: useLimits ? null : node.subscript,
       superscriptNode: useLimits ? null : node.superscript,
@@ -2131,8 +2210,37 @@ class _AppendixGLayoutEngine {
     return (u, v);
   }
 
+  /// The box whose height and depth place the scripts of [base], which is laid
+  /// out as [box].
+  ///
+  /// Scripts beside a box that `\raise` moves stay where they would be if it had
+  /// not moved. So do those beside a single character in `\vcenter`.
+  MathBox _scriptBaseMetrics(MathNode base, MathBox box) {
+    if (base is MathGroupNode &&
+        box is VBox &&
+        (base.role == 'raise' ||
+            (base.role == 'vcenter' &&
+                _isSingleCharacter(base.children.first)))) {
+      return _scriptBaseMetrics(base.children.first, box.placements.first.box);
+    }
+    return box;
+  }
+
+  bool _isSingleCharacter(MathNode node) => switch (node) {
+    SymbolNode(:final String value) => value.runes.length == 1,
+    TextNode(:final String text) => text.runes.length == 1,
+    MathGroupNode(:final String? role, :final List<MathNode> children) =>
+      (role == null || role == 'raise' || role == 'vcenter') &&
+          children.length == 1 &&
+          _isSingleCharacter(children.first),
+    _ => false,
+  };
+
+  /// Sets scripts at the sides of [baseBox], placed by the height and depth of
+  /// [baseMetrics].
   MathBox _assembleSideScripts({
     required MathBox baseBox,
+    MathBox? baseMetrics,
     required bool isLargeOp,
     required MathNode? subscriptNode,
     required MathNode? superscriptNode,
@@ -2175,15 +2283,15 @@ class _AppendixGLayoutEngine {
     }
 
     final (double u, double v) = _computeSideScriptOffsets(
-      baseHeightEm: baseBox.heightEm,
-      baseDepthEm: baseBox.depthEm,
+      baseHeightEm: (baseMetrics ?? baseBox).heightEm,
+      baseDepthEm: (baseMetrics ?? baseBox).depthEm,
       supBox: supBox,
       subBox: subBox,
       state: state,
     );
     final (double preU, double preV) = _computeSideScriptOffsets(
-      baseHeightEm: baseBox.heightEm,
-      baseDepthEm: baseBox.depthEm,
+      baseHeightEm: (baseMetrics ?? baseBox).heightEm,
+      baseDepthEm: (baseMetrics ?? baseBox).depthEm,
       supBox: preSupBox,
       subBox: preSubBox,
       state: state,

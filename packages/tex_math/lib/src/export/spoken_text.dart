@@ -34,6 +34,8 @@ void _writeSpokenNode(StringBuffer out, MathNode node) {
         case 'phantom':
         case 'hphantom':
         case 'vphantom':
+        case 'rule':
+        case 'strut':
           return;
         default:
           _writeSpokenList(out, children);

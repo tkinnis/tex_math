@@ -62,6 +62,12 @@ abstract final class LayoutDefaults {
   /// it (`0.14em`).
   static const double tableRuleDashEm = 0.14;
 
+  /// Height of the invisible `\strut` above the baseline (`0.86em`).
+  static const double strutHeightEm = 0.86;
+
+  /// Depth of the invisible `\strut` below the baseline (`0.3em`).
+  static const double strutDepthEm = 0.3;
+
   /// Double rule separation width multiplier relative to single rule thickness.
   static const double doubleRuleGapMultiplier = 3.0;
 

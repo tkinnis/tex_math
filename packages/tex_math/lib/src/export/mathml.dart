@@ -2,6 +2,7 @@ import '../ast.dart';
 import '../format_utils.dart';
 import '../options.dart';
 import '../shared/colors.dart';
+import '../shared/layout_constants.dart';
 import '../shared/math_symbols.dart';
 
 /// Serializes [node] into a Presentation MathML XML string.
@@ -87,6 +88,31 @@ void _writeMathMlNode(
         out.write('</menclose>');
         _writeMathMlNode(out, children[1]);
         out.write('</msup>');
+        return;
+      }
+      if (role == 'rule') {
+        double lengthOf(String name) =>
+            double.tryParse(attributes[name] ?? '') ?? 0.0;
+        _writeRaised(out, lengthOf('raise'), () {
+          out.write('<mspace width="');
+          out.write(_formatNumber(lengthOf('width')));
+          out.write('em" height="');
+          out.write(_formatNumber(lengthOf('height')));
+          out.write('em" mathbackground="currentColor"/>');
+        });
+        return;
+      }
+      if (role == 'strut') {
+        out.write('<mspace width="0em" height="');
+        out.write(_formatNumber(LayoutDefaults.strutHeightEm));
+        out.write('em" depth="');
+        out.write(_formatNumber(LayoutDefaults.strutDepthEm));
+        out.write('em"/>');
+        return;
+      }
+      if (role == 'raise') {
+        final double shift = double.tryParse(attributes['shift'] ?? '') ?? 0.0;
+        _writeRaised(out, shift, () => _writeMathMlList(out, children));
         return;
       }
       if (role == 'enclose') {
@@ -672,6 +698,25 @@ bool _isOperatorChar(String value) {
 
 bool _isSymbolOperator(String value) =>
     value.length == 1 && value.codeUnitAt(0) > 0x7F;
+
+/// Writes what [writeBody] writes, moved up by [shiftEm].
+void _writeRaised(StringBuffer out, double shiftEm, void Function() writeBody) {
+  if (shiftEm == 0.0) {
+    writeBody();
+    return;
+  }
+  String signed(double value) =>
+      '${value < 0 ? '' : '+'}${_formatNumber(value)}em';
+  out.write('<mpadded height="');
+  out.write(signed(shiftEm));
+  out.write('" depth="');
+  out.write(signed(-shiftEm));
+  out.write('" voffset="');
+  out.write(_formatNumber(shiftEm));
+  out.write('em">');
+  writeBody();
+  out.write('</mpadded>');
+}
 
 String _formatNumber(double value) => formatTrimmedNumber(value);
 

@@ -2077,6 +2077,61 @@ final class _TexParser implements TexParserHost {
           children: <MathNode>[inner],
         );
 
+      case 'rule':
+        final String? raise = readOptionalBracketText('rule');
+        return _ruleNode(
+          span,
+          raiseEm: raise == null ? 0.0 : _lengthOf(raise, 'rule', span),
+          widthEm: _readLength('rule', span),
+          heightEm: _readLength('rule', span),
+        );
+
+      case 'raise':
+      case 'lower':
+        final double shift = _readLength(cs, span);
+        final MathNode raised = _parseNextBox(cs, span);
+        return MathGroupNode(
+          span: span.merge(raised.span),
+          isExplicitGroup: false,
+          role: 'raise',
+          attributes: <String, String>{
+            'shift': '${cs == 'raise' ? shift : -shift}',
+          },
+          children: <MathNode>[raised],
+        );
+
+      case 'vcenter':
+        final MathNode centered = _parseRequiredArgNode(cs);
+        return MathGroupNode(
+          span: span.merge(centered.span),
+          isExplicitGroup: false,
+          atomClass: TexMathAtomClass.ord,
+          role: 'vcenter',
+          children: <MathNode>[centered],
+        );
+
+      case 'strut':
+        return MathGroupNode(
+          span: span,
+          isExplicitGroup: false,
+          role: 'strut',
+          children: const <MathNode>[],
+        );
+
+      case 'mathstrut':
+        return MathGroupNode(
+          span: span,
+          isExplicitGroup: false,
+          role: 'vphantom',
+          children: <MathNode>[
+            SymbolNode(
+              span: span,
+              value: '(',
+              atomClass: TexMathAtomClass.open,
+            ),
+          ],
+        );
+
       case 'boxed':
       case 'fbox':
         final MathNode inner = _parseRequiredArgNode(cs);
@@ -4370,6 +4425,66 @@ final class _TexParser implements TexParserHost {
     };
   }
 
+  double _readLength(String command, SourceSpan span) => _readLengthTokens(
+    command,
+    span: span,
+    peek: () => cursor.peek(skipSpaces: false),
+    advance: cursor.nextRaw,
+  );
+
+  /// Parses the atom after `\[command]` and its length, without the scripts
+  /// that follow it: those belong to the raised box as a whole.
+  MathNode _parseNextBox(String command, SourceSpan span) {
+    while (true) {
+      cursor.skipIgnorable();
+      final TexToken? next = cursor.peek();
+      final String? cs = next?.kind == TexTokenKind.controlSequence
+          ? next?.text
+          : null;
+      if (next == null ||
+          next.kind == TexTokenKind.endGroup ||
+          next.kind == TexTokenKind.alignmentTab ||
+          cs == '\\' ||
+          cs == 'cr' ||
+          cs == 'end' ||
+          cs == 'right') {
+        throw TexMathSyntaxError(
+          'Missing box for \\$command.',
+          errorClass: TexMathErrorClass.missingArgument,
+          span: span,
+        );
+      }
+      if (cs != null &&
+          (_isInfixFractionCommand(cs) ||
+              _styleSwitchForCommand(cs) != null ||
+              _legacyFontSwitchForCommand(cs) != null ||
+              fontSizeCommands.containsKey(cs) ||
+              (cs == 'color' && !activePackages.usesColorV2))) {
+        throw TexMathSyntaxError(
+          '\\$command needs a box after its length, not \\$cs. '
+          'Put braces around what it moves.',
+          span: next.span,
+        );
+      }
+      final TexToken token = cursor.next()!;
+      if (token.kind == TexTokenKind.other &&
+          (token.text == "'" || token.text == '\u2019')) {
+        return _attachSingleScript(
+          MathGroupNode(
+            span: SourceSpan.empty(token.span.start),
+            children: const <MathNode>[],
+            isExplicitGroup: false,
+          ),
+          token,
+        );
+      }
+      final MathNode? node = _parseAtom(token);
+      if (node != null) {
+        return node;
+      }
+    }
+  }
+
   MathNode _parseSingleScriptArgument(String marker, SourceSpan markerSpan) {
     cursor.skipIgnorable();
     final TexToken? next = cursor.peek();
@@ -4382,6 +4497,14 @@ final class _TexParser implements TexParserHost {
     }
     if (next.kind == TexTokenKind.beginGroup) {
       return _parseRequiredArgNode(marker);
+    }
+    if (next.kind == TexTokenKind.controlSequence &&
+        (next.text == 'raise' || next.text == 'lower')) {
+      throw TexMathSyntaxError(
+        'Missing open brace for "$marker" before \\${next.text}.',
+        errorClass: TexMathErrorClass.missingBrace,
+        span: next.span,
+      );
     }
     // Single-token script (`x^2`, `x^\alpha`, `x^\infty`).
     final TexToken tok = cursor.next()!;
@@ -4521,7 +4644,7 @@ final class _TexParser implements TexParserHost {
     if (length.isEmpty) {
       return null;
     }
-    final double? em = parseRowSpacingToEm(length);
+    final double? em = parseLengthToEm(length);
     if (em == null) {
       throw TexMathSyntaxError(
         'Bracket argument to \\\\ must be a dimension: "$length".',
@@ -5056,6 +5179,25 @@ final class _TextModeParser {
             continue;
           }
         }
+        if (cs == 'rule') {
+          flushText();
+          final String? raise = _readTextOptionalBracket();
+          double readLength() => _readLengthTokens(
+            cs,
+            span: tok.span,
+            peek: () => _index < tokens.length ? tokens[_index] : null,
+            advance: () => _index++,
+          );
+          items.add(
+            _ruleNode(
+              tok.span,
+              raiseEm: raise == null ? 0.0 : _lengthOf(raise, cs, tok.span),
+              widthEm: readLength(),
+              heightEm: readLength(),
+            ),
+          );
+          continue;
+        }
         if (cs == 'ref' || cs == 'eqref') {
           flushText();
           final String lbl = _readTextArgString().trim();
@@ -5143,10 +5285,113 @@ final class _TextModeParser {
     );
   }
 
+  /// Reads `[...]` when it comes next, or returns null.
+  String? _readTextOptionalBracket() {
+    int i = _index;
+    while (i < tokens.length && tokens[i].isIgnorableInMath) {
+      i++;
+    }
+    if (i >= tokens.length || tokens[i].text != '[') {
+      return null;
+    }
+    final StringBuffer out = StringBuffer();
+    for (i++; i < tokens.length; i++) {
+      if (tokens[i].kind == TexTokenKind.other && tokens[i].text == ']') {
+        _index = i + 1;
+        return out.toString();
+      }
+      out.write(tokens[i].rawText);
+    }
+    throw TexMathSyntaxError(
+      'Missing closing bracket "]" in text mode.',
+      span: span,
+    );
+  }
+
   String _readTextArgString() {
     final List<TexToken> argTokens = _readTextArgTokens();
     return argTokens.map((TexToken t) => t.text).join();
   }
+}
+
+/// Builds the node of `\rule`, whose lengths are in ems.
+MathNode _ruleNode(
+  SourceSpan span, {
+  required double raiseEm,
+  required double widthEm,
+  required double heightEm,
+}) => MathGroupNode(
+  span: span,
+  isExplicitGroup: false,
+  role: 'rule',
+  attributes: <String, String>{
+    'width': '$widthEm',
+    'height': '$heightEm',
+    'raise': '$raiseEm',
+  },
+  children: const <MathNode>[],
+);
+
+/// Reads the length that `\[command]` takes next, in braces or without them,
+/// from the tokens that [peek] shows and [advance] steps over.
+double _readLengthTokens(
+  String command, {
+  required SourceSpan span,
+  required TexToken? Function() peek,
+  required void Function() advance,
+}) {
+  void skipBlank() {
+    while (peek()?.isIgnorableInMath ?? false) {
+      advance();
+    }
+  }
+
+  final StringBuffer length = StringBuffer();
+  skipBlank();
+  if (peek()?.kind == TexTokenKind.beginGroup) {
+    advance();
+    TexToken? token = peek();
+    while (token != null && token.kind != TexTokenKind.endGroup) {
+      length.write(token.text);
+      advance();
+      token = peek();
+    }
+    advance();
+  } else {
+    TexToken? token = peek();
+    while (token != null &&
+        token.kind == TexTokenKind.other &&
+        (_isDimenScalarText(token.text) || token.text == ',')) {
+      length.write(token.text);
+      advance();
+      token = peek();
+    }
+    skipBlank();
+    for (int i = 0; i < 2; i++) {
+      final TexToken? letter = peek();
+      if (letter?.kind == TexTokenKind.letter) {
+        length.write(letter!.text);
+        advance();
+      }
+    }
+    if (peek()?.kind == TexTokenKind.space) {
+      advance();
+    }
+  }
+  return _lengthOf(length.toString(), command, span);
+}
+
+/// The ems in [length], an argument of `\[command]`.
+double _lengthOf(String length, String command, SourceSpan span) {
+  final double? em = parseLengthToEm(length);
+  if (em == null) {
+    throw TexMathSyntaxError(
+      'Missing length or its units for \\$command.',
+      errorClass: TexMathErrorClass.missingArgument,
+      span: span,
+    );
+  }
+  return em;
 }
 
 enum _StopMode {

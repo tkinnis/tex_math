@@ -123,7 +123,7 @@ Every `MathNode` subclass is `@immutable` with unmodifiable child/attribute view
 | Node Type | Key Properties | TeX Role |
 | :--- | :--- | :--- |
 | `MathRootNode` | `children`, `displayMode`, `labels` | Top-level expression container and `\label`/`\tag` bindings. |
-| `MathGroupNode` | `children`, `isExplicitGroup`, `atomClass`, `fontVariant`, `role`, `attributes` | Brace-delimited `{...}` or implicit sub-group, phantom, boxed, cancel, enclose, sideset, prooftree, or HTML/action wrapper. |
+| `MathGroupNode` | `children`, `isExplicitGroup`, `atomClass`, `fontVariant`, `role`, `attributes` | Brace-delimited `{...}` or implicit sub-group, phantom, boxed, cancel, enclose, sideset, prooftree, or HTML/action wrapper. `\rule`, `\raise`, `\lower`, `\vcenter`, and `\strut` are groups too, with their lengths in ems in `attributes`. |
 | `SymbolNode` | `value`, `command`, `atomClass`, `fontVariant`, `isNegated`, `isStretchy` | Identifiers, numerals, relations, negated symbols, and stretchy delimiter glyphs. |
 | `OperatorNode` | `operatorName`, `body`, `hasLimits`, `movableLimits`, `isLarge`, `command`, `isDeclared`, `isExtensible` | Large, declared (`\operatorname`), named, or extensible arrow operators. `body` holds the parsed content of an operator whose name contains commands (`\operatorname{arg\,min}`) and of `\mathop{...}`; `movableLimits` is `false` when the limits stay above and below in every style. |
 | `FractionNode` | `numerator`, `denominator`, `ruleThicknessEm`, `leftDelimiter`, `rightDelimiter`, `styleOverride`, `isBevelled` | Fractions, `\dfrac`, `\tfrac`, `\cfrac`, `\nicefrac` bevelled fractions, and binomials. |
