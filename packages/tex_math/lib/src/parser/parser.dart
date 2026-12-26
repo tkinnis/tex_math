@@ -2182,19 +2182,21 @@ final class _TexParser implements TexParserHost {
           break;
         }
         final List<TexToken> subTokens = readArgumentTokens('substack');
-        final List<List<TexToken>> lines = _splitTokensOnNewline(subTokens);
-        final List<List<MathNode>> rows = lines
-            .map(
-              (List<TexToken> line) => <MathNode>[
-                parseSubTokens(line, span: span),
-              ],
-            )
-            .toList();
+        final Map<int, double> rowSpacings = <int, double>{};
+        final List<List<MathNode>> rows =
+            _splitTokensOnNewline(subTokens, rowSpacings: rowSpacings)
+                .map(
+                  (List<TexToken> line) => <MathNode>[
+                    parseSubTokens(line, span: span),
+                  ],
+                )
+                .toList();
         return MatrixNode(
           span: span,
           rows: rows,
           environment: 'subarray',
           columnAlignments: const <String>['c'],
+          rowSpacings: rowSpacings,
         );
 
       case 'shoveleft':
@@ -4630,11 +4632,23 @@ final class _TexParser implements TexParserHost {
     }
   }
 
-  List<List<TexToken>> _splitTokensOnNewline(List<TexToken> tokens) {
+  /// Splits [tokens] at each `\\` or `\cr` outside braces, and stores the
+  /// length of each `\\[length]` in [rowSpacings] by row boundary index.
+  List<List<TexToken>> _splitTokensOnNewline(
+    List<TexToken> tokens, {
+    required Map<int, double> rowSpacings,
+  }) {
+    bool isOther(int index, String text) =>
+        index < tokens.length &&
+        tokens[index].kind == TexTokenKind.other &&
+        tokens[index].text == text;
+
     final List<List<TexToken>> lines = <List<TexToken>>[];
     List<TexToken> current = <TexToken>[];
     int depth = 0;
-    for (final TexToken t in tokens) {
+    int i = 0;
+    while (i < tokens.length) {
+      final TexToken t = tokens[i++];
       if (t.kind == TexTokenKind.beginGroup) {
         depth++;
       } else if (t.kind == TexTokenKind.endGroup && depth > 0) {
@@ -4644,6 +4658,34 @@ final class _TexParser implements TexParserHost {
           (t.text == '\\' || t.text == 'cr')) {
         lines.add(current);
         current = <TexToken>[];
+        if (t.text == 'cr') {
+          continue;
+        }
+        if (isOther(i, '*')) {
+          i++;
+        }
+        if (isOther(i, '[')) {
+          final int open = i++;
+          final StringBuffer length = StringBuffer();
+          while (i < tokens.length && !isOther(i, ']')) {
+            length.write(tokens[i++].rawText);
+          }
+          if (i == tokens.length) {
+            throw TexMathSyntaxError(
+              'Missing closing bracket "]" for \\\\.',
+              errorClass: TexMathErrorClass.missingBrace,
+              span: tokens[open].span,
+            );
+          }
+          i++;
+          final double? spacing = _rowSpacingOrThrow(
+            length.toString(),
+            span: tokens[open].span,
+          );
+          if (spacing != null) {
+            rowSpacings[lines.length] = spacing;
+          }
+        }
         continue;
       }
       current.add(t);

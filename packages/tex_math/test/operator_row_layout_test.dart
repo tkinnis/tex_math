@@ -556,6 +556,141 @@ void main() {
       );
     });
   });
+
+  group('Row spacing in brackets', () {
+    void expectRows(String tex, List<double> baselines) {
+      final List<GlyphItem> glyphs = render(
+        tex,
+      ).items.whereType<GlyphItem>().toList();
+      expect(glyphs.map((GlyphItem g) => g.yEm).toList(), <Matcher>[
+        for (final double y in baselines) closeTo(y, _toleranceEm),
+      ], reason: tex);
+    }
+
+    test('a length is added to the gap between two rows', () {
+      expectDrawn(
+        r'\begin{matrix} a \\[6pt] b \end{matrix}',
+        <_Placed>[('𝑎', 0.0, 1.0), ('𝑏', 0.050, -1.0)],
+        heightEm: 1.75,
+        depthEm: 1.25,
+      );
+      expectRows(r'\begin{aligned} a \\[6pt] b \end{aligned}', <double>[
+        0.95,
+        -0.95,
+      ]);
+      expectRows(r'\begin{array}{c} a \\[1,5em] b \\ c \end{array}', <double>[
+        2.15,
+        -0.75,
+        -2.15,
+      ]);
+      expectRows(r'\begin{matrix} a \\*[ 6 pt ] b \end{matrix}', <double>[
+        1.0,
+        -1.0,
+      ]);
+    });
+
+    test('a negative length closes the gap and never overlaps the rows', () {
+      expectRows(r'\begin{matrix} a \\[-2pt] b \end{matrix}', <double>[
+        0.6,
+        -0.6,
+      ]);
+      expectRows(r'\begin{matrix} a \\[-30pt] b \end{matrix}', <double>[
+        0.5,
+        -0.5,
+      ]);
+    });
+
+    test('a horizontal rule stays in the middle of the widened gap', () {
+      final DisplayList plain = render(
+        r'\begin{array}{c} a \\ \hline b \end{array}',
+      );
+      final DisplayList spaced = render(
+        r'\begin{array}{c} a \\[6pt] \hline b \end{array}',
+      );
+      final RuleItem plainRule = plain.items.whereType<RuleItem>().single;
+      final RuleItem spacedRule = spaced.items.whereType<RuleItem>().single;
+      expect(spacedRule.yEm, closeTo(plainRule.yEm, 1e-9));
+      expect(
+        spaced.metrics.heightEm - plain.metrics.heightEm,
+        closeTo(0.3, 1e-9),
+      );
+      expect(
+        spaced.metrics.depthEm - plain.metrics.depthEm,
+        closeTo(0.3, 1e-9),
+      );
+    });
+
+    test('a length after the last row draws nothing', () {
+      expectRows(r'\begin{matrix} a \\ b \\[6pt] \end{matrix}', <double>[
+        0.7,
+        -0.7,
+      ]);
+    });
+
+    test('small rows take the length in their own size', () {
+      double pitch(String tex) {
+        final List<GlyphItem> glyphs = render(
+          tex,
+        ).items.whereType<GlyphItem>().toList();
+        return glyphs.first.yEm - glyphs.last.yEm;
+      }
+
+      expect(
+        pitch(r'\substack{a \\[10pt] a}') - pitch(r'\substack{a \\ a}'),
+        closeTo(0.7, 1e-9),
+      );
+      expect(
+        pitch(r'\begin{smallmatrix} a \\[10pt] a \end{smallmatrix}') -
+            pitch(r'\begin{smallmatrix} a \\ a \end{smallmatrix}'),
+        closeTo(0.7, 1e-9),
+      );
+      expect(
+        pitch(r'\begin{CD} A \\[10pt] A \end{CD}') -
+            pitch(r'\begin{CD} A \\ A \end{CD}'),
+        closeTo(1.0, 1e-9),
+      );
+    });
+
+    test('a bracket or star after a space belongs to the next row', () {
+      expectDrawn(r'\begin{aligned} a \\ [b,c] \end{aligned}', <_Placed>[
+        ('𝑎', 1.334, 0.65),
+        ('[', 0.0, -0.65),
+        ('𝑏', 0.278, -0.65),
+        (',', 0.707, -0.65),
+        ('𝑐', 1.152, -0.65),
+        (']', 1.585, -0.65),
+      ]);
+      expect(
+        render(r'\substack{a \\ *b}').items.whereType<GlyphItem>(),
+        hasLength(3),
+      );
+      expect(
+        render(r'\substack{a \\* b}').items.whereType<GlyphItem>(),
+        hasLength(2),
+      );
+    });
+
+    test('a bracket that is not a length is refused', () {
+      for (final String tex in <String>[
+        r'\begin{matrix} a \\[wide] b \end{matrix}',
+        r'\begin{matrix} a \\[6dd] b \end{matrix}',
+        r'\substack{a \\[wide] b}',
+        r'a \\[6sp] b',
+      ]) {
+        expect(
+          () => render(tex),
+          throwsA(
+            isA<TexMathSyntaxError>().having(
+              (TexMathSyntaxError e) => e.errorClass,
+              'errorClass',
+              TexMathErrorClass.misplacedNewline,
+            ),
+          ),
+          reason: tex,
+        );
+      }
+    });
+  });
 }
 
 File _locateBundledFont() {

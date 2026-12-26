@@ -592,6 +592,7 @@ MathNode parseEnvironment({
 
   final List<List<MathNode>> rows = <List<MathNode>>[];
   final Map<int, String> rowLines = <int, String>{};
+  final Map<int, double> rowSpacings = <int, double>{};
   final Map<int, String> colBackgrounds = <int, String>{};
   final _EnvTagTracker tagTracker = _EnvTagTracker(
     host: host,
@@ -692,6 +693,10 @@ MathNode parseEnvironment({
     currentRowBackground = null;
 
     if (stopReason == 'cr') {
+      final double? rowSpacing = cell.rowSpacingEm;
+      if (rowSpacing != null) {
+        rowSpacings[rows.length] = rowSpacing;
+      }
       continue;
     }
     break;
@@ -714,6 +719,7 @@ MathNode parseEnvironment({
     rightDelimiter: spec.rightDelimiter,
     isNumbered: spec.isNumbered,
     rowLines: Map<int, String>.unmodifiable(rowLines),
+    rowSpacings: Map<int, double>.unmodifiable(rowSpacings),
     columnLines: Map<int, String>.unmodifiable(colLines),
     columnSeparators: Map<int, MathNode>.unmodifiable(colSeparators),
     rowTags: Map<int, TagNode>.unmodifiable(tagTracker.rowTags),
@@ -1154,6 +1160,7 @@ MathNode _parseEmpheqBody({
     );
   }
   final List<List<MathNode>> rows = <List<MathNode>>[];
+  final Map<int, double> rowSpacings = <int, double>{};
   final _EnvTagTracker tagTracker = _EnvTagTracker(
     host: host,
     spec: spec,
@@ -1194,6 +1201,10 @@ MathNode _parseEmpheqBody({
     tagTracker.finishRow(rows.length - 1);
     currentRow = <MathNode>[];
     if (stopReason == 'cr') {
+      final double? rowSpacing = cell.rowSpacingEm;
+      if (rowSpacing != null) {
+        rowSpacings[rows.length] = rowSpacing;
+      }
       continue;
     }
     break;
@@ -1207,6 +1218,7 @@ MathNode _parseEmpheqBody({
     environment: innerEnv,
     columnAlignments: spec.defaultAlignments,
     isNumbered: spec.isNumbered,
+    rowSpacings: Map<int, double>.unmodifiable(rowSpacings),
     rowTags: Map<int, TagNode>.unmodifiable(tagTracker.rowTags),
   );
 }
@@ -1215,6 +1227,7 @@ String? _resolveEmpheqDelim(String raw) => resolveEmpheqDelimiter(raw);
 
 MathNode _parseCdEnvironment(TexParserHost host, SourceSpan beginSpan) {
   final List<List<MathNode>> rows = <List<MathNode>>[];
+  final Map<int, double> rowSpacings = <int, double>{};
   List<MathNode> currentRow = <MathNode>[];
   List<TexToken> cellTokens = <TexToken>[];
 
@@ -1256,6 +1269,12 @@ MathNode _parseCdEnvironment(TexParserHost host, SourceSpan beginSpan) {
       host.cursor.nextRaw();
       flushCell();
       rows.add(currentRow);
+      final double? rowSpacing = tok.text == '\\'
+          ? host.readRowSpacing()
+          : null;
+      if (rowSpacing != null) {
+        rowSpacings[rows.length] = rowSpacing;
+      }
       currentRow = <MathNode>[];
       continue;
     }
@@ -1343,6 +1362,7 @@ MathNode _parseCdEnvironment(TexParserHost host, SourceSpan beginSpan) {
     rows: rows,
     environment: 'CD',
     columnAlignments: const <String>['c'],
+    rowSpacings: rowSpacings,
   );
 }
 

@@ -314,6 +314,14 @@ MathBox layoutMatrixNode({
   final List<double> horizontalRuleY = <double>[];
   final List<(double topY, double bottomY)> hRuleSpanAtBoundary =
       List<(double, double)>.filled(rowCount + 1, (0.0, 0.0));
+  // The gap above row `r`, which `\\[length]` widens or, for a negative length,
+  // narrows to nothing at most. The length is in the size of the cells.
+  final double lengthScale =
+      scaleForStyle(spec.cellStyle, constants) * fontScale;
+  double rowGapAt(int r) => math.max(
+    0.0,
+    spec.rowGapEm * scale + (node.rowSpacings[r] ?? 0.0) * lengthScale,
+  );
   double cursorTop = 0.0;
   final double outerPadY = spec.outerPadYEm * scale;
   cursorTop -= outerPadY;
@@ -323,11 +331,9 @@ MathBox layoutMatrixNode({
     final int hBars = _hlineCount(hline);
     if (hBars > 0) {
       if (r > 0) {
-        cursorTop -=
-            (r < rowCount
-                ? spec.rowGapEm * 0.5
-                : LayoutDefaults.fallbackRuleThicknessEm) *
-            scale;
+        cursorTop -= r < rowCount
+            ? rowGapAt(r) * 0.5
+            : LayoutDefaults.fallbackRuleThicknessEm * scale;
       }
       final double ruleTop = cursorTop;
       for (int b = 0; b < hBars; b++) {
@@ -340,16 +346,15 @@ MathBox layoutMatrixNode({
       final double ruleBottom = cursorTop;
       hRuleSpanAtBoundary[r] = (ruleTop, ruleBottom);
       if (r < rowCount) {
-        cursorTop -=
-            (r > 0
-                ? spec.rowGapEm * 0.5
-                : LayoutDefaults.fallbackRuleThicknessEm) *
-            scale;
+        cursorTop -= r > 0
+            ? rowGapAt(r) * 0.5
+            : LayoutDefaults.fallbackRuleThicknessEm * scale;
       }
     } else if (r > 0 && r < rowCount) {
-      final double midGap = cursorTop - (spec.rowGapEm * 0.5) * scale;
+      final double gap = rowGapAt(r);
+      final double midGap = cursorTop - gap * 0.5;
       hRuleSpanAtBoundary[r] = (midGap, midGap);
-      cursorTop -= spec.rowGapEm * scale;
+      cursorTop -= gap;
     } else {
       hRuleSpanAtBoundary[r] = (cursorTop, cursorTop);
     }
@@ -1345,7 +1350,7 @@ MathBox _layoutCdMatrix({
   final List<double> rowBaselinesTopDown = List<double>.filled(rowCount, 0.0);
   for (int r = 0; r < rowCount; r++) {
     if (r > 0) {
-      cursorTop -= vGapEm;
+      cursorTop -= math.max(0.0, vGapEm + (node.rowSpacings[r] ?? 0.0) * scale);
     }
     cursorTop -= rowHeights[r];
     rowBaselinesTopDown[r] = cursorTop;

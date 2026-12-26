@@ -657,12 +657,14 @@ final class MatrixNode extends MathNode {
     this.rightDelimiter,
     this.isNumbered = false,
     Map<int, String> rowLines = const <int, String>{},
+    Map<int, double> rowSpacings = const <int, double>{},
     Map<int, String> columnLines = const <int, String>{},
     Map<int, MathNode> columnSeparators = const <int, MathNode>{},
     Map<int, TagNode> rowTags = const <int, TagNode>{},
   }) : _rows = rows,
        _columnAlignments = columnAlignments,
        _rowLines = rowLines,
+       _rowSpacings = rowSpacings,
        _columnLines = columnLines,
        _columnSeparators = columnSeparators,
        _rowTags = rowTags;
@@ -670,6 +672,7 @@ final class MatrixNode extends MathNode {
   final List<List<MathNode>> _rows;
   final List<String> _columnAlignments;
   final Map<int, String> _rowLines;
+  final Map<int, double> _rowSpacings;
   final Map<int, String> _columnLines;
   final Map<int, MathNode> _columnSeparators;
   final Map<int, TagNode> _rowTags;
@@ -704,6 +707,11 @@ final class MatrixNode extends MathNode {
   /// Horizontal rule styles keyed by row boundary index (`0` = top border).
   Map<int, String> get rowLines => _freezeMap(_rowLines, const <int, String>{});
 
+  /// Lengths in ems that `\\[length]` adds to the gap between two rows, keyed by
+  /// row boundary index (`1` = between the first row and the second).
+  Map<int, double> get rowSpacings =>
+      _freezeMap(_rowSpacings, const <int, double>{});
+
   /// Vertical border rule styles (`solid` or `double`) keyed by column
   /// boundary index (`0` = left edge of the first column).
   Map<int, String> get columnLines =>
@@ -731,6 +739,7 @@ final class MatrixNode extends MathNode {
           _listEquals(_columnAlignments, other._columnAlignments) &&
           _matrixRowsEquals(_rows, other._rows) &&
           _mapEquals(_rowLines, other._rowLines) &&
+          _mapEquals(_rowSpacings, other._rowSpacings) &&
           _mapEquals(_columnLines, other._columnLines) &&
           _mapEquals(_columnSeparators, other._columnSeparators) &&
           _mapEquals(_rowTags, other._rowTags);
@@ -747,6 +756,7 @@ final class MatrixNode extends MathNode {
     Object.hashAll(_columnAlignments),
     Object.hashAll(_rows.map(Object.hashAll)),
     _mapHash(_rowLines),
+    _mapHash(_rowSpacings),
     _mapHash(_columnLines),
     _mapHash(_columnSeparators),
     _mapHash(_rowTags),
