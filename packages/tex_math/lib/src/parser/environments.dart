@@ -607,12 +607,13 @@ MathNode parseEnvironment({
     if (currentRow.isEmpty) {
       final String? ruleStyle = host.tryConsumeRowRule();
       if (ruleStyle != null) {
+        // Two solid rules in a row are a double rule. Of two rules in
+        // different styles the last is the one that is drawn.
         final String? existing = rowLines[rows.length];
-        if (existing == null) {
-          rowLines[rows.length] = ruleStyle;
-        } else if (existing == 'solid' && ruleStyle == 'solid') {
-          rowLines[rows.length] = 'double';
-        }
+        final bool addsSolid =
+            ruleStyle == 'solid' &&
+            (existing == 'solid' || existing == 'double');
+        rowLines[rows.length] = addsSolid ? 'double' : ruleStyle;
         continue;
       }
     }
@@ -759,7 +760,7 @@ final class _ParsedColSpec {
 _ParsedColSpec _parseArrayColSpec(List<TexToken> tokens, TexParserHost host) {
   final List<TexToken> expanded = _expandColSpecStars(tokens, host);
   final List<String> alignments = <String>[];
-  final Map<int, String> lines = <int, String>{};
+  final Map<int, String> linePatterns = <int, String>{};
   final Map<int, MathNode> separators = <int, MathNode>{};
   final Map<int, List<TexToken>> prefixes = <int, List<TexToken>>{};
   List<TexToken> pendingPrefix = <TexToken>[];
@@ -771,13 +772,9 @@ _ParsedColSpec _parseArrayColSpec(List<TexToken> tokens, TexParserHost host) {
       i++;
       continue;
     }
-    if (t.kind == TexTokenKind.other && t.text == '|') {
+    if (t.kind == TexTokenKind.other && (t.text == '|' || t.text == ':')) {
       final int colPos = alignments.length;
-      if (lines[colPos] == 'solid') {
-        lines[colPos] = 'double';
-      } else {
-        lines[colPos] = 'solid';
-      }
+      linePatterns[colPos] = '${linePatterns[colPos] ?? ''}${t.text}';
       i++;
       continue;
     }
@@ -832,7 +829,15 @@ _ParsedColSpec _parseArrayColSpec(List<TexToken> tokens, TexParserHost host) {
 
   return _ParsedColSpec(
     alignments: alignments.isEmpty ? const <String>['c'] : alignments,
-    lines: lines,
+    lines: <int, String>{
+      for (final MapEntry<int, String> entry in linePatterns.entries)
+        entry.key: switch (entry.value) {
+          '|' => 'solid',
+          '||' => 'double',
+          ':' => 'dashed',
+          final String pattern => pattern,
+        },
+    },
     separators: separators,
     prefixes: prefixes,
   );

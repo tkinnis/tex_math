@@ -4,6 +4,7 @@
 - `\mathop{...}\limits`, `\underset`, `\overset`, and `\stackrel` place their labels above and below in inline style too, and `\limits` after anything that is not an operator is refused with `TexMathSyntaxError`. `OperatorNode.movableLimits` and `ScriptNode.movableLimits` record which limits may move beside their base.
 - `\\` outside an alignment environment starts a new row, with `\\[length]` setting the space between the two rows. `SpaceNode.isLineBreak` and `SpaceNode.lineSpacingEm` describe the break.
 - `\\[length]` widens or narrows the gap between two rows of a matrix, array, alignment, `cases`, `\substack`, or `CD` diagram. `MatrixNode.rowSpacings` holds the lengths.
+- `:` in a column specification draws a dashed line, `\hdashline` draws dashes instead of a solid line, and three or more column lines in a row are all drawn. Of a `\hline` and a `\hdashline` at the same place the last one is drawn.
 
 ## 0.1.1
 

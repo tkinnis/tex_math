@@ -58,6 +58,10 @@ abstract final class LayoutDefaults {
   /// Matrix vertical padding added around top/bottom rows (`0.1em`).
   static const double matrixVerticalPaddingEm = 0.1;
 
+  /// Length of a dash in `:` and `\hdashline` table rules, and of the gap after
+  /// it (`0.14em`).
+  static const double tableRuleDashEm = 0.14;
+
   /// Double rule separation width multiplier relative to single rule thickness.
   static const double doubleRuleGapMultiplier = 3.0;
 

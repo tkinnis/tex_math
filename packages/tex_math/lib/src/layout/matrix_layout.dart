@@ -211,18 +211,20 @@ MathBox layoutMatrixNode({
   final List<double> colX = List<double>.filled(colCount, 0.0);
   final List<double> colBgLeft = List<double>.filled(colCount, 0.0);
   final List<double> colBgRight = List<double>.filled(colCount, 0.0);
-  final List<(double xEm, int barCount)> verticalRules = <(double, int)>[];
+  final List<(double xEm, bool dashed)> verticalRules = <(double, bool)>[];
   final List<(double minX, double maxX)> barSpansAtBoundary =
       List<(double, double)>.filled(colCount + 1, (0.0, 0.0));
   final Map<int, ({double xEm, MathBox box})> customColSeparators =
       <int, ({double xEm, MathBox box})>{};
 
-  final bool hasLeftBorderRule = _barCountForSeparator(node.columnLines[0]) > 0;
-  final bool hasRightBorderRule =
-      _barCountForSeparator(node.columnLines[colCount]) > 0;
+  final bool hasLeftBorderRule = _columnRules(node.columnLines[0]).isNotEmpty;
+  final bool hasRightBorderRule = _columnRules(
+    node.columnLines[colCount],
+  ).isNotEmpty;
   double cursorX = hasLeftBorderRule ? 0.0 : outerPadX;
   for (int c = 0; c <= colCount; c++) {
-    final int barCount = _barCountForSeparator(node.columnLines[c]);
+    final List<bool> bars = _columnRules(node.columnLines[c]);
+    final int barCount = bars.length;
     final MathNode? sepNode = node.columnSeparators[c];
     final bool hasCustomSep = sepNode != null && barCount == 0;
     if (barCount > 0) {
@@ -231,7 +233,7 @@ MathBox layoutMatrixNode({
       }
       final double barStart = cursorX;
       for (int b = 0; b < barCount; b++) {
-        verticalRules.add((cursorX, 1));
+        verticalRules.add((cursorX, bars[b]));
         cursorX += ruleThicknessEm;
         if (b + 1 < barCount) {
           cursorX += colSepRuleGap;
@@ -311,7 +313,7 @@ MathBox layoutMatrixNode({
   final List<double> rowBaselinesTopDown = List<double>.filled(rowCount, 0.0);
   final List<double> rowBgTopDown = List<double>.filled(rowCount, 0.0);
   final List<double> rowBgBottomDown = List<double>.filled(rowCount, 0.0);
-  final List<double> horizontalRuleY = <double>[];
+  final List<(double yEm, bool dashed)> horizontalRules = <(double, bool)>[];
   final List<(double topY, double bottomY)> hRuleSpanAtBoundary =
       List<(double, double)>.filled(rowCount + 1, (0.0, 0.0));
   // The gap above row `r`, which `\\[length]` widens or, for a negative length,
@@ -337,7 +339,7 @@ MathBox layoutMatrixNode({
       }
       final double ruleTop = cursorTop;
       for (int b = 0; b < hBars; b++) {
-        horizontalRuleY.add(cursorTop - ruleThicknessEm);
+        horizontalRules.add((cursorTop - ruleThicknessEm, hline == 'dashed'));
         cursorTop -= ruleThicknessEm;
         if (b + 1 < hBars) {
           cursorTop -= colSepRuleGap;
@@ -470,13 +472,15 @@ MathBox layoutMatrixNode({
     }
   }
 
-  // Horizontal rules (`\hline`).
-  for (final double ry in horizontalRuleY) {
+  // Horizontal rules (`\hline`, `\hdashline`).
+  final double tableDashEm = LayoutDefaults.tableRuleDashEm * scale;
+  for (final (double ry, bool dashed) in horizontalRules) {
     placed.add(
       VBoxChild(
         box: RuleBox(
           widthEm: bodyWidthEm,
           heightEm: ruleThicknessEm,
+          dashEm: dashed ? tableDashEm : null,
           span: node.span,
         ),
         xEm: 0.0,
@@ -485,19 +489,20 @@ MathBox layoutMatrixNode({
     );
   }
 
-  // Vertical rules (`|`), clamped to outer `\hline` / row bounds so corners
+  // Vertical rules (`|`, `:`), clamped to outer `\hline` / row bounds so corners
   // stay flush without overshooting into `outerPadY`.
   if (rowCount > 0 && verticalRules.isNotEmpty) {
     final double vRuleTopDown = hRuleSpanAtBoundary[0].$1;
     final double vRuleBottomDown = hRuleSpanAtBoundary[rowCount].$2;
     final double vRuleHeight = math.max(0.0, vRuleTopDown - vRuleBottomDown);
     final double ruleBottomY = vRuleBottomDown + shiftY;
-    for (final (double vx, _) in verticalRules) {
+    for (final (double vx, bool dashed) in verticalRules) {
       placed.add(
         VBoxChild(
           box: RuleBox(
             widthEm: ruleThicknessEm,
             heightEm: vRuleHeight,
+            dashEm: dashed ? tableDashEm : null,
             span: node.span,
           ),
           xEm: vx,
@@ -933,18 +938,18 @@ String? _extractShoveRole(MathNode? node) {
   return null;
 }
 
-int _barCountForSeparator(String? sep) {
-  if (sep == null || sep.isEmpty) {
-    return 0;
-  }
-  if (sep == 'solid') {
-    return 1;
-  }
-  if (sep == 'double' || sep == '||') {
-    return 2;
-  }
-  return '|'.allMatches(sep).length;
-}
+/// The rules of [style], a value of [MatrixNode.columnLines], from left to
+/// right: `true` for a dashed rule and `false` for a solid one.
+List<bool> _columnRules(String? style) => switch (style) {
+  null => const <bool>[],
+  'solid' => const <bool>[false],
+  'double' => const <bool>[false, false],
+  'dashed' => const <bool>[true],
+  _ => <bool>[
+    for (final String rule in style.split(''))
+      if (rule == '|' || rule == ':') rule == ':',
+  ],
+};
 
 int _hlineCount(String? hline) {
   if (hline == null || hline.isEmpty) {

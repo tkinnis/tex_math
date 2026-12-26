@@ -377,6 +377,7 @@ final class RuleBox extends MathBox {
     required super.heightEm,
     super.depthEm = 0.0,
     this.strokeWidthEm,
+    this.dashEm,
     super.atomClass,
     super.italicsCorrectionEm,
     super.shiftYEm,
@@ -389,6 +390,14 @@ final class RuleBox extends MathBox {
 
   /// When non-null, renders as an unfilled stroked frame with this thickness.
   final double? strokeWidthEm;
+
+  /// When positive, fills the rule with dashes of this length instead of one
+  /// rectangle.
+  ///
+  /// The dashes run along the longer side with gaps of the same length between
+  /// them. The first begins at the left or bottom end, and the last is cut
+  /// short where the rule ends.
+  final double? dashEm;
 
   @override
   RuleBox withMetadata({
@@ -406,6 +415,7 @@ final class RuleBox extends MathBox {
       heightEm: heightEm,
       depthEm: depthEm,
       strokeWidthEm: strokeWidthEm,
+      dashEm: dashEm,
       atomClass: atomClass ?? this.atomClass,
       italicsCorrectionEm: italicsCorrectionEm ?? this.italicsCorrectionEm,
       shiftYEm: shiftYEm ?? this.shiftYEm,
@@ -432,21 +442,41 @@ final class RuleBox extends MathBox {
       inheritedRole,
       inheritedCustomColor,
     );
-    MathBox._appendItem(
-      items,
-      RuleItem(
-        xEm: originXEm,
-        yEm: originYEm - depthEm,
-        widthEm: widthEm,
-        heightEm: math.max(0.0, heightEm + depthEm),
-        strokeWidthEm: strokeWidthEm,
-        span: span,
-        colorRole: role,
-        customColor: custom,
-      ),
-      maxOutputItems,
-      span,
-    );
+    final double fullHeight = math.max(0.0, heightEm + depthEm);
+    void append(double dx, double dy, double width, double height) {
+      MathBox._appendItem(
+        items,
+        RuleItem(
+          xEm: originXEm + dx,
+          yEm: originYEm - depthEm + dy,
+          widthEm: width,
+          heightEm: height,
+          strokeWidthEm: strokeWidthEm,
+          span: span,
+          colorRole: role,
+          customColor: custom,
+        ),
+        maxOutputItems,
+        span,
+      );
+    }
+
+    final double dash = dashEm ?? 0.0;
+    if (dash <= 0.0) {
+      append(0.0, 0.0, widthEm, fullHeight);
+      return;
+    }
+    final bool vertical = fullHeight > widthEm;
+    final double length = vertical ? fullHeight : widthEm;
+    for (int i = 0; i * 2 * dash < length; i++) {
+      final double start = i * 2 * dash;
+      final double extent = math.min(dash, length - start);
+      if (vertical) {
+        append(0.0, start, widthEm, extent);
+      } else {
+        append(start, 0.0, extent, fullHeight);
+      }
+    }
   }
 
   @override
@@ -454,10 +484,11 @@ final class RuleBox extends MathBox {
       identical(this, other) ||
       other is RuleBox &&
           _baseEquals(other) &&
-          strokeWidthEm == other.strokeWidthEm;
+          strokeWidthEm == other.strokeWidthEm &&
+          dashEm == other.dashEm;
 
   @override
-  int get hashCode => Object.hash(_baseHash, strokeWidthEm);
+  int get hashCode => Object.hash(_baseHash, strokeWidthEm, dashEm);
 }
 
 /// Invisible horizontal spacing or kern box (positive or negative).

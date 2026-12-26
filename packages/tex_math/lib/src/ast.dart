@@ -704,7 +704,8 @@ final class MatrixNode extends MathNode {
   /// Whether rows carry equation numbers by default.
   final bool isNumbered;
 
-  /// Horizontal rule styles keyed by row boundary index (`0` = top border).
+  /// Horizontal rule styles (`solid`, `double` or `dashed`) keyed by row
+  /// boundary index (`0` = top border).
   Map<int, String> get rowLines => _freezeMap(_rowLines, const <int, String>{});
 
   /// Lengths in ems that `\\[length]` adds to the gap between two rows, keyed by
@@ -712,8 +713,12 @@ final class MatrixNode extends MathNode {
   Map<int, double> get rowSpacings =>
       _freezeMap(_rowSpacings, const <int, double>{});
 
-  /// Vertical border rule styles (`solid` or `double`) keyed by column
-  /// boundary index (`0` = left edge of the first column).
+  /// Vertical border rules keyed by column boundary index (`0` = left edge of
+  /// the first column).
+  ///
+  /// A single `|` is `solid`, `||` is `double` and a single `:` is `dashed`.
+  /// Any other run of rules is spelled as in the column specification, from
+  /// left to right: `|:` is a solid rule and then a dashed one.
   Map<int, String> get columnLines =>
       _freezeMap(_columnLines, const <int, String>{});
 
