@@ -305,6 +305,7 @@ void main() {
         'sub 9 0 to the 2 2 7 T h to the plus',
       );
       expect(spoken(r'\pu{kJ//mol}'), 'k J over m o l');
+      expect(spoken(r'x^{\phantom{2}}_{\phantom{i}} y'), 'x y');
     });
 
     test('writes one style of a choice and no width for a placeholder', () {
