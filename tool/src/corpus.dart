@@ -8,6 +8,7 @@ const List<String> canonicalTiers = <String>[
   'Tier 3',
   'Stretchy',
   'Notebooks',
+  'Drawings',
   'Errors',
 ];
 
@@ -34,7 +35,7 @@ final class CorpusCase {
   /// Forward-slash path relative to repository root.
   final String relativePath;
 
-  /// Canonical tier name (`Tier 1`, `Tier 2`, `Tier 3`, `Stretchy`, `Notebooks`, `Errors`).
+  /// Canonical tier name (`Tier 1`, `Tier 2`, `Tier 3`, `Stretchy`, `Notebooks`, `Drawings`, `Errors`).
   final String tier;
 
   /// Raw `% tier:` header value from the `.tex` file.
@@ -212,6 +213,8 @@ String canonicalizeTier(String rawTier, String relativePath) {
     case 'notebooks':
     case 'notebook':
       return 'Notebooks';
+    case 'drawings':
+      return 'Drawings';
     case 'errors':
     case 'error':
       return 'Errors';
@@ -231,6 +234,9 @@ String canonicalizeTier(String rawTier, String relativePath) {
   }
   if (lowerPath.contains('notebook')) {
     return 'Notebooks';
+  }
+  if (lowerPath.contains('drawings')) {
+    return 'Drawings';
   }
   if (lowerPath.contains('error')) {
     return 'Errors';

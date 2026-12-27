@@ -2,10 +2,2344 @@
   "schemaVersion": 1,
   "mathjaxVersion": "4.1.3",
   "font": "mathjax-newcm",
-  "caseCount": 378,
-  "acceptedCount": 337,
+  "caseCount": 401,
+  "acceptedCount": 360,
   "refusedCount": 41,
   "cases": {
+    "drawings/arrow_equilibrium": {
+      "id": "drawings/arrow_equilibrium",
+      "path": "corpus/drawings/arrow_equilibrium.tex",
+      "tier": "Drawings",
+      "package": "mhchem",
+      "feature": "reactions",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 8.8847,
+        "height": 0.716,
+        "depth": 0.1656
+      },
+      "glyphs": [
+        {
+          "codePoint": 78,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 0.783,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 43,
+          "x": 1.4088,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 51,
+          "x": 2.409,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 72,
+          "x": 3.076,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 3.859,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 58376,
+          "x": 4.5403,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 6.2811,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 78,
+          "x": 6.9481,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 72,
+          "x": 7.6981,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 51,
+          "x": 8.4811,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        }
+      ],
+      "rules": [],
+      "differences": [
+        "characters"
+      ],
+      "texMathDrawing": {
+        "box": [
+          8.813,
+          0.716,
+          0.262
+        ],
+        "items": [
+          "U+004E 0.0 0.0 1.0 1.0",
+          "U+0032 0.75 -0.247 0.7 0.7",
+          "U+002B 1.378 0.0 1.0 1.0",
+          "U+0033 2.378 0.0 1.0 1.0",
+          "U+0048 3.045 0.0 1.0 1.0",
+          "U+0032 3.795 -0.247 0.7 0.7",
+          "U+21CC/6350 4.479 0.0 1.0 1.0",
+          "U+0032 6.241 0.0 1.0 1.0",
+          "U+004E 6.907 0.0 1.0 1.0",
+          "U+0048 7.657 0.0 1.0 1.0",
+          "U+0033 8.407 -0.247 0.7 0.7"
+        ]
+      }
+    },
+    "drawings/arrow_label_charge": {
+      "id": "drawings/arrow_label_charge",
+      "path": "corpus/drawings/arrow_label_charge.tex",
+      "tier": "Drawings",
+      "package": "mhchem",
+      "feature": "reactions",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 3.5417,
+        "height": 1.1906,
+        "depth": 0
+      },
+      "glyphs": [
+        {
+          "codePoint": 65,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 58402,
+          "x": 2.0489,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 58401,
+          "x": 0.755,
+          "y": 0,
+          "scaleX": 4.857,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 72,
+          "x": 1.224346,
+          "y": 0.5424,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 43,
+          "x": 1.777927,
+          "y": 0.799041,
+          "scaleX": 0.499849,
+          "scaleY": 0.499849
+        },
+        {
+          "codePoint": 66,
+          "x": 2.8337,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": [],
+      "differences": [
+        "characters"
+      ],
+      "texMathDrawing": {
+        "box": [
+          3.517,
+          1.328,
+          0.01
+        ],
+        "items": [
+          "U+0041 0.0 0.0 1.0 1.0",
+          "glyph:6180 1.028 0.0 1.0 1.0",
+          "glyph:6181 1.485 0.0 1.0 1.0",
+          "glyph:6181 1.737 0.0 1.0 1.0",
+          "glyph:6182 2.024 0.0 1.0 1.0",
+          "U+0048 1.303 0.71 0.7 0.7",
+          "U+002B 1.828 1.036 0.5 0.5",
+          "U+0042 2.809 0.0 1.0 1.0"
+        ]
+      }
+    },
+    "drawings/arrow_label_formula": {
+      "id": "drawings/arrow_label_formula",
+      "path": "corpus/drawings/arrow_label_formula.tex",
+      "tier": "Drawings",
+      "package": "mhchem",
+      "feature": "reactions",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 3.9528,
+        "height": 1.1487,
+        "depth": 0
+      },
+      "glyphs": [
+        {
+          "codePoint": 65,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 58402,
+          "x": 2.4601,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 58401,
+          "x": 0.6522,
+          "y": 0,
+          "scaleX": 6.687,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 72,
+          "x": 1.224346,
+          "y": 0.5424,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 50,
+          "x": 1.777927,
+          "y": 0.43635,
+          "scaleX": 0.499849,
+          "scaleY": 0.499849
+        },
+        {
+          "codePoint": 79,
+          "x": 2.063272,
+          "y": 0.5424,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 66,
+          "x": 3.2448,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": [],
+      "differences": [
+        "characters"
+      ],
+      "texMathDrawing": {
+        "box": [
+          3.922,
+          1.384,
+          0.01
+        ],
+        "items": [
+          "U+0041 0.0 0.0 1.0 1.0",
+          "glyph:6180 1.028 0.0 1.0 1.0",
+          "glyph:6181 1.509 0.0 1.0 1.0",
+          "glyph:6181 1.814 0.0 1.0 1.0",
+          "glyph:6181 2.118 0.0 1.0 1.0",
+          "glyph:6182 2.43 0.0 1.0 1.0",
+          "U+0048 1.303 0.883 0.7 0.7",
+          "U+0032 1.828 0.71 0.5 0.5",
+          "U+004F 2.117 0.883 0.7 0.7",
+          "U+0042 3.214 0.0 1.0 1.0"
+        ]
+      }
+    },
+    "drawings/arrow_label_text_hydrate": {
+      "id": "drawings/arrow_label_text_hydrate",
+      "path": "corpus/drawings/arrow_label_text_hydrate.tex",
+      "tier": "Drawings",
+      "package": "mhchem",
+      "feature": "reactions",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 13.0805,
+        "height": 1.1487,
+        "depth": 0.248
+      },
+      "glyphs": [
+        {
+          "codePoint": 67,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 114,
+          "x": 0.722,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 1.147,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 79,
+          "x": 1.5506,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 51,
+          "x": 2.3616,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 58402,
+          "x": 3.675,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 58401,
+          "x": 2.8674,
+          "y": 0,
+          "scaleX": 3.125,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 916,
+          "x": 3.239446,
+          "y": 0.5424,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 75,
+          "x": 4.4598,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 67,
+          "x": 5.2378,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 114,
+          "x": 5.9598,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 40,
+          "x": 6.3518,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 83,
+          "x": 6.7408,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 79,
+          "x": 7.2968,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 52,
+          "x": 8.1078,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 41,
+          "x": 8.5114,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 8.9334,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 8901,
+          "x": 9.5039,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 49,
+          "x": 9.9489,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 10.4489,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 72,
+          "x": 11.1159,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 11.8989,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 79,
+          "x": 12.3025,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": [],
+      "differences": [
+        "characters"
+      ],
+      "texMathDrawing": {
+        "box": [
+          13.251,
+          1.211,
+          0.262
+        ],
+        "items": [
+          "U+0043 0.0 0.0 1.0 1.0",
+          "U+0072 0.722 0.0 1.0 1.0",
+          "U+0032 1.114 -0.247 0.7 0.7",
+          "U+004F 1.52 0.0 1.0 1.0",
+          "U+0033 2.298 -0.247 0.7 0.7",
+          "U+2192/2017 2.982 0.0 1.0 1.0",
+          "U+0394 3.422 0.71 0.7 0.7",
+          "U+004B 4.723 0.0 1.0 1.0",
+          "U+0043 5.501 0.0 1.0 1.0",
+          "U+0072 6.223 0.0 1.0 1.0",
+          "U+0028 6.615 0.0 1.0 1.0",
+          "U+0053 7.004 0.0 1.0 1.0",
+          "U+004F 7.56 0.0 1.0 1.0",
+          "U+0034 8.338 -0.247 0.7 0.7",
+          "U+0029 8.744 0.0 1.0 1.0",
+          "U+0032 9.133 -0.247 0.7 0.7",
+          "U+22C5 9.705 0.0 1.0 1.0",
+          "U+0031 10.15 0.0 1.0 1.0",
+          "U+0032 10.65 0.0 1.0 1.0",
+          "U+0048 11.317 0.0 1.0 1.0",
+          "U+0032 12.067 -0.247 0.7 0.7",
+          "U+004F 12.473 0.0 1.0 1.0"
+        ]
+      }
+    },
+    "drawings/box_color_math": {
+      "id": "drawings/box_color_math",
+      "path": "corpus/drawings/box_color_math.tex",
+      "tier": "Drawings",
+      "package": "color",
+      "feature": "coloring",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 2.7419,
+        "height": 0.7183,
+        "depth": 0.2872
+      },
+      "glyphs": [
+        {
+          "codePoint": 119911,
+          "x": 0.2763,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 43,
+          "x": 1.2417,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 49,
+          "x": 2.2419,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": [
+        {
+          "x": 0,
+          "y": -0.2873,
+          "width": 1.0195,
+          "height": 1.0055
+        }
+      ],
+      "differences": [],
+      "texMathDrawing": {
+        "box": [
+          2.787,
+          0.742,
+          0.311
+        ],
+        "items": [
+          "rule#FFFFFF00 0.0 -0.311 1.065 1.053",
+          "U+1D467 0.3 0.0 1.0 1.0",
+          "U+002B 1.287 0.0 1.0 1.0",
+          "U+0031 2.287 0.0 1.0 1.0"
+        ]
+      }
+    },
+    "drawings/box_raise_lower": {
+      "id": "drawings/box_raise_lower",
+      "path": "corpus/drawings/box_raise_lower.tex",
+      "tier": "Drawings",
+      "package": "base",
+      "feature": "boxes",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "pass",
+      "box": {
+        "width": 1.391,
+        "height": 1.094,
+        "depth": 0.411
+      },
+      "glyphs": [
+        {
+          "codePoint": 119886,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119887,
+          "x": 0.529,
+          "y": 0.4,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119888,
+          "x": 0.958,
+          "y": -0.4,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": []
+    },
+    "drawings/box_rule": {
+      "id": "drawings/box_rule",
+      "path": "corpus/drawings/box_rule.tex",
+      "tier": "Drawings",
+      "package": "base",
+      "feature": "boxes",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "pass",
+      "box": {
+        "width": 2.958,
+        "height": 0.694,
+        "depth": 0.011
+      },
+      "glyphs": [
+        {
+          "codePoint": 119886,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119887,
+          "x": 2.529,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": [
+        {
+          "x": 0.529,
+          "y": 0,
+          "width": 2,
+          "height": 0.2155
+        }
+      ]
+    },
+    "drawings/box_strut": {
+      "id": "drawings/box_strut",
+      "path": "corpus/drawings/box_strut.tex",
+      "tier": "Drawings",
+      "package": "base",
+      "feature": "boxes",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "pass",
+      "box": {
+        "width": 1.106,
+        "height": 1.127,
+        "depth": 0.567
+      },
+      "glyphs": [
+        {
+          "codePoint": 119909,
+          "x": 0.267,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": [
+        {
+          "x": 0.0335,
+          "y": -0.5335,
+          "width": 1.039,
+          "height": 1.627
+        }
+      ]
+    },
+    "drawings/box_vcenter": {
+      "id": "drawings/box_vcenter",
+      "path": "corpus/drawings/box_vcenter.tex",
+      "tier": "Drawings",
+      "package": "base",
+      "feature": "boxes",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "pass",
+      "box": {
+        "width": 2.6244,
+        "height": 1.2835,
+        "depth": 0.7835
+      },
+      "glyphs": [
+        {
+          "codePoint": 119886,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 43,
+          "x": 0.7512,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119887,
+          "x": 1.9734,
+          "y": 0.5895,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119888,
+          "x": 1.9714,
+          "y": -0.7725,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": [
+        {
+          "x": 1.8714,
+          "y": 0.1335,
+          "width": 0.633,
+          "height": 0.06
+        }
+      ]
+    },
+    "drawings/chemistry_script_letters": {
+      "id": "drawings/chemistry_script_letters",
+      "path": "corpus/drawings/chemistry_script_letters.tex",
+      "tier": "Drawings",
+      "package": "mhchem",
+      "feature": "formulas",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 12.1462,
+        "height": 0.9433,
+        "depth": 0.3254
+      },
+      "glyphs": [
+        {
+          "codePoint": 65,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 110,
+          "x": 0.783,
+          "y": 0.413,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 47,
+          "x": 1.176092,
+          "y": 0.413,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 50,
+          "x": 1.529592,
+          "y": 0.413,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 43,
+          "x": 2.1555,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 66,
+          "x": 3.1557,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 40,
+          "x": 3.8967,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 119899,
+          "x": 4.171723,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 8722,
+          "x": 4.595923,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 49,
+          "x": 5.145969,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 41,
+          "x": 5.499469,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 43,
+          "x": 6.047,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 67,
+          "x": 7.0472,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 40,
+          "x": 7.8022,
+          "y": 0.413,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 110,
+          "x": 8.077223,
+          "y": 0.413,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 41,
+          "x": 8.470315,
+          "y": 0.413,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 43,
+          "x": 9.0177,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 68,
+          "x": 10.0179,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119899,
+          "x": 10.8149,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 44,
+          "x": 11.2391,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 119898,
+          "x": 11.475238,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        }
+      ],
+      "rules": [],
+      "differences": [],
+      "texMathDrawing": {
+        "box": [
+          11.986,
+          0.991,
+          0.421
+        ],
+        "items": [
+          "U+0041 0.0 0.0 1.0 1.0",
+          "U+006E 0.75 0.466 0.7 0.7",
+          "U+002F 1.139 0.466 0.7 0.7",
+          "U+0032 1.489 0.466 0.7 0.7",
+          "U+002B 2.117 0.0 1.0 1.0",
+          "U+0042 3.118 0.0 1.0 1.0",
+          "U+0028 3.826 -0.247 0.7 0.7",
+          "U+1D45B 4.098 -0.247 0.7 0.7",
+          "U+2212 4.518 -0.247 0.7 0.7",
+          "U+0031 5.063 -0.247 0.7 0.7",
+          "U+0029 5.413 -0.247 0.7 0.7",
+          "U+002B 5.963 0.0 1.0 1.0",
+          "U+0043 6.963 0.0 1.0 1.0",
+          "U+0028 7.685 0.466 0.7 0.7",
+          "U+006E 7.958 0.466 0.7 0.7",
+          "U+0029 8.347 0.466 0.7 0.7",
+          "U+002B 8.897 0.0 1.0 1.0",
+          "U+0044 9.898 0.0 1.0 1.0",
+          "U+1D45B 10.662 -0.247 0.7 0.7",
+          "U+002C 11.082 -0.247 0.7 0.7",
+          "U+1D45A 11.315 -0.247 0.7 0.7"
+        ]
+      }
+    },
+    "drawings/diagram_require_amscd": {
+      "id": "drawings/diagram_require_amscd",
+      "path": "corpus/drawings/diagram_require_amscd.tex",
+      "tier": "Drawings",
+      "package": "amscd",
+      "feature": "commutative_diagram",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 5.838,
+        "height": 3.1664,
+        "depth": 2.6664
+      },
+      "glyphs": [
+        {
+          "codePoint": 119860,
+          "x": 0.005,
+          "y": 1.8805,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8594,
+          "x": 3.503,
+          "y": 1.8805,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8592,
+          "x": 0.6817,
+          "y": 1.8805,
+          "scaleX": 10.295,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119891,
+          "x": 2.43631,
+          "y": 2.6386,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 119861,
+          "x": 4.5445,
+          "y": 1.8805,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119892,
+          "x": -0.207239,
+          "y": 0.186846,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 8595,
+          "x": 0.13,
+          "y": -0.6195,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8593,
+          "x": 0.13,
+          "y": -0.5133,
+          "scaleX": 1,
+          "scaleY": 5.853
+        },
+        {
+          "codePoint": 8595,
+          "x": 4.674,
+          "y": -0.6195,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8593,
+          "x": 4.674,
+          "y": -0.5133,
+          "scaleX": 1,
+          "scaleY": 5.853
+        },
+        {
+          "codePoint": 8462,
+          "x": 5.174,
+          "y": 0.029185,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 119862,
+          "x": 0,
+          "y": -1.9695,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8594,
+          "x": 3.503,
+          "y": -1.9695,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8592,
+          "x": 0.6817,
+          "y": -1.9695,
+          "scaleX": 10.295,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119896,
+          "x": 2.44721,
+          "y": -2.5586,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 119863,
+          "x": 4.51,
+          "y": -1.9695,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": [],
+      "differences": [
+        "characters",
+        "positions"
+      ],
+      "texMathDrawing": {
+        "box": [
+          5.086,
+          2.807,
+          2.307
+        ],
+        "items": [
+          "U+1D434 0.389 1.46 1.0 1.0",
+          "glyph:6180 1.389 1.46 1.0 1.0",
+          "glyph:6181 1.869 1.46 1.0 1.0",
+          "glyph:6181 2.17 1.46 1.0 1.0",
+          "glyph:6181 2.471 1.46 1.0 1.0",
+          "glyph:6181 2.772 1.46 1.0 1.0",
+          "glyph:6182 3.082 1.46 1.0 1.0",
+          "U+1D453 2.317 2.314 0.7 0.7",
+          "U+1D435 3.873 1.46 1.0 1.0",
+          "glyph:6188 0.514 -0.732 1.0 1.0",
+          "glyph:6189 0.514 -0.28 1.0 1.0",
+          "glyph:6189 0.514 -0.033 1.0 1.0",
+          "glyph:6189 0.514 0.214 1.0 1.0",
+          "glyph:6189 0.514 0.46 1.0 1.0",
+          "glyph:6190 0.514 0.744 1.0 1.0",
+          "U+1D454 0.0 0.176 0.7 0.7",
+          "glyph:6188 4.003 -0.732 1.0 1.0",
+          "glyph:6189 4.003 -0.28 1.0 1.0",
+          "glyph:6189 4.003 -0.033 1.0 1.0",
+          "glyph:6189 4.003 0.214 1.0 1.0",
+          "glyph:6189 4.003 0.46 1.0 1.0",
+          "glyph:6190 4.003 0.744 1.0 1.0",
+          "U+210E 4.683 0.02 0.7 0.7",
+          "U+1D436 0.406 -1.637 1.0 1.0",
+          "glyph:6180 1.389 -1.637 1.0 1.0",
+          "glyph:6181 1.869 -1.637 1.0 1.0",
+          "glyph:6181 2.17 -1.637 1.0 1.0",
+          "glyph:6181 2.471 -1.637 1.0 1.0",
+          "glyph:6181 2.772 -1.637 1.0 1.0",
+          "glyph:6182 3.082 -1.637 1.0 1.0",
+          "U+1D458 2.307 -2.3 0.7 0.7",
+          "U+1D437 3.839 -1.637 1.0 1.0"
+        ]
+      }
+    },
+    "drawings/letters_script_calligraphic": {
+      "id": "drawings/letters_script_calligraphic",
+      "path": "corpus/drawings/letters_script_calligraphic.tex",
+      "tier": "Drawings",
+      "package": "base",
+      "feature": "fonts",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 3.0496,
+        "height": 0.73,
+        "depth": 0.23
+      },
+      "glyphs": [
+        {
+          "codePoint": 8466,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8800,
+          "x": 1.2238,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 76,
+          "x": 2.2796,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": [],
+      "differences": [
+        "characters"
+      ],
+      "texMathDrawing": {
+        "box": [
+          2.97,
+          0.73,
+          0.23
+        ],
+        "items": [
+          "U+2112/7740 0.0 0.0 1.0 1.0",
+          "U+2260 1.224 0.0 1.0 1.0",
+          "U+2112 2.28 0.0 1.0 1.0"
+        ]
+      }
+    },
+    "drawings/operator_dots_between_plus": {
+      "id": "drawings/operator_dots_between_plus",
+      "path": "corpus/drawings/operator_dots_between_plus.tex",
+      "tier": "Drawings",
+      "package": "base",
+      "feature": "punctuation",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 5.3087,
+        "height": 0.583,
+        "depth": 0.1578
+      },
+      "glyphs": [
+        {
+          "codePoint": 119909,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 49,
+          "x": 0.605,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 43,
+          "x": 1.2308,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8943,
+          "x": 2.231,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 43,
+          "x": 3.2292,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119909,
+          "x": 4.2294,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119899,
+          "x": 4.8344,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        }
+      ],
+      "rules": [],
+      "differences": [],
+      "texMathDrawing": {
+        "box": [
+          5.247,
+          0.583,
+          0.255
+        ],
+        "items": [
+          "U+1D465 0.0 0.0 1.0 1.0",
+          "U+0031 0.572 -0.247 0.7 0.7",
+          "U+002B 1.2 0.0 1.0 1.0",
+          "U+22EF 2.2 0.0 1.0 1.0",
+          "U+002B 3.199 0.0 1.0 1.0",
+          "U+1D465 4.199 0.0 1.0 1.0",
+          "U+1D45B 4.771 -0.247 0.7 0.7"
+        ]
+      }
+    },
+    "drawings/operator_limits_mathop": {
+      "id": "drawings/operator_limits_mathop",
+      "path": "corpus/drawings/operator_limits_mathop.tex",
+      "tier": "Drawings",
+      "package": "base",
+      "feature": "limits",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 4.4086,
+        "height": 1.3175,
+        "depth": 0.7568
+      },
+      "glyphs": [
+        {
+          "codePoint": 115,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 111,
+          "x": 0.394,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 102,
+          "x": 0.894,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 116,
+          "x": 1.2,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 109,
+          "x": 1.589,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 97,
+          "x": 2.422,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 120,
+          "x": 2.922,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119894,
+          "x": 1.1512,
+          "y": -0.6489,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 61,
+          "x": 1.395115,
+          "y": -0.6489,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 49,
+          "x": 1.945161,
+          "y": -0.6489,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 119899,
+          "x": 1.5129,
+          "y": 0.905,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 8289,
+          "x": 3.45,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119911,
+          "x": 3.6167,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119894,
+          "x": 4.1147,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        }
+      ],
+      "rules": [],
+      "differences": [],
+      "texMathDrawing": {
+        "box": [
+          4.379,
+          1.322,
+          0.752
+        ],
+        "items": [
+          "U+0073 0.0 0.0 1.0 1.0",
+          "U+006F 0.394 0.0 1.0 1.0",
+          "U+0066 0.894 0.0 1.0 1.0",
+          "U+0074 1.2 0.0 1.0 1.0",
+          "U+006D 1.589 0.0 1.0 1.0",
+          "U+0061 2.422 0.0 1.0 1.0",
+          "U+0078 2.922 0.0 1.0 1.0",
+          "U+1D456 1.157 -0.644 0.7 0.7",
+          "U+003D 1.398 -0.644 0.7 0.7",
+          "U+0031 1.943 -0.644 0.7 0.7",
+          "U+1D45B 1.515 0.913 0.7 0.7",
+          "U+2061/0 3.45 0.0 1.0 1.0",
+          "U+1D467 3.617 0.0 1.0 1.0",
+          "U+1D456 4.082 -0.247 0.7 0.7"
+        ]
+      }
+    },
+    "drawings/operator_limits_underset": {
+      "id": "drawings/operator_limits_underset",
+      "path": "corpus/drawings/operator_limits_underset.tex",
+      "tier": "Drawings",
+      "package": "ams",
+      "feature": "limits",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 5.2947,
+        "height": 0.748,
+        "depth": 0.9138
+      },
+      "glyphs": [
+        {
+          "codePoint": 97,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 114,
+          "x": 0.5,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 103,
+          "x": 0.892,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 109,
+          "x": 1.392,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 105,
+          "x": 2.225,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 110,
+          "x": 2.503,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119909,
+          "x": 1.3273,
+          "y": -0.806,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 119891,
+          "x": 3.3927,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 40,
+          "x": 3.9447,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119909,
+          "x": 4.3337,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 41,
+          "x": 4.9057,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": [],
+      "differences": [],
+      "texMathDrawing": {
+        "box": [
+          5.232,
+          0.748,
+          0.914
+        ],
+        "items": [
+          "U+0061 0.0 0.0 1.0 1.0",
+          "U+0072 0.5 0.0 1.0 1.0",
+          "U+0067 0.892 0.0 1.0 1.0",
+          "U+006D 1.392 0.0 1.0 1.0",
+          "U+0069 2.225 0.0 1.0 1.0",
+          "U+006E 2.503 0.0 1.0 1.0",
+          "U+1D465 1.329 -0.806 0.7 0.7",
+          "U+1D453 3.392 0.0 1.0 1.0",
+          "U+0028 3.882 0.0 1.0 1.0",
+          "U+1D465 4.271 0.0 1.0 1.0",
+          "U+0029 4.843 0.0 1.0 1.0"
+        ]
+      }
+    },
+    "drawings/operator_name_bold": {
+      "id": "drawings/operator_name_bold",
+      "path": "corpus/drawings/operator_name_bold.tex",
+      "tier": "Drawings",
+      "package": "ams",
+      "feature": "operators",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 4.8487,
+        "height": 0.748,
+        "depth": 0.248
+      },
+      "glyphs": [
+        {
+          "codePoint": 119810,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119848,
+          "x": 0.831,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119855,
+          "x": 1.406,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8289,
+          "x": 2.013,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 40,
+          "x": 2.013,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119883,
+          "x": 2.402,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 44,
+          "x": 3.253,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119884,
+          "x": 3.6977,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 41,
+          "x": 4.4597,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": [],
+      "differences": [],
+      "texMathDrawing": {
+        "box": [
+          4.645,
+          0.748,
+          0.248
+        ],
+        "items": [
+          "U+1D402 0.0 0.0 1.0 1.0",
+          "U+1D428 0.831 0.0 1.0 1.0",
+          "U+1D42F 1.406 0.0 1.0 1.0",
+          "U+2061/0 2.013 0.0 1.0 1.0",
+          "U+0028 2.013 0.0 1.0 1.0",
+          "U+1D44B 2.402 0.0 1.0 1.0",
+          "U+002C 3.23 0.0 1.0 1.0",
+          "U+1D44C 3.675 0.0 1.0 1.0",
+          "U+0029 4.256 0.0 1.0 1.0"
+        ]
+      }
+    },
+    "drawings/operator_name_space": {
+      "id": "drawings/operator_name_space",
+      "path": "corpus/drawings/operator_name_space.tex",
+      "tier": "Drawings",
+      "package": "ams",
+      "feature": "operators",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 7.5379,
+        "height": 1.089,
+        "depth": 0.2491
+      },
+      "glyphs": [
+        {
+          "codePoint": 120579,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 710,
+          "x": 0.0595,
+          "y": 0.295,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 61,
+          "x": 0.7468,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 97,
+          "x": 1.8026,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 114,
+          "x": 2.3026,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 103,
+          "x": 2.6946,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 109,
+          "x": 3.3616,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 105,
+          "x": 4.1946,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 110,
+          "x": 4.4726,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 120579,
+          "x": 5.0616,
+          "y": -0.2414,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 8289,
+          "x": 5.4432,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119871,
+          "x": 5.6099,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 40,
+          "x": 6.2909,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 120579,
+          "x": 6.6799,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 41,
+          "x": 7.1489,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": [],
+      "differences": [],
+      "texMathDrawing": {
+        "box": [
+          7.507,
+          0.947,
+          0.414
+        ],
+        "items": [
+          "U+1D703 0.0 0.0 1.0 1.0",
+          "U+02C6 0.06 0.255 1.0 1.0",
+          "U+003D 0.747 0.0 1.0 1.0",
+          "U+0061 1.803 0.0 1.0 1.0",
+          "U+0072 2.303 0.0 1.0 1.0",
+          "U+0067 2.695 0.0 1.0 1.0",
+          "U+006D 3.361 0.0 1.0 1.0",
+          "U+0069 4.194 0.0 1.0 1.0",
+          "U+006E 4.472 0.0 1.0 1.0",
+          "U+1D703 5.028 -0.406 0.7 0.7",
+          "U+2061/0 5.413 0.0 1.0 1.0",
+          "U+1D43F 5.579 0.0 1.0 1.0",
+          "U+0028 6.26 0.0 1.0 1.0",
+          "U+1D703 6.649 0.0 1.0 1.0",
+          "U+0029 7.118 0.0 1.0 1.0"
+        ]
+      }
+    },
+    "drawings/rows_extra_spacing": {
+      "id": "drawings/rows_extra_spacing",
+      "path": "corpus/drawings/rows_extra_spacing.tex",
+      "tier": "Drawings",
+      "package": "ams",
+      "feature": "align",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 2.4146,
+        "height": 3.55,
+        "depth": 3.05
+      },
+      "glyphs": [
+        {
+          "codePoint": 119886,
+          "x": 0,
+          "y": 2.8,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 61,
+          "x": 0.8068,
+          "y": 2.8,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119887,
+          "x": 1.8626,
+          "y": 2.8,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119888,
+          "x": 0.096,
+          "y": 0.9,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 61,
+          "x": 0.8068,
+          "y": 0.9,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119889,
+          "x": 1.8626,
+          "y": 0.9,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119890,
+          "x": 0.063,
+          "y": -2.8,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 61,
+          "x": 0.8068,
+          "y": -2.8,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119891,
+          "x": 1.8626,
+          "y": -2.8,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": [],
+      "differences": [],
+      "texMathDrawing": {
+        "box": [
+          2.383,
+          3.55,
+          3.05
+        ],
+        "items": [
+          "U+1D44E 0.0 2.8 1.0 1.0",
+          "U+003D 0.807 2.8 1.0 1.0",
+          "U+1D44F 1.863 2.8 1.0 1.0",
+          "U+1D450 0.096 0.9 1.0 1.0",
+          "U+003D 0.807 0.9 1.0 1.0",
+          "U+1D451 1.863 0.9 1.0 1.0",
+          "U+1D452 0.063 -2.8 1.0 1.0",
+          "U+003D 0.807 -2.8 1.0 1.0",
+          "U+1D453 1.863 -2.8 1.0 1.0"
+        ]
+      }
+    },
+    "drawings/rows_without_environment": {
+      "id": "drawings/rows_without_environment",
+      "path": "corpus/drawings/rows_without_environment.tex",
+      "tier": "Drawings",
+      "package": "base",
+      "feature": "newline",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "pass",
+      "box": {
+        "width": 2.2916,
+        "height": 0.75,
+        "depth": 1.45
+      },
+      "glyphs": [
+        {
+          "codePoint": 119886,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 61,
+          "x": 0.8068,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119887,
+          "x": 1.8626,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119888,
+          "x": 0.0025,
+          "y": -1.2,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 61,
+          "x": 0.7133,
+          "y": -1.2,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119889,
+          "x": 1.7691,
+          "y": -1.2,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": []
+    },
+    "drawings/table_dashed_lines": {
+      "id": "drawings/table_dashed_lines",
+      "path": "corpus/drawings/table_dashed_lines.tex",
+      "tier": "Drawings",
+      "package": "base",
+      "feature": "matrices_arrays",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 3.119,
+        "height": 1.61,
+        "depth": 1.11
+      },
+      "glyphs": [
+        {
+          "codePoint": 119886,
+          "x": 0.5,
+          "y": 0.735,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119887,
+          "x": 2.1445,
+          "y": 0.735,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119888,
+          "x": 0.548,
+          "y": -0.735,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119889,
+          "x": 2.099,
+          "y": -0.735,
+          "scaleX": 1,
+          "scaleY": 1
+        }
+      ],
+      "rules": [],
+      "differences": [
+        "rules"
+      ],
+      "texMathDrawing": {
+        "box": [
+          3.089,
+          1.595,
+          1.095
+        ],
+        "items": [
+          "U+1D44E 0.5 0.72 1.0 1.0",
+          "U+1D44F 2.115 0.72 1.0 1.0",
+          "U+1D450 0.548 -0.72 1.0 1.0",
+          "U+1D451 2.069 -0.72 1.0 1.0",
+          "rule 0.0 0.23 0.14 0.04",
+          "rule 0.28 0.23 0.14 0.04",
+          "rule 0.56 0.23 0.14 0.04",
+          "rule 0.84 0.23 0.14 0.04",
+          "rule 1.12 0.23 0.14 0.04",
+          "rule 1.4 0.23 0.14 0.04",
+          "rule 1.68 0.23 0.14 0.04",
+          "rule 1.96 0.23 0.14 0.04",
+          "rule 2.24 0.23 0.14 0.04",
+          "rule 2.52 0.23 0.14 0.04",
+          "rule 2.8 0.23 0.14 0.04",
+          "rule 3.08 0.23 0.009 0.04",
+          "rule 1.529 -0.97 0.04 0.14",
+          "rule 1.529 -0.69 0.04 0.14",
+          "rule 1.529 -0.41 0.04 0.14",
+          "rule 1.529 -0.13 0.04 0.14",
+          "rule 1.529 0.15 0.04 0.14",
+          "rule 1.529 0.43 0.04 0.14",
+          "rule 1.529 0.71 0.04 0.14",
+          "rule 1.529 0.99 0.04 0.14",
+          "rule 1.529 1.27 0.04 0.14"
+        ]
+      }
+    },
+    "drawings/text_chinese": {
+      "id": "drawings/text_chinese",
+      "path": "corpus/drawings/text_chinese.tex",
+      "tier": "Drawings",
+      "package": "base",
+      "feature": "text",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 11.1471,
+        "height": 0.95,
+        "depth": 1.1922
+      },
+      "glyphs": [
+        {
+          "codePoint": 61,
+          "x": 4.2778,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8722,
+          "x": 5.3336,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8721,
+          "x": 6.2782,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119894,
+          "x": 6.8782,
+          "y": -1.0844,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 119910,
+          "x": 7.8889,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119894,
+          "x": 8.4119,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 108,
+          "x": 8.8725,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 111,
+          "x": 9.1505,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 103,
+          "x": 9.6505,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8289,
+          "x": 10.1505,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119901,
+          "x": 10.3172,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 119894,
+          "x": 10.8532,
+          "y": -0.15,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        }
+      ],
+      "rules": [],
+      "differences": [],
+      "texMathDrawing": {
+        "box": [
+          11.088,
+          0.95,
+          1.187
+        ],
+        "items": [
+          "text:损失函数 0.0 0.0 4.0 1.0",
+          "U+003D 4.278 0.0 1.0 1.0",
+          "U+2212 5.334 0.0 1.0 1.0",
+          "U+2211/6872 6.278 0.0 1.0 1.0",
+          "U+1D456 6.879 -1.08 0.7 0.7",
+          "U+1D466 7.889 0.0 1.0 1.0",
+          "U+1D456 8.379 -0.405 0.7 0.7",
+          "U+006C 8.843 0.0 1.0 1.0",
+          "U+006F 9.121 0.0 1.0 1.0",
+          "U+0067 9.621 0.0 1.0 1.0",
+          "U+2061/0 10.121 0.0 1.0 1.0",
+          "U+1D45D 10.288 0.0 1.0 1.0",
+          "U+1D456 10.791 -0.394 0.7 0.7"
+        ]
+      }
+    },
+    "drawings/unit_fraction": {
+      "id": "drawings/unit_fraction",
+      "path": "corpus/drawings/unit_fraction.tex",
+      "tier": "Drawings",
+      "package": "mhchem",
+      "feature": "physical_units",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "pass",
+      "box": {
+        "width": 1.5791,
+        "height": 0.8847,
+        "depth": 0.3528
+      },
+      "glyphs": [
+        {
+          "codePoint": 107,
+          "x": 0.4212,
+          "y": 0.394,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 74,
+          "x": 0.794496,
+          "y": 0.394,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 109,
+          "x": 0.22,
+          "y": -0.345,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 111,
+          "x": 0.808931,
+          "y": -0.345,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 108,
+          "x": 1.162431,
+          "y": -0.345,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        }
+      ],
+      "rules": [
+        {
+          "x": 0.12,
+          "y": 0.22,
+          "width": 1.3391,
+          "height": 0.06
+        }
+      ]
+    },
+    "drawings/unit_powers": {
+      "id": "drawings/unit_powers",
+      "path": "corpus/drawings/unit_powers.tex",
+      "tier": "Drawings",
+      "package": "mhchem",
+      "feature": "physical_units",
+      "display": true,
+      "oracleAccepted": true,
+      "oracleErrorClass": null,
+      "texMathStatus": "differs",
+      "box": {
+        "width": 7.5757,
+        "height": 0.892,
+        "depth": 0.022
+      },
+      "glyphs": [
+        {
+          "codePoint": 49,
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 46,
+          "x": 0.5,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 50,
+          "x": 0.778,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8901,
+          "x": 1.5002,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 49,
+          "x": 2.0004,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 48,
+          "x": 2.5004,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 51,
+          "x": 3.0334,
+          "y": 0.413,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 160,
+          "x": 3.437,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 107,
+          "x": 3.769,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 74,
+          "x": 4.297,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 109,
+          "x": 4.978,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 111,
+          "x": 5.811,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 108,
+          "x": 6.311,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        {
+          "codePoint": 8722,
+          "x": 6.622,
+          "y": 0.4211,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        },
+        {
+          "codePoint": 49,
+          "x": 7.172046,
+          "y": 0.4211,
+          "scaleX": 0.707,
+          "scaleY": 0.707
+        }
+      ],
+      "rules": [],
+      "differences": [],
+      "texMathDrawing": {
+        "box": [
+          7.514,
+          0.91,
+          0.022
+        ],
+        "items": [
+          "U+0031 0.0 0.0 1.0 1.0",
+          "U+002E 0.5 0.0 1.0 1.0",
+          "U+0032 0.778 0.0 1.0 1.0",
+          "U+22C5 1.5 0.0 1.0 1.0",
+          "U+0031 2.0 0.0 1.0 1.0",
+          "U+0030 2.5 0.0 1.0 1.0",
+          "U+0033 3.0 0.416 0.7 0.7",
+          "U+006B 3.738 0.0 1.0 1.0",
+          "U+004A 4.266 0.0 1.0 1.0",
+          "U+006D 4.947 0.0 1.0 1.0",
+          "U+006F 5.78 0.0 1.0 1.0",
+          "U+006C 6.28 0.0 1.0 1.0",
+          "U+2212 6.563 0.444 0.7 0.7",
+          "U+0031 7.108 0.444 0.7 0.7"
+        ]
+      }
+    },
     "errors/bad_newline_dimension": {
       "id": "errors/bad_newline_dimension",
       "path": "corpus/errors/bad_newline_dimension.tex",

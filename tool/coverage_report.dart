@@ -493,8 +493,8 @@ String _renderSummaryProse({
       '${overall.byDifference['sizes']} in the size of a character, and '
       '${overall.byDifference['positions']} in a position, by more than 0.3 em '
       'and along the line also by more than 5% of the width. Many of these draw the same thing in another way, '
-      'as when MathJax sets a tall bracket from characters or omits an arrow '
-      'its fonts lack, but some are layouts that MathJax sets differently. '
+      'as when MathJax sets a tall bracket from characters or an arrow of '
+      r'`\ce` as a single one, but some are layouts that MathJax sets differently. '
       '`corpus/expectations.json` names the `differences` of each and records '
       'what `tex_math` draws, and the verification fails when either changes.';
 

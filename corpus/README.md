@@ -1,6 +1,6 @@
 # `tex_math` Verification Corpus
 
-The `corpus/` directory stores 378 hand-authored TeX expressions used to verify parsing, error rejection, bounding-box metrics, rule geometry, and glyph placement against the pinned MathJax `4.1.3` oracle (`tool/oracle/render.mjs`) using the `mathjax-newcm` font.
+The `corpus/` directory stores 401 hand-authored TeX expressions used to verify parsing, error rejection, bounding-box metrics, rule geometry, and glyph placement against the pinned MathJax `4.1.3` oracle (`tool/oracle/render.mjs`) using the `mathjax-newcm` font.
 
 ## Directory Layout and Tier Definitions
 
@@ -11,11 +11,12 @@ The `corpus/` directory stores 378 hand-authored TeX expressions used to verify 
 | `corpus/tier3_extended/` | `3` | Remaining MathJax `4.1.3` extensions | 35 |
 | `corpus/stretchy/` | `stretchy` | Tall delimiters, horizontal braces and brackets, wide accents, extensible arrows, and deep radicals | 25 |
 | `corpus/notebooks/` | `notebooks` | Realistic physics, calculus, linear algebra, probability/ML, and chemistry notebook equations | 25 |
+| `corpus/drawings/` | `drawings` | Formulas in which each glyph, rule and text is also held by `packages/tex_math/test/drawings_test.dart`: rows, boxes, operator names, labels, dashed lines, text in other scripts, chemical arrows, and units | 23 |
 | `corpus/errors/` | `errors` | Deliberately invalid TeX verified to be refused by MathJax | 41 |
 
 Generated reference expectations are recorded separately in `corpus/expectations.json` via `tool/verify_against_mathjax.dart --update-expectations`.
 
-A case whose `texMathStatus` is `pass` agrees with MathJax within 0.02 em. A case that `differs` records what `tex_math` draws in `texMathDrawing` (the size of the formula, then each glyph, rule and text with its position and size), and lists in `differences` what sets it apart beyond font metrics: `characters`, `rules`, `sizes` or `positions`. The verification fails when either changes, so a change to such a drawing is reviewed in the diff of the expectations.
+A case whose `texMathStatus` is `pass` agrees with MathJax within 0.02 em. A case that `differs` records what `tex_math` draws in `texMathDrawing` (the size of the formula, then each glyph, rule, frame and text with its position and size), and lists in `differences` what sets it apart beyond font metrics: `characters`, `rules`, `sizes` or `positions`. A glyph is named by its character, followed by `/` and its number in the font when it is not the character's own glyph, or by the number alone when it has no character. The verification fails when either changes, so a change to such a drawing is reviewed in the diff of the expectations.
 
 ## `.tex` Case File Format
 
@@ -34,7 +35,7 @@ Every `.tex` fixture begins with `%` metadata header lines followed by the raw T
 | Header | Required | Values / Notes |
 | :--- | :--- | :--- |
 | `% id:` | Yes | Unique fixture identifier matching its relative path. |
-| `% tier:` | Yes | `1`, `2`, `3`, `stretchy`, `notebooks`, or `errors`. |
+| `% tier:` | Yes | `1`, `2`, `3`, `stretchy`, `notebooks`, `drawings`, or `errors`. |
 | `% package:` | Yes | Primary TeX package under test. |
 | `% feature:` | Yes | Feature category within that package. |
 | `% display:` | Yes | `display` or `inline`. |

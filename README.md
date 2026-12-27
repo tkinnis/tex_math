@@ -109,7 +109,7 @@ R(\theta) = \begin{pmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta 
 * **OpenType Font & Variable Font Reader**: Reads OpenType math constants, glyph metrics, TrueType outlines, PostScript outlines with optional stem hinting, and variable font axes directly from in-memory bytes via `MathFont.fromBytes`.
 * **Flutter Rendering Suite**: Provides `TexMath` and `TexMathSpan` widgets with baseline alignment inside rich text, zero-relayout theme updates via cached glyph paths, spoken-text accessibility labels, copy-as-LaTeX sub-expression selection, and a persistent background isolate layouter.
 * **Safety Budgets & Hardening**: Bounds untrusted TeX inputs and font payloads using configurable `TexMathBudgets` limits, SFNT table validation, safe link URI allowlists, XML character filtering, and structured `TexMathError` exceptions.
-* **Differential Verification & Studio**: Checked against a live MathJax `4.1.3` oracle across 378 corpus entries and inspectable interactively in the macOS Comparison Studio.
+* **Differential Verification & Studio**: Checked against a live MathJax `4.1.3` oracle across 401 corpus entries and inspectable interactively in the macOS Comparison Studio.
 
 ## Display Lists & Box Metrics
 
@@ -131,15 +131,15 @@ The layout engine produces a flat display list containing positioned glyph items
 
 ## Comparison Studio
 
-The macOS Comparison Studio (`studio/`) renders live expressions side by side across **`tex_math`**, the **MathJax `4.1.3`** reference oracle, and **KaTeX `0.19.1`** alongside a 378-case corpus browser, pixel-level RGBA diffing, an interactive curtain wipe, and lazy SVG, MathML, and spoken-text inspectors. See the [Comparison Studio Guide](doc/STUDIO_GUIDE.md) for setup, diff modes, and keyboard shortcuts.
+The macOS Comparison Studio (`studio/`) renders live expressions side by side across **`tex_math`**, the **MathJax `4.1.3`** reference oracle, and **KaTeX `0.19.1`** alongside a 401-case corpus browser, pixel-level RGBA diffing, an interactive curtain wipe, and lazy SVG, MathML, and spoken-text inspectors. See the [Comparison Studio Guide](doc/STUDIO_GUIDE.md) for setup, diff modes, and keyboard shortcuts.
 
 ![tex_math macOS Comparison Studio in Side-by-Side mode](doc/images/studio_side_by_side.png)
 
 ## Corpus Coverage & Native AOT Benchmarks
 
-`tex_math` achieves **100.0% feature support** across all 42 MathJax packages tracked in [`doc/COVERAGE.md`](doc/COVERAGE.md): **337/337** valid corpus expressions render cleanly into vector layout and SVG output (`0` unsupported), and **41/41** invalid expressions are refused with the exact matching error class.
+`tex_math` achieves **100.0% feature support** across all 42 MathJax packages tracked in [`doc/COVERAGE.md`](doc/COVERAGE.md): **360/360** valid corpus expressions render cleanly into vector layout and SVG output (`0` unsupported), and **41/41** invalid expressions are refused with the exact matching error class.
 
-When comparing exact bounding boxes against MathJax 4.1.3, `Strict ±0.02em` acts as a diagnostic tolerance tracking verbatim agreement with MathJax's JavaScript `.tfm` font tables rather than a measure of broken features. Of the 249 expressions outside it (88/337 strict matches, 129/378 combined strict oracle matches), 129 differ only in font metrics, because `tex_math` reads authentic OpenType math tables from `NewCMMath-Regular.otf`—see [OpenType MATH Conformance](doc/ARCHITECTURE.md#opentype-math-conformance-vs-mathjax-4-js-fontdata-divergences) for details. The other 120 differ in more: the characters, the number of rules, or the size or position of a character. Many draw the same thing in another way, and some are layouts that MathJax sets differently. [`doc/COVERAGE.md`](doc/COVERAGE.md) counts them, and `corpus/expectations.json` names and pins each one.
+When comparing exact bounding boxes against MathJax 4.1.3, `Strict ±0.02em` acts as a diagnostic tolerance tracking verbatim agreement with MathJax's JavaScript `.tfm` font tables rather than a measure of broken features. Of the 266 expressions outside it (94/360 strict matches, 135/401 combined strict oracle matches), 137 differ only in font metrics, because `tex_math` reads authentic OpenType math tables from `NewCMMath-Regular.otf`—see [OpenType MATH Conformance](doc/ARCHITECTURE.md#opentype-math-conformance-vs-mathjax-4-js-fontdata-divergences) for details. The other 129 differ in more: the characters, the number of rules, or the size or position of a character. Many draw the same thing in another way, and some are layouts that MathJax sets differently. [`doc/COVERAGE.md`](doc/COVERAGE.md) counts them, and `corpus/expectations.json` names and pins each one.
 
 | Tier | Rendered | Refused Match | Unsupported | Total | Supported | Strict ±0.02em* |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -148,8 +148,9 @@ When comparing exact bounding boxes against MathJax 4.1.3, `Strict ±0.02em` act
 | Tier 3 (Remaining MathJax 4 Extensions) | 35 | 0 | 0 | 35 | 100.0% | 6 / 35 (17.1%) |
 | Stretchy (Delimiters, Radicals, Braces, Wide Accents) | 25 | 0 | 0 | 25 | 100.0% | 4 / 25 (16.0%) |
 | Notebooks (Physics, Calculus, Linear Algebra, ML, Chemistry) | 25 | 0 | 0 | 25 | 100.0% | 0 / 25 (0.0%) |
+| Drawings (Rows, Boxes, Operator Names, Labels, Chemical Arrows, Units) | 23 | 0 | 0 | 23 | 100.0% | 6 / 23 (26.1%) |
 | Errors (Malformed Inputs & Macro/Delimiter Violations) | 0 | 41 | 0 | 41 | 100.0% | — |
-| **Total** | **337** | **41** | **0** | **378** | **100.0%** | **88 / 337 (26.1%)** |
+| **Total** | **360** | **41** | **0** | **401** | **100.0%** | **94 / 360 (26.1%)** |
 
 \* *Diagnostic `±0.02em` box parity vs. MathJax `.tfm` font tables (`Pass / Oracle Accepted`, or `—` for refusal-only rows).*
 

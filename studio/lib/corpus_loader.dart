@@ -11,6 +11,7 @@ const List<String> canonicalCorpusTiers = <String>[
   'Tier 3',
   'Stretchy',
   'Notebooks',
+  'Drawings',
   'Errors',
 ];
 
@@ -83,7 +84,7 @@ final class StudioCorpusEntry {
   /// Forward-slash path relative to repository root.
   final String relativePath;
 
-  /// Canonical tier name (`Tier 1`, `Tier 2`, `Tier 3`, `Stretchy`, `Notebooks`, `Errors`).
+  /// Canonical tier name (`Tier 1`, `Tier 2`, `Tier 3`, `Stretchy`, `Notebooks`, `Drawings`, `Errors`).
   final String tier;
 
   /// Primary TeX package under verification.
@@ -288,6 +289,17 @@ final class StudioCorpusCatalog {
             display: true,
             accepted: true,
             tex: r'i\hbar \frac{\partial \Psi}{\partial t} = -\frac{\hbar^2}{2m}\nabla^2\Psi + V\Psi',
+            isEmbeddedFallback: true,
+          ),
+          StudioCorpusEntry(
+            id: 'drawings/arrow_label_formula',
+            relativePath: 'corpus/drawings/arrow_label_formula.tex',
+            tier: 'Drawings',
+            package: 'mhchem',
+            feature: 'reactions',
+            display: true,
+            accepted: true,
+            tex: r'\ce{A ->[H2O] B}',
             isEmbeddedFallback: true,
           ),
           StudioCorpusEntry(
@@ -744,6 +756,8 @@ final class StudioCorpusLoader {
       case 'notebooks':
       case 'notebook':
         return 'Notebooks';
+      case 'drawings':
+        return 'Drawings';
       case 'errors':
       case 'error':
         return 'Errors';
@@ -763,6 +777,9 @@ final class StudioCorpusLoader {
     }
     if (lowerPath.contains('notebook')) {
       return 'Notebooks';
+    }
+    if (lowerPath.contains('drawings')) {
+      return 'Drawings';
     }
     if (lowerPath.contains('error')) {
       return 'Errors';
