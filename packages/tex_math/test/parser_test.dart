@@ -187,6 +187,46 @@ void main() {
       expect(mathNodeToMathMl(proof), contains('<mtable>'));
     });
 
+    test('records an explicit limits command on the operator, or on the script '
+        'node of any other base', () {
+      ScriptNode scriptOf(String source) =>
+          (parseTex(source) as MathRootNode).children.single as ScriptNode;
+
+      for (final String source in <String>[
+        r'\sum\limits_a',
+        r'\sum_a\limits',
+        r'\mathop{x}\limits_a',
+      ]) {
+        final ScriptNode node = scriptOf(source);
+        expect(node.limitsAboveBelow, isTrue, reason: source);
+        expect(node.movableLimits, isTrue, reason: source);
+        expect(
+          node.base,
+          isA<OperatorNode>().having(
+            (OperatorNode base) => base.movableLimits,
+            'movableLimits',
+            isFalse,
+          ),
+          reason: source,
+        );
+      }
+
+      for (final String source in <String>[
+        r'{\sum}\limits_a',
+        r'{\sum}_a\limits',
+        r'\underbrace{x}\limits_a',
+        r'\hat{\sum}\limits_a',
+      ]) {
+        final ScriptNode node = scriptOf(source);
+        expect(node.limitsAboveBelow, isTrue, reason: source);
+        expect(node.movableLimits, isFalse, reason: source);
+        expect(node.base, isNot(isA<OperatorNode>()), reason: source);
+      }
+
+      expect(scriptOf(r'\sum_a').movableLimits, isTrue);
+      expect(scriptOf(r'\underbrace{x}_a').movableLimits, isTrue);
+    });
+
     test('computes mathUnicodeCodePoint for font variants', () {
       expect(
         mathUnicodeCodePoint(0x52, TexMathFontVariant.doubleStruck),

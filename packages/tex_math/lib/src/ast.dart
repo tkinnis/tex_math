@@ -489,7 +489,9 @@ final class ScriptNode extends MathNode {
   /// style.
   ///
   /// False for `\underset`, `\overset`, `\overunderset`, and `\stackrel`,
-  /// which stack over any base in every style.
+  /// which stack over any base in every style. An explicit `\limits` makes
+  /// [OperatorNode.movableLimits] of a [base] that is an [OperatorNode] false,
+  /// and makes this one false for any other base, as in `{\sum}\limits_a`.
   final bool movableLimits;
 
   /// Optional leading presubscript expression (e.g. `\prescript`).
