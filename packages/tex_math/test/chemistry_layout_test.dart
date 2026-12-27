@@ -359,6 +359,7 @@ void main() {
         r'x + \ce{A $b}',
         r'x + \pu{2 $b}',
         'x + \\ce{${'{' * 70}A${'}' * 70}}',
+        'x + \\pu{${'{' * 70}m${'}' * 70}}',
       ]) {
         expect(
           () => engine.render(tex),
