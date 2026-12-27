@@ -127,7 +127,7 @@ Every `MathNode` subclass is `@immutable` with unmodifiable child/attribute view
 | `SymbolNode` | `value`, `command`, `atomClass`, `fontVariant`, `isNegated`, `isStretchy` | Identifiers, numerals, relations, negated symbols, and stretchy delimiter glyphs. |
 | `OperatorNode` | `operatorName`, `body`, `hasLimits`, `movableLimits`, `isLarge`, `command`, `isDeclared`, `isExtensible` | Large, declared (`\operatorname`), named, or extensible arrow operators. `body` holds the parsed content of an operator whose name contains commands (`\operatorname{arg\,min}`) and of `\mathop{...}`; `movableLimits` is `false` when the limits stay above and below in every style. |
 | `FractionNode` | `numerator`, `denominator`, `ruleThicknessEm`, `leftDelimiter`, `rightDelimiter`, `styleOverride`, `isBevelled` | Fractions, `\dfrac`, `\tfrac`, `\cfrac`, `\nicefrac` bevelled fractions, and binomials. |
-| `ScriptNode` | `base`, `subscript`, `superscript`, `limitsAboveBelow`, `movableLimits`, `presubscript`, `presuperscript` | Subscripts, superscripts, stacked limits, and `\prescript` attachments. `movableLimits` is `false` for `\underset`, `\overset`, and an explicit `\limits`. |
+| `ScriptNode` | `base`, `subscript`, `superscript`, `limitsAboveBelow`, `movableLimits`, `presubscript`, `presuperscript` | Subscripts, superscripts, stacked limits, and `\prescript` attachments. `movableLimits` is `false` for `\underset`, `\overset`, `\overunderset`, and `\stackrel`; after an explicit `\limits` it is the base `OperatorNode` whose `movableLimits` is `false`. |
 | `RadicalNode` | `radicand`, `index` | Square and nth roots (`\sqrt[n]{x}`). |
 | `AccentNode` | `base`, `accent`, `isWide`, `isUnder` | Over/under accents, wide accents, `\overbrace`, `\underbrace`, `\overbracket`, and `\underbracket`. |
 | `DelimiterNode` | `children`, `leftDelimiter`, `rightDelimiter`, `fixedSizeEm`, `atomClass` | Stretchy `\left...\middle...\right` or fixed-size delimiter groups. `atomClass` tells a delimiter that stands alone apart: ordinary for `\big`, open for `\bigl`, close for `\bigr`, and a relation for `\bigm`. |
@@ -224,11 +224,13 @@ RenderResult renderMeasured(
 
 ### Rows, Rules, and Boxes
 
-* **Rows**: `\\` outside an environment starts a new row, as in `a = b \\ c = d`, and each row is centred. Inside an environment `\\[6pt]` adds 6pt to the gap below the row, and a negative length narrows it. Outside an environment the gap is 2pt, and `\\[6pt]` makes it 6pt instead. The lengths of `\\[length]`, `\rule`, `\raise`, and `\lower` take the units `em`, `ex`, `pt`, `pc`, `px`, `in`, `cm`, `mm`, and `mu`, with ten points to the em, as in MathJax.
+* **Rows**: `\\` outside an environment starts a new row, as in `a = b \\ c = d`, and each row is centred. Inside an environment `\\[6pt]` adds 6pt to the gap below the row, and a negative length narrows it. Outside an environment the gap is 2pt, and `\\[6pt]` makes it 6pt instead. The bracket has to follow `\\` directly: after a space, as in `\\ [6pt]`, it is drawn as part of the next row. The lengths of `\\[length]`, `\rule`, `\raise`, and `\lower` take the units `em`, `ex`, `pt`, `pc`, `px`, `in`, `cm`, `mm`, and `mu`, with ten points to the em, as in MathJax.
 * **Rules**: `\rule{2em}{0.5ex}` is a filled rectangle on the baseline, and `\rule[-1ex]{2em}{0.5ex}` starts 1ex below it. `\strut` and `\mathstrut` draw nothing and have a height and depth, so that boxes around different letters are equally tall.
 * **Moved content**: `\raise 4pt {b}` and `\lower 4pt {c}` move the next item off the baseline, and `\vcenter{...}` centres its content on the axis of the formula.
 * **Boxes**: `\colorbox{yellow}{...}`, `\fcolorbox{red}{white}{...}`, and `\fbox{...}` hold text, in which `$...$` sets mathematics, as in `\colorbox{yellow}{$x^2$}`. `\boxed{x^2}` holds mathematics.
 * **Dashed lines**: `:` in the columns of an `array` and `\hdashline` between its rows draw dashes, as in `\begin{array}{c:c} a & b \\ \hdashline c & d \end{array}`.
+
+* **Commutative diagrams**: the arrows of a `CD` environment are at least 2.75 em long and 1.75 em tall, and rows and columns are 0.5 em apart, as in MathJax. A diagram is wide enough to hold the labels beside its outermost vertical arrows, which MathJax lets reach out of it at the left, and it does not end in the empty column that MathJax adds after a row of vertical arrows.
 
 ### Chemistry and Units
 
@@ -248,7 +250,9 @@ These details differ from MathJax:
 * `//` in `\pu` sets a fraction inside braces too. In `\pu{{kJ//mol}}`, where the braces hold the whole unit, MathJax prints the two slashes.
 * A number after a slash in `\pu` stands on the line, as in `\pu{1/2 m}`. A power is a number that follows a unit, so `m2`, `m^2`, and `m^+2` are all powers.
 * `&` inside `\ce` is refused with `TexMathSyntaxError`, also in an alignment.
-* An unknown `\bond` type and a `$` without its partner are refused with `TexMathSyntaxError`.
+* A `$` without its partner is refused with `TexMathSyntaxError`. MathJax draws the dollar sign.
+
+An unknown `\bond` type is refused with `TexMathSyntaxError`, as in MathJax.
 
 ### Example Usage (Pure-Dart OpenType `MATH` Pipeline)
 

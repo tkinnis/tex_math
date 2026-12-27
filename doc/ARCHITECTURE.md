@@ -106,7 +106,7 @@ flowchart TD
 
 `MathTableData` parses and exposes all three OpenType math subtables:
 
-* **`MathConstants`**: Supplies normalized constants including script scale-down percentages, axis height, accent base heights (used by TeX Appendix G Rule 12 to align x-height accents directly over bases and shift only by excess height), fraction shifts and rule thickness, radical gaps and degree kerns, script shifts, and operator limit gaps.
+* **`MathConstants`**: Supplies normalized constants including script scale-down percentages, axis height, accent base heights (used by TeX Appendix G Rule 12 to align x-height accents directly over bases and shift only by excess height), fraction shifts and rule thickness, radical gaps and degree kerns, script shifts, and operator limit gaps. As in Appendix G Rule 18a, `subscriptBaselineDropMin` and `superscriptBaselineDropMax` place the scripts of a box but not those of a single character, so the subscripts of `x_i + y_i` stand on one line.
 * **`MathGlyphInfo`**: Exposes italics corrections, top accent attachment coordinates, extended-shape flags, and four-corner staircase kerning for tight script placement.
 * **`MathVariants`**: Supplies minimum connector overlap plus vertical and horizontal construction recipes (`MathGlyphVariant` discrete size steps and `GlyphAssembly` part lists) for tall delimiters, large operators, radicals, horizontal braces, extensible arrows, and wide accents.
 

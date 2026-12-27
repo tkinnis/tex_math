@@ -4,11 +4,13 @@ Many formulas that 0.1.0 drew wrongly or refused are drawn as MathJax `4.1.3` dr
 
 ### Breaking Changes
 
-- The sealed `DisplayItem` has a new case, `TextItem`, for text that the math font has no glyphs for, such as Chinese. Add `case TextItem():` to each `switch` over display items, and draw `item.run.text` there in a font that has the characters, `item.widthEm` wide.
+- The sealed `DisplayItem` has a new case, `TextItem`, for text that the math font has no glyphs for, such as Chinese. Add `case TextItem():` to each `switch` over display items, and draw `item.run.text` there at the size `item.sizeEm`, no wider than `item.widthEm`, in a font that has the characters. `item.run.isBold` and `item.run.isItalic` give its weight and slant.
 - `TexMathFontVariant` has two new cases, `roundhand` and `boldRoundhand`, for the letters of `\mathscr` and `\mathbfscr`. Add them to each exhaustive `switch`. If you have one design for both kinds of script letter, treat them like `script` and `boldScript`.
 - `\limits` and `\nolimits` after something that is not an operator are refused with `TexMathSyntaxError`. Instead of `\mathrm{max}\limits_x`, write `\operatorname*{max}_x` or `\mathop{\mathrm{max}}\limits_x`.
+- `\limits` directly after `\operatorname{...}` has no effect, as in MathJax: `\operatorname{max}\limits_x` is accepted and puts the x at the side, where 0.1.0 put it below. Write `\operatorname*{max}_x`.
+- The length of a row has to follow `\\` directly, as in MathJax. Write `\\[24pt]`: after a space, as in `\\ [24pt]`, the bracket is drawn as part of the next row. The star of `\\*` has to follow directly too.
 - The content of `\colorbox`, `\fcolorbox`, and `\fbox` is text, as in LaTeX. Put mathematics in dollars: write `\colorbox{yellow}{$x^2$}`, since `\colorbox{yellow}{x^2}` is refused and the letter in `\fbox{x}` is upright. The content of `\boxed` is mathematics, as before.
-- Some malformed formulas that 0.1.0 accepted are refused: an unknown command in an operator name (`\operatorname{\foo}`), a row spacing in a unit that MathJax does not read (`a \\[6sp] b`), a second `\over` after a font switch (`a \over \rm b \over c`), an unknown bond (`\ce{A\bond{?}B}`), and a `$` without its partner in `\ce`.
+- Some malformed formulas that 0.1.0 accepted are refused: an unknown command in an operator name (`\operatorname{\foo}`) or in a unit (`\pu{\foo}`), a `$` in an operator name (`\operatorname{$x$}`), a row spacing in a unit that MathJax does not read (`a \\[6sp] b`), a second `\over` after a font switch (`a \over \rm b \over c`), an unknown bond (`\ce{A\bond{?}B}`), and a `$` without its partner in `\ce`.
 - The syntax tree describes some formulas differently. `OperatorNode.operatorName` is the plain text of the name, or empty when plain text cannot express it, and `OperatorNode.body` holds the parsed name. `MatrixNode.columnLines` can hold `dashed`, or the spelling of a mixed group of lines such as `|:`. Dots such as `\ldots` have the atom class `inner`.
 - The size of many formulas changes, because the fixes below change their spacing or their rows. If you compare rendered formulas with stored images, check those images and record them again.
 
@@ -35,6 +37,7 @@ Many formulas that 0.1.0 drew wrongly or refused are drawn as MathJax `4.1.3` dr
 
 - `\colorbox`, `\fcolorbox`, and `\fbox` accept mathematics in dollars: `\colorbox{yellow}{$z$}`. A `\colorbox` that is alone in a table cell keeps its own size. ([#9](https://github.com/tkinnis/tex_math/issues/9))
 - `\require{AMScd}` loads the commutative diagram package, as `\require{amscd}` does. ([#9](https://github.com/tkinnis/tex_math/issues/9))
+- The arrows of a `CD` diagram are at least 2.75 em long and 1.75 em tall, and its rows and columns have the gaps that MathJax gives them.
 - `\mbox` and `\hbox` keep the size of the text around the formula, also in a script: `x_{\mbox{max}}`. `\text` takes the size of the script, as before.
 
 **Chemistry and units**
@@ -47,6 +50,7 @@ Many formulas that 0.1.0 drew wrongly or refused are drawn as MathJax `4.1.3` dr
 
 **Letters and spacing**
 
+- The scripts of single characters stand on one line, whatever the height and depth of the character: `x_i + y_i`, `a^2 + b^2`. A letter with an accent, a colour, or a link counts as a character.
 - `\dots` stands on the axis before an operator and on the baseline elsewhere: `x_1 + \dots + x_n`. ([#11](https://github.com/tkinnis/tex_math/issues/11))
 - `\mathscr{L}` and `\mathcal{L}` draw different letters. ([#11](https://github.com/tkinnis/tex_math/issues/11))
 - A typed `:` is spaced as a relation, as in `\{x : x > 0\}`. `\colon` stays punctuation.
