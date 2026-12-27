@@ -158,14 +158,20 @@ final RegExp _plusSignsPattern = RegExp(r'\++');
 final RegExp _lowerCaseSymbolPattern = RegExp(r'^\\mathrm\{[a-z]\}$');
 final RegExp _oxidationPattern = RegExp(r'^[+-]?[IVX]+$');
 
-/// The parts of a script in braces: mathematics, a command, a fraction, a
-/// decimal number, a whole number, letters, or any other character.
+/// The parts of a script in braces: mathematics, a command, a decimal number,
+/// a whole number, letters, or any other character.
 ///
 /// A whole number is one part, since every digit read on its own would scan
-/// the digits after it again for a slash and for a decimal mark.
+/// the digits after it again for a decimal mark.
 final RegExp _scriptPiecePattern = RegExp(
-  r'\$([^$]*)\$|(\\)|(\d+|[a-z])/(\d+)|(\d+[.,]\d+)|\d+|([A-Za-z]+)|.',
+  r'\$([^$]*)\$|(\\)|(\d+[.,]\d+)|\d+|([A-Za-z]+)|.',
   dotAll: true,
+);
+
+/// A subscript that is a fraction as a whole, with a sign before it or a
+/// variable after it. A slash anywhere else in a script stands on the line.
+final RegExp _subscriptFractionPattern = RegExp(
+  r'^([+-]?)(\d+|\$[a-z]\$|[a-z])/(\d+)(\$[a-z]\$|[a-z])?$',
 );
 
 /// What follows a single letter that names a species and is not a variable.
@@ -731,6 +737,13 @@ final class _FormulaTranslator {
       _addSubscript('\\mskip1mu ${_phase(phase.group(1)!)}');
       return;
     }
+    final RegExpMatch? fraction = _subscriptFractionPattern.firstMatch(content);
+    if (fraction != null) {
+      final String tex = _textFraction(fraction.group(2)!, fraction.group(3)!);
+      final String variable = fraction.group(4) ?? '';
+      _addSubscript('${fraction.group(1)}$tex$variable'.replaceAll(r'$', ''));
+      return;
+    }
     _addSubscript(_script(content, isSuperscript: false));
   }
 
@@ -777,11 +790,9 @@ final class _FormulaTranslator {
         final (:String tex, :int end) = _scriptCommand(brackets, piece.start);
         out.write(tex);
         i = end;
-      } else if (piece.group(3) case final String numerator) {
-        out.write(_textFraction(numerator, piece.group(4)!));
-      } else if (piece.group(5) case final String number) {
+      } else if (piece.group(3) case final String number) {
         out.write(number.replaceAll(',', '{,}'));
-      } else if (piece.group(6) case final String letters) {
+      } else if (piece.group(4) case final String letters) {
         out.write(
           _scriptLetters(
             letters,

@@ -28,6 +28,9 @@ void main() {
   List<GlyphItem> glyphsOf(String tex) =>
       engine.render(tex).displayList.items.whereType<GlyphItem>().toList();
 
+  String drawnText(String tex) =>
+      String.fromCharCodes(glyphsOf(tex).map((GlyphItem g) => g.codePoint));
+
   /// The pieces of the stretched arrow in [tex], which stand for no character.
   List<GlyphItem> arrowPiecesOf(String tex) =>
       glyphsOf(tex).where((GlyphItem g) => g.codePoint == 0).toList();
@@ -214,6 +217,57 @@ void main() {
         ],
         rules: const <_Rect>[(0.12, 0.23, 0.55)],
       );
+    });
+
+    test('set a subscript that is a fraction as one', () {
+      expectDrawn(
+        r'\ce{A_{12/34}}',
+        const <_Placed>[
+          ('A', 0.00, 0.00, 1.0),
+          ('1', 0.90, 0.03, _scriptScript),
+          ('2', 1.15, 0.03, _scriptScript),
+          ('3', 0.90, -0.49, _scriptScript),
+          ('4', 1.15, -0.49, _scriptScript),
+        ],
+        rules: const <_Rect>[(0.83, -0.09, 0.64)],
+      );
+      expect(drawnText(r'\ce{A_{-n/2}}'), 'A−𝑛2');
+      expect(drawnText(r'\ce{A_{$n$/2$m$}}'), 'A𝑛2𝑚');
+    });
+
+    test('keep a slash in a superscript, and beside more in a subscript', () {
+      expectDrawn(r'\ce{A^{1/2}}', const <_Placed>[
+        ('A', 0.00, 0.00, 1.0),
+        ('1', 0.75, 0.47, _script),
+        ('/', 1.10, 0.47, _script),
+        ('2', 1.45, 0.47, _script),
+      ]);
+      expectDrawn(r'\ce{A_{1/2,3}}', const <_Placed>[
+        ('A', 0.00, 0.00, 1.0),
+        ('1', 0.75, -0.25, _script),
+        ('/', 1.10, -0.25, _script),
+        ('2', 1.45, -0.25, _script),
+        (',', 1.80, -0.25, _script),
+        ('3', 1.99, -0.25, _script),
+      ]);
+    });
+
+    test('keep a decimal number in a script together', () {
+      expectDrawn(r'\ce{A^{12.34}}', const <_Placed>[
+        ('A', 0.00, 0.00, 1.0),
+        ('1', 0.75, 0.47, _script),
+        ('2', 1.10, 0.47, _script),
+        ('.', 1.45, 0.47, _script),
+        ('3', 1.64, 0.47, _script),
+        ('4', 1.99, 0.47, _script),
+      ]);
+      expectDrawn(r'\ce{A_{12,5}}', const <_Placed>[
+        ('A', 0.00, 0.00, 1.0),
+        ('1', 0.75, -0.25, _script),
+        ('2', 1.10, -0.25, _script),
+        (',', 1.45, -0.25, _script),
+        ('5', 1.64, -0.25, _script),
+      ]);
     });
 
     test('draw a bond without the space of a minus sign', () {
