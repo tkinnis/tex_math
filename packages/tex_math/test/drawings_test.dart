@@ -11,7 +11,8 @@ const double _toleranceEm = 0.005;
 ///
 /// A glyph is named by its character, followed by `#` and its number in the
 /// font when it is not the character's own glyph, and by the number alone when
-/// it is a piece of a stretched arrow. A frame is a rule that is not filled, and
+/// it is a piece of a stretched arrow. The invisible sign between a function and
+/// its argument, U+2061, has glyph 0. A frame is a rule that is not filled, and
 /// either names a colour of its own.
 typedef _Item = (String what, double xEm, double yEm, double a, double b);
 
@@ -354,7 +355,7 @@ const Map<String, _Drawing> _drawings = <String, _Drawing>{
       ('=', 1.398, -0.644, 0.7, 0.7),
       ('1', 1.943, -0.644, 0.7, 0.7),
       ('𝑛', 1.515, 0.913, 0.7, 0.7),
-      ('\u2061', 3.45, 0, 1, 1),
+      ('\u2061#0', 3.45, 0, 1, 1),
       ('𝑧', 3.617, 0, 1, 1),
       ('𝑖', 4.082, -0.247, 0.7, 0.7),
     ],
@@ -383,7 +384,7 @@ const Map<String, _Drawing> _drawings = <String, _Drawing>{
       ('𝐂', 0, 0, 1, 1),
       ('𝐨', 0.831, 0, 1, 1),
       ('𝐯', 1.406, 0, 1, 1),
-      ('\u2061', 2.013, 0, 1, 1),
+      ('\u2061#0', 2.013, 0, 1, 1),
       ('(', 2.013, 0, 1, 1),
       ('𝑋', 2.402, 0, 1, 1),
       (',', 3.23, 0, 1, 1),
@@ -405,7 +406,7 @@ const Map<String, _Drawing> _drawings = <String, _Drawing>{
       ('i', 4.194, 0, 1, 1),
       ('n', 4.472, 0, 1, 1),
       ('𝜃', 5.028, -0.406, 0.7, 0.7),
-      ('\u2061', 5.413, 0, 1, 1),
+      ('\u2061#0', 5.413, 0, 1, 1),
       ('𝐿', 5.579, 0, 1, 1),
       ('(', 6.26, 0, 1, 1),
       ('𝜃', 6.649, 0, 1, 1),
@@ -484,7 +485,7 @@ const Map<String, _Drawing> _drawings = <String, _Drawing>{
       ('l', 8.843, 0, 1, 1),
       ('o', 9.121, 0, 1, 1),
       ('g', 9.621, 0, 1, 1),
-      ('\u2061', 10.121, 0, 1, 1),
+      ('\u2061#0', 10.121, 0, 1, 1),
       ('𝑝', 10.288, 0, 1, 1),
       ('𝑖', 10.791, -0.394, 0.7, 0.7),
     ],
