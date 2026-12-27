@@ -1066,10 +1066,13 @@ MathBox _layoutCdMatrix({
   final double scale = scaleForStyle(currentStyle, constants) * fontScale;
   final double axisEm = (constants.axisHeight / upem) * scale;
   final TexMathStyle labelStyle = subscriptStyle(currentStyle);
-  final double minHorizArrowEm = 2.2 * scale;
-  final double minVertArrowEm = 2.2 * scale;
-  final double hGapEm = 0.25 * scale;
-  final double vGapEm = 0.20 * scale;
+  final double labelPadEm =
+      LayoutDefaults.cdLabelPaddingEm *
+      scaleForStyle(labelStyle, constants) *
+      fontScale;
+  final double minHorizArrowEm = LayoutDefaults.cdMinArrowWidthEm * scale;
+  final double minVertArrowEm = LayoutDefaults.cdMinArrowHeightEm * scale;
+  final double gapEm = LayoutDefaults.cdGapEm * scale;
 
   // Normalize odd CD directive rows so vertical arrows map cleanly under even
   // vertex columns (`0, 2, 4, ...`).
@@ -1150,7 +1153,7 @@ MathBox _layoutCdMatrix({
         );
         final double targetW = math.max(
           minHorizArrowEm,
-          labelMaxW + 0.8 * scale,
+          labelMaxW + labelPadEm,
         );
         if (targetW > colWidths[c]) {
           colWidths[c] = targetW;
@@ -1161,6 +1164,7 @@ MathBox _layoutCdMatrix({
           mathTable: mathTable,
           delimiter: String.fromCharCode(dir.codePoint),
           targetSpanEm: minVertArrowEm,
+          exactSize: true,
           atomClass: TexMathAtomClass.rel,
           scale: scale,
           span: cell.span,
@@ -1200,8 +1204,16 @@ MathBox _layoutCdMatrix({
   final List<double> rowDepths = List<double>.filled(rowCount, 0.0);
 
   for (int r = 0; r < rowCount; r++) {
-    double maxH = 0.0;
-    double maxD = 0.0;
+    final bool isArrowRow = parsedCells[r].any(
+      (_CdCellData? data) => data?.isVertical ?? false,
+    );
+    double maxH = isArrowRow
+        ? 0.0
+        : (node.rows[r].length > 1
+                  ? LayoutDefaults.cdJoinedRowHeightEm
+                  : LayoutDefaults.cdRowHeightEm) *
+              scale;
+    double maxD = isArrowRow ? 0.0 : LayoutDefaults.cdRowDepthEm * scale;
     for (int c = 0; c < colCount; c++) {
       final _CdCellData? data = parsedCells[r][c];
       if (data != null) {
@@ -1263,6 +1275,7 @@ MathBox _layoutCdMatrix({
             mathTable: mathTable,
             delimiter: String.fromCharCode(data.codePoint),
             targetSpanEm: spanTarget,
+            exactSize: true,
             atomClass: TexMathAtomClass.rel,
             scale: scale,
             span: node.span,
@@ -1344,7 +1357,7 @@ MathBox _layoutCdMatrix({
   double cursorX = leftPad;
   for (int c = 0; c < colCount; c++) {
     if (c > 0) {
-      cursorX += hGapEm;
+      cursorX += gapEm;
     }
     colX[c] = cursorX;
     cursorX += colWidths[c];
@@ -1355,7 +1368,7 @@ MathBox _layoutCdMatrix({
   final List<double> rowBaselinesTopDown = List<double>.filled(rowCount, 0.0);
   for (int r = 0; r < rowCount; r++) {
     if (r > 0) {
-      cursorTop -= math.max(0.0, vGapEm + (node.rowSpacings[r] ?? 0.0) * scale);
+      cursorTop -= math.max(0.0, gapEm + (node.rowSpacings[r] ?? 0.0) * scale);
     }
     cursorTop -= rowHeights[r];
     rowBaselinesTopDown[r] = cursorTop;

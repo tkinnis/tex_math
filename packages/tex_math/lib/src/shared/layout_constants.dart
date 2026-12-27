@@ -101,11 +101,27 @@ abstract final class LayoutDefaults {
   /// `\bbox` border rule width ratio when `border` specifies no thickness.
   static const double bboxDefaultBorderEm = 0.05;
 
-  /// CD commutative diagram minimum horizontal/vertical arrow span (`2.0em`).
-  static const double cdMinArrowLengthEm = 2.0;
+  /// Least width of a horizontal arrow in a `CD` diagram (`2.75em`).
+  static const double cdMinArrowWidthEm = 2.75;
 
-  /// CD commutative diagram padding around label glyphs (`0.25em`).
-  static const double cdLabelPaddingEm = 0.25;
+  /// Least height of a vertical arrow in a `CD` diagram (`1.75em`).
+  static const double cdMinArrowHeightEm = 1.75;
+
+  /// How much longer than its label a horizontal arrow of a `CD` diagram is, in
+  /// ems of the label (`0.67em`).
+  static const double cdLabelPaddingEm = 0.67;
+
+  /// Gap between the rows and between the columns of a `CD` diagram (`0.5em`).
+  static const double cdGapEm = 0.5;
+
+  /// Least height of a row of objects in a `CD` diagram (`0.75em`).
+  static const double cdRowHeightEm = 0.75;
+
+  /// Least height of a row whose objects are joined by arrows (`0.85em`).
+  static const double cdJoinedRowHeightEm = 0.85;
+
+  /// Least depth of a row of objects in a `CD` diagram (`0.25em`).
+  static const double cdRowDepthEm = 0.25;
 
   /// Prooftree inference rule horizontal padding (`0.2em`).
   static const double prooftreePaddingEm = 0.2;

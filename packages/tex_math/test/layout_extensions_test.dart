@@ -31,6 +31,50 @@ void main() {
       expect(svg, isNot(contains('<text')));
     });
 
+    test('spaces a commutative diagram as MathJax does', () {
+      const double tolerance = 0.015;
+      DisplayList draw(String body) =>
+          engine.render('\\begin{CD} $body \\end{CD}').displayList;
+      GlyphItem object(DisplayList list, String letter) => list.items
+          .whereType<GlyphItem>()
+          .firstWhere((GlyphItem g) => g.codePoint == letter.runes.single);
+      double widthOf(String formula) =>
+          engine.render(formula).displayList.metrics.widthEm;
+
+      // The width, height and depth of each diagram in the oracle.
+      <String, (double, double, double)>{
+        'A': (0.75, 0.75, 0.25),
+        'A @>>> B': (5.259, 0.8, 0.3),
+        'A @= B': (5.259, 0.8, 0.3),
+        'A @. B': (2.509, 0.8, 0.3),
+        r'A \\ B': (0.759, 1.5, 1.0),
+        r'A \\ @VVV \\ B': (0.759, 2.625, 2.125),
+        r'A \\ @| \\ B': (0.759, 2.792, 2.292),
+      }.forEach((String body, (double, double, double) box) {
+        final DisplayMetrics metrics = draw(body).metrics;
+        expect(metrics.widthEm, closeTo(box.$1, tolerance), reason: body);
+        expect(metrics.heightEm, closeTo(box.$2, tolerance), reason: body);
+        expect(metrics.depthEm, closeTo(box.$3, tolerance), reason: body);
+      });
+
+      final DisplayList square = draw(r'A @>f>> B \\ @VgVV @VVhV \\ C @>>k> D');
+      final GlyphItem a = object(square, '𝐴');
+      final GlyphItem b = object(square, '𝐵');
+      final GlyphItem c = object(square, '𝐶');
+      expect(b.xEm - a.xEm, closeTo(4.54, tolerance));
+      expect(a.yEm - c.yEm, closeTo(3.851, tolerance));
+
+      // A long label makes its arrow longer, by the same amount on each side.
+      const String label = 'abcdefghabcdefgh';
+      expect(
+        object(draw('A @>{$label}>> B'), '𝐵').xEm,
+        closeTo(
+          0.75 + 0.5 + 0.7 * 0.67 + widthOf('\\scriptstyle $label') + 0.5,
+          tolerance,
+        ),
+      );
+    });
+
     test('lays out bbox padding, background fill, and border rules', () {
       final RenderResult result = engine.render(
         r'\bbox[5px,border:2px solid red,yellow]{x+1}',
