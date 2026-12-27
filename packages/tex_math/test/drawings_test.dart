@@ -12,8 +12,8 @@ const double _toleranceEm = 0.005;
 /// A glyph is named by its character, followed by `#` and its number in the
 /// font when it is not the character's own glyph, and by the number alone when
 /// it is a piece of a stretched arrow. The invisible sign between a function and
-/// its argument, U+2061, has glyph 0. A frame is a rule that is not filled, and
-/// either names a colour of its own.
+/// its argument, U+2061, has glyph 0. A frame is a rule that is not filled. A
+/// colour of its own follows the name of anything drawn.
 typedef _Item = (String what, double xEm, double yEm, double a, double b);
 
 typedef _Drawing = ({(double, double, double) size, List<_Item> items});
@@ -32,6 +32,9 @@ void main() {
     engine = TexMathEngine(font: font);
   });
 
+  String colored(String what, int? color) =>
+      color == null ? what : '$what ${color.toRadixString(16)}';
+
   _Item describe(DisplayItem item) {
     switch (item) {
       case GlyphItem():
@@ -41,17 +44,21 @@ void main() {
             ? ''
             : String.fromCharCode(item.codePoint);
         return (
-          isOwn ? character : '$character#${item.glyphId}',
+          colored(
+            isOwn ? character : '$character#${item.glyphId}',
+            item.customColor,
+          ),
           item.xEm,
           item.yEm,
           item.scaleX,
           item.scaleY,
         );
       case RuleItem():
-        final String kind = item.strokeWidthEm == null ? 'rule' : 'frame';
-        final int? color = item.customColor;
         return (
-          color == null ? kind : '$kind ${color.toRadixString(16)}',
+          colored(
+            item.strokeWidthEm == null ? 'rule' : 'frame',
+            item.customColor,
+          ),
           item.xEm,
           item.yEm,
           item.widthEm,
@@ -59,7 +66,7 @@ void main() {
         );
       case TextItem():
         return (
-          'text ${item.run.text}',
+          colored('text ${item.run.text}', item.customColor),
           item.xEm,
           item.yEm,
           item.widthEm,
@@ -114,7 +121,7 @@ void main() {
     expect(
       <String>{
         for (final File file in directory.listSync().whereType<File>())
-          file.uri.pathSegments.last,
+          if (file.path.endsWith('.tex')) file.uri.pathSegments.last,
       },
       <String>{for (final String name in _drawings.keys) '$name.tex'},
     );
