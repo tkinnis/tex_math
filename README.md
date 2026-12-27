@@ -103,6 +103,31 @@ R(\theta) = \begin{pmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta 
 \ce{N2 + 3H2 <=> 2NH3}
 ```
 
+**Reaction and Units** — Two rows without an environment, a label over a reaction arrow, and a unit with a raised power:
+
+![Reaction and units rendered by tex_math](doc/images/showcase_reaction_units.svg)
+
+```tex
+\ce{CaCO3 ->[\Delta] CaO + CO2 ^} \\[6pt] \Delta H = \pu{178 kJ mol-1}
+```
+
+## Text, Rows, Boxes, and Chemistry
+
+Beyond fractions, roots, and matrices, these are drawn as MathJax draws them:
+
+| To draw | Write |
+| :--- | :--- |
+| Rows without an environment, 6pt apart | `a = b \\[6pt] c = d` |
+| A name with commands in it, and a label under it | `\operatorname{arg\,min}_{\theta} L(\theta)`, `\underset{x}{\operatorname{argmin}}` |
+| Dashed lines in a table | `\begin{array}{c:c} a & b \\ \hdashline c & d \end{array}` |
+| A filled rule, and raised, lowered, or centred content | `\rule{2em}{0.5ex}`, `\raise 4pt {b}`, `\lower 4pt {c}`, `\vcenter{\frac{b}{c}}` |
+| Mathematics in a coloured box, between dollars | `\colorbox{yellow}{$x^2$}` |
+| A reaction with a label over its arrow, and a hydrate | `\ce{A ->[H2O] B}`, `\ce{CuSO4*5H2O}` |
+| A quantity with its unit, and a unit as a fraction | `\pu{1.2e3 kJ mol-1}`, `\pu{kJ//mol}` |
+| Text in another script | `\text{损失函数} = -\sum_i y_i \log p_i` |
+
+Text in a script that the math font lacks, such as Chinese, is drawn in the platform's fonts by the Flutter widgets and in the viewer's serif font in SVG. The API manual describes [how its width is found](doc/API_MANUAL.md#text-outside-the-math-font) and [where chemistry differs from MathJax](doc/API_MANUAL.md#chemistry-and-units).
+
 ## Highlights
 
 * **Pure-Dart Core Engine**: A deterministic five-stage pipeline tokenizes TeX, expands macros across all 42 MathJax packages, builds an immutable syntax tree, applies TeX Appendix G layout rules, and emits a flat display list with SVG, Presentation MathML, and spoken-text exporters. The core library depends strictly on `package:meta` with zero Flutter, DOM, or I/O imports.
@@ -113,7 +138,7 @@ R(\theta) = \begin{pmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta 
 
 ## Display Lists & Box Metrics
 
-The layout engine produces a flat display list containing positioned glyph items, horizontal and vertical rules, and semantic anchor points measured in em units relative to the baseline. You can serialize any display list directly to standalone SVG XML or paint its cached glyph paths on a Flutter canvas.
+The layout engine produces a flat display list containing positioned glyph items, text that the math font lacks, horizontal and vertical rules, and semantic anchor points, measured in em units relative to the baseline. You can serialize any display list directly to standalone SVG XML or paint it on a Flutter canvas.
 
 | Display List Sample (`\frac{a + b}{c - d}`) | Display Metrics Box Model (`\sum_{i=1}^{n} x_i`) |
 | :---: | :---: |

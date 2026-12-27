@@ -100,6 +100,31 @@ R(\theta) = \begin{pmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta 
 \ce{N2 + 3H2 <=> 2NH3}
 ```
 
+**Reaction and Units** — Two rows without an environment, a label over a reaction arrow, and a unit with a raised power:
+
+![Reaction and units rendered by tex_math](https://raw.githubusercontent.com/tkinnis/tex_math/main/doc/images/showcase_reaction_units.svg)
+
+```tex
+\ce{CaCO3 ->[\Delta] CaO + CO2 ^} \\[6pt] \Delta H = \pu{178 kJ mol-1}
+```
+
+## Text, Rows, Boxes, and Chemistry
+
+Beyond fractions, roots, and matrices, these are drawn as MathJax draws them:
+
+| To draw | Write |
+| :--- | :--- |
+| Rows without an environment, 6pt apart | `a = b \\[6pt] c = d` |
+| A name with commands in it, and a label under it | `\operatorname{arg\,min}_{\theta} L(\theta)`, `\underset{x}{\operatorname{argmin}}` |
+| Dashed lines in a table | `\begin{array}{c:c} a & b \\ \hdashline c & d \end{array}` |
+| A filled rule, and raised, lowered, or centred content | `\rule{2em}{0.5ex}`, `\raise 4pt {b}`, `\lower 4pt {c}`, `\vcenter{\frac{b}{c}}` |
+| Mathematics in a coloured box, between dollars | `\colorbox{yellow}{$x^2$}` |
+| A reaction with a label over its arrow, and a hydrate | `\ce{A ->[H2O] B}`, `\ce{CuSO4*5H2O}` |
+| A quantity with its unit, and a unit as a fraction | `\pu{1.2e3 kJ mol-1}`, `\pu{kJ//mol}` |
+| Text in another script | `\text{损失函数} = -\sum_i y_i \log p_i` |
+
+The API manual lists [where chemistry differs from MathJax](https://github.com/tkinnis/tex_math/blob/main/doc/API_MANUAL.md#chemistry-and-units).
+
 ## Core API Reference
 
 Import `package:tex_math/tex_math.dart` to access the engine, font decoder, options, budgets, layout display lists, exporters, and typed errors.
@@ -166,7 +191,30 @@ Pass `const MathFont.stub()` in unit tests that exercise parsing or layout struc
 
 Pass `fontSize` (default 16.0), `colors`, and an accessible `title` to `toSvg()` when customizing SVG output.
 
-Text that the math font has no glyphs for, such as Chinese inside `\text`, becomes a `TextItem`. SVG writes it as `<text>` in the viewer's serif font, fitted to the width that layout reserved, so its shapes depend on the viewer. That width is an estimate (1 em for a full-width character, 0.6 em for any other) unless you pass `measureText` to `render`, `layout`, or `renderToSvg`.
+#### Text Outside the Math Font
+
+Text that the math font has no glyphs for, such as Chinese inside `\text`, becomes a `TextItem`. SVG writes it as `<text>` in the viewer's serif font, fitted to the width that layout reserved, so its shapes depend on the viewer.
+
+The width is an estimate (1 em for a full-width character, 0.6 em for any other) unless you pass `measureText` to `render`, `layout`, or `renderToSvg`. It returns the width of a run as a multiple of its font size, or `null` to keep the estimate:
+
+```dart
+import 'package:tex_math/tex_math.dart';
+
+/// Renders [source] for a viewer whose serif font sets Thai letters 0.5 em wide.
+String renderThai(TexMathEngine engine, String source) {
+  return engine.renderToSvg(
+    source,
+    measureText: (TexMathTextRun run) {
+      final bool isThai = run.text.runes.every(
+        (int character) => character >= 0x0E00 && character <= 0x0E7F,
+      );
+      return isThai ? run.text.length * 0.5 : null;
+    },
+  );
+}
+```
+
+If you walk `DisplayList.items` yourself, draw each `TextItem` in a font that has its characters, with its baseline starting at (`xEm`, `yEm`), at the size `sizeEm`, and no wider than `widthEm`.
 
 ### Error Diagnostics (`TexMathError`)
 

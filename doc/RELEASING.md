@@ -27,6 +27,7 @@ The lockstep invariant ensures that every `tex_math_flutter` release pins the ex
 2. Update `tex_math: ^X.Y.Z` under `dependencies:` in `packages/tex_math_flutter/pubspec.yaml` (internal `publish_to: none` workspace pubspecs in `pubspec.yaml`, `studio/pubspec.yaml`, and `packages/tex_math_flutter/example/pubspec.yaml` remain `any`).
 3. Prepend a `## X.Y.Z` release section to both [`packages/tex_math/CHANGELOG.md`](../packages/tex_math/CHANGELOG.md) and [`packages/tex_math_flutter/CHANGELOG.md`](../packages/tex_math_flutter/CHANGELOG.md) summarizing user-visible changes.
 4. Run `flutter pub get` at the repository root to refresh workspace resolution.
+5. Compare the pictures with what the release draws. `packages/*/screenshots/*.png` are copies of the files of the same name in `packages/tex_math_flutter/test/goldens/`, so copy a golden again after it changes. `dart run tool/generate_doc_images.dart` writes the SVGs in `doc/images/`. `doc/images/studio_*.png` are captures of the studio window: take them again when the corpus counts in its sidebar, its controls, or the formulas in them change.
 
 ### Step 2: Run All Verification Gates
 

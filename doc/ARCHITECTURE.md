@@ -37,7 +37,7 @@ flowchart LR
 | **2. Macro Expander** | `parser/macros.dart` | Expands `\newcommand`, `\renewcommand`, `\providecommand`, `\def`/`\gdef`/`\edef`/`\xdef`, `\let`, `\newenvironment`, `\renewenvironment`, and `TexMathOptions.macros` on demand inside cumulative token and depth limits. |
 | **3. AST Parser & Registry** | `parser/parser.dart`, `parser/package_registry.dart` | Tracks all 42 MathJax `4.1.3` packages, resolves synchronous `\require` calls against `requireAllowlist`, pre-parses matrix column separators, and builds an immutable 16-variant `MathNode` tree. |
 | **4. Appendix G Layout** | `layout/layout_engine.dart` | Applies TeX math styles, atom spacing rules, and OpenType math table geometry to construct positioned box trees without importing any parser module. |
-| **5. Display List & Exporters** | `display_list.dart`, `export/` | Flattens boxes into positioned glyph, rule, and anchor items with break hints, then exports SVG XML, Presentation MathML, or spoken text via `RenderResult`. |
+| **5. Display List & Exporters** | `display_list.dart`, `export/` | Flattens boxes into positioned glyph, text, rule, and anchor items with break hints, then exports SVG XML, Presentation MathML, or spoken text via `RenderResult`. |
 
 ### Stage 1: Tokenizer
 
@@ -181,5 +181,5 @@ flowchart LR
 
 * **Dart 3 Sealed Class Hierarchies**: Using sealed hierarchies for `MathNode`, `DisplayItem`, `PathCommand`, and `TexMathError` enforces compile-time exhaustiveness across layout, exporters, and Flutter painting without runtime type casts.
 * **Pure-Dart OpenType Parser vs. Native FFI**: Avoiding C or Rust bindings eliminates native build chains, guarantees identical behavior across mobile, desktop, web, and Dart CLI targets, and keeps font decoding isolate-safe.
-* **Glyph-ID Display Lists vs. `TextPainter`**: Platform text shapers cannot address unencoded OpenType `MATH` glyph IDs or assembly pieces and differ across operating systems; cached vector paths guarantee identical cross-platform geometry and zero-relayout recoloring.
+* **Glyph-ID Display Lists vs. `TextPainter`**: Platform text shapers cannot address unencoded OpenType `MATH` glyph IDs or assembly pieces and differ across operating systems; cached vector paths guarantee identical cross-platform geometry and zero-relayout recoloring. Text that the math font lacks is the exception: it has no math glyph IDs, so a platform font draws it, within a width that layout fixes.
 * **Lockstep Packages in a Dart Workspace**: Splitting pure-Dart `tex_math` (`meta` only) from `tex_math_flutter` enforces SDK boundaries at compile time while keeping versions synchronized via `tool/check_versions.dart`.

@@ -44,6 +44,12 @@ void main(List<String> args) {
       tex: r'\ce{N2 + 3H2 <=> 2NH3}',
       title: 'tex_math Showcase: Chemistry (mhchem)',
     ),
+    'doc/images/showcase_reaction_units.svg': _buildShowcaseSvg(
+      engine,
+      tex:
+          r'\ce{CaCO3 ->[\Delta] CaO + CO2 ^} \\[6pt] \Delta H = \pu{178 kJ mol-1}',
+      title: 'tex_math Showcase: Reaction and Units',
+    ),
   };
 
   final Directory imageDir = Directory('doc/images');

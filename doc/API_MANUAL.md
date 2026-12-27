@@ -182,10 +182,67 @@ The bundled math font holds Latin and Greek letters, but no Cyrillic, Chinese, A
 * **Width**: `TexMathTextMeasurer` (`double? Function(TexMathTextRun run)`) returns the advance of a run as a multiple of its font size. Pass one as `measureText` whenever the font that will draw the text is known. Without it layout uses the estimate MathJax uses outside a browser: 1 em for a full-width character and 0.6 em for any other.
 * **SVG**: `toSvg()` writes a run as a `<text>` element with `font-family="serif"`. The document does not contain the glyphs, so the viewer's own font decides their shapes, and `textLength` with `lengthAdjust="spacingAndGlyphs"` makes them fill exactly the reserved width. Nothing overlaps, but a poor estimate stretches or squeezes the text.
 * **Flutter**: `TexMath` and `TexMathIsolateLayouter` measure and draw runs in the platform's fonts without any setup.
+* **Your own renderer**: A `switch` over `DisplayItem` handles `TextItem` beside the other three. Draw `run.text` in a font that has its characters, with its baseline starting at (`xEm`, `yEm`), at the size `sizeEm`, and no wider than `widthEm`.
+
+```dart
+import 'package:tex_math/tex_math.dart';
+
+/// The text of [list] that has to be drawn in a font other than the math font.
+List<String> textOutsideMathFont(DisplayList list) {
+  return <String>[
+    for (final DisplayItem item in list.items)
+      ...switch (item) {
+        TextItem(:final TexMathTextRun run) => <String>[run.text],
+        GlyphItem() || RuleItem() || AnchorItem() => const <String>[],
+      },
+  ];
+}
+
+/// Renders [source] with the widths that [advances] gives, in ems per
+/// character, and an estimate for characters it does not have.
+RenderResult renderMeasured(
+  TexMathEngine engine,
+  String source,
+  Map<int, double> advances,
+) {
+  return engine.render(
+    source,
+    measureText: (TexMathTextRun run) {
+      double width = 0.0;
+      for (final int character in run.text.runes) {
+        final double? advance = advances[character];
+        if (advance == null) {
+          return null;
+        }
+        width += advance;
+      }
+      return width;
+    },
+  );
+}
+```
+
+### Rows, Rules, and Boxes
+
+* **Rows**: `\\` outside an environment starts a new row, as in `a = b \\ c = d`, and each row is centred. Inside an environment `\\[6pt]` adds 6pt to the gap below the row, and a negative length narrows it. Outside an environment the gap is 2pt, and `\\[6pt]` makes it 6pt instead. The lengths of `\\[length]`, `\rule`, `\raise`, and `\lower` take the units `em`, `ex`, `pt`, `pc`, `px`, `in`, `cm`, `mm`, and `mu`, with ten points to the em, as in MathJax.
+* **Rules**: `\rule{2em}{0.5ex}` is a filled rectangle on the baseline, and `\rule[-1ex]{2em}{0.5ex}` starts 1ex below it. `\strut` and `\mathstrut` draw nothing and have a height and depth, so that boxes around different letters are equally tall.
+* **Moved content**: `\raise 4pt {b}` and `\lower 4pt {c}` move the next item off the baseline, and `\vcenter{...}` centres its content on the axis of the formula.
+* **Boxes**: `\colorbox{yellow}{...}`, `\fcolorbox{red}{white}{...}`, and `\fbox{...}` hold text, in which `$...$` sets mathematics, as in `\colorbox{yellow}{$x^2$}`. `\boxed{x^2}` holds mathematics.
+* **Dashed lines**: `:` in the columns of an `array` and `\hdashline` between its rows draw dashes, as in `\begin{array}{c:c} a & b \\ \hdashline c & d \end{array}`.
 
 ### Chemistry and Units
 
-`\ce` and `\pu` follow the results of the mhchem input syntax in MathJax, with these differences:
+`\ce` and `\pu` follow the results of the mhchem input syntax in MathJax:
+
+| Source | Drawn |
+| :--- | :--- |
+| `\ce{A ->[H2O][\Delta] B}` | An arrow with H₂O above it and Δ below it. Labels are read as chemistry. |
+| `\ce{A ->T[heat] B}`, `\ce{A ->C[H+] B}` | A label read as text, and one read as chemistry. |
+| `\ce{CuSO4*5H2O}` | A hydrate, with a centred dot before the 5. |
+| `\pu{1.2e3 kJ mol-1}` | 1.2 · 10³ kJ mol⁻¹ |
+| `\pu{kJ//mol}` | A fraction, kJ over mol. `\pu{kJ/mol}` keeps the slash on the line. |
+
+These details differ from MathJax:
 
 * The arrows, the dashed bond (`\bond{~}`), and the arrows of `<=>>` and `<<=>` are glyphs of the math font. The font has no pair of harpoons of unequal length, so the last two are an arrow over a shorter one that keeps its length under a wide label, and without a label they are shorter than the other arrows.
 * `//` in `\pu` sets a fraction inside braces too. In `\pu{{kJ//mol}}`, where the braces hold the whole unit, MathJax prints the two slashes.

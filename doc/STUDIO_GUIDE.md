@@ -6,7 +6,7 @@
 
 ## 1. Visual Comparison Modes
 
-The top toolbar switches between three comparison views (`Side-by-Side`, `Pixel Diff`, and `Curtain Diff`) while quick-select preset chips and the live `TeX Source` field update every pane immediately. Toggling display mode (`Display` vs. `Inline`), changing theme brightness, editing the expression, or switching diff targets invalidates any previous raster capture automatically so stale images never linger across comparisons.
+The top toolbar switches between three comparison views (`Side-by-Side`, `Pixel Diff`, and `Curtain Diff`) while quick-select preset chips (among them rows, a dashed table, Chinese text, a labelled reaction, a unit, and a coloured box) and the live `TeX Source` field update every pane immediately. Toggling display mode (`Display` vs. `Inline`), changing theme brightness, editing the expression, or switching diff targets invalidates any previous raster capture automatically so stale images never linger across comparisons.
 
 ### Side-by-Side Mode
 
@@ -30,7 +30,7 @@ Curtain Diff mode overlays two captured panes behind an interactive vertical div
 
 ## 2. Corpus Browser & Keyboard Navigation
 
-The collapsible left sidebar loads all 401 `.tex` corpus fixtures and `corpus/expectations.json` metadata off the UI thread while starting immediately with embedded fallback presets. Use the search box, tier dropdown, acceptance filter (All, Accepted, or Refused), and grouping menu (By Tier, By Package, or By Acceptance) to narrow down test cases.
+The collapsible left sidebar loads all 401 `.tex` corpus fixtures and `corpus/expectations.json` metadata off the UI thread while starting immediately with embedded fallback presets. Use the search box, tier dropdown, acceptance filter (All, Accepted, or Refused), and grouping menu (By Tier, By Package, or By Acceptance) to narrow down test cases. The **Drawings** tier holds 23 formulas whose every glyph, rule, and text is also checked by a test, so you can look at each construct that the test names.
 
 Selecting or focusing any corpus entry enables full **keyboard navigation** through the visible list:
 

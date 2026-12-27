@@ -4,7 +4,7 @@
 
 Flutter math rendering widgets, Material `ColorScheme` theming, bundled `NewCMMath-Regular.otf` (8.1.1) font assets, cached vector glyph painting, baseline-aligned inline spans, copy-as-LaTeX selection, and persistent background isolate layout for `tex_math`.
 
-All parsing and OpenType `MATH` layout runs synchronously in pure Dart via `tex_math` with zero WebViews or JavaScript bridges, while glyph paths and worker-isolate layouts keep Flutter frames smooth across theme changes and equation-heavy views.
+All parsing and OpenType `MATH` layout runs synchronously in pure Dart via `tex_math` with zero WebViews or JavaScript bridges, while cached glyph paths and worker-isolate layouts keep Flutter frames smooth across theme changes and equation-heavy views.
 
 ## Installation
 
@@ -61,7 +61,7 @@ Font sizes resolve from the widget text style, `TexMathTheme`, `DefaultTextStyle
 
 ## Rendered Examples
 
-`TexMath` and `TexMathSpan` paint the exact pure-Dart vector layouts below onto Flutter's canvas using cached glyph paths and OpenType math typography.
+`TexMath` and `TexMathSpan` paint the pure-Dart vector layouts below onto Flutter's canvas using cached glyph paths and OpenType math typography.
 
 **Gaussian Integral** — Display limits, optical scripts, fractions, and stretchy square roots:
 
@@ -82,6 +82,12 @@ Font sizes resolve from the widget text style, `TexMathTheme`, `DefaultTextStyle
 **Chemical Equilibrium (`mhchem`)** — Stoichiometric coefficients, upright formulas, and equilibrium arrows:
 
 ![Chemical equilibrium rendered by tex_math](https://raw.githubusercontent.com/tkinnis/tex_math/main/doc/images/showcase_chemistry.svg)
+
+**Reaction and Units** — Two rows without an environment, a label over a reaction arrow, and a unit with a raised power:
+
+![Reaction and units rendered by tex_math](https://raw.githubusercontent.com/tkinnis/tex_math/main/doc/images/showcase_reaction_units.svg)
+
+The [tex_math README](https://pub.dev/packages/tex_math) lists the source of each formula and more that you can write.
 
 ## Widgets, Theming & Performance API
 
@@ -111,7 +117,27 @@ Both `TexMath` and `TexMathSpan` accept the shared widget parameters below:
 | `semanticsLabel` / `selectable` | `String?` / `bool?` | Override generated spoken-text semantics or toggle `"copy as LaTeX"` selection handling (`bool` defaulting to `true` on `TexMath`, nullable `bool?` on `TexMathSpan` inheriting ancestor `SelectionArea`). |
 | `onLinkTap` | `ValueChanged<String>?` | Callback invoked when a safe `\href` link is tapped; shows `SystemMouseCursors.click` on hover without interrupting drag selection. |
 
-Text that the math font has no glyphs for, such as Chinese inside `\text`, is measured and drawn in the platform's own fonts. When you lay out a formula yourself for `TexMath.displayList`, pass `measureText: measureTexMathTextRun` to `TexMathEngine.render` or `layout` so that it gets its real width.
+### Text in the Platform's Fonts
+
+Text that the math font has no glyphs for, such as Chinese inside `\text`, is measured and drawn in the platform's own fonts. `TexMath`, `TexMathSpan`, and `TexMathIsolateLayouter` need no setup:
+
+```dart
+const TexMath(r'\text{损失函数} = -\sum_i y_i \log p_i')
+```
+
+When you lay out a formula yourself for `TexMath.displayList`, pass `measureText: measureTexMathTextRun` so that such text gets its real width. It needs the UI isolate:
+
+```dart
+Widget buildPreparedFormula(TexMathEngine engine, String source) {
+  final RenderResult result = engine.render(
+    source,
+    measureText: measureTexMathTextRun,
+  );
+  return TexMath.displayList(result.displayList);
+}
+```
+
+`TexMath` measures such text again when the platform's fonts change, for example when a web font finishes loading. If you use a `TexMathIsolateLayouter` without a widget, call its `evictMeasuredText` then.
 
 ### Theming, Selection & Font Caching
 
