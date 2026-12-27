@@ -443,11 +443,10 @@ void main() {
         }
       }
       expect(glyph(r'\raise1em{x}^2', '𝑥').yEm, closeTo(1, 1e-9));
-      // In `\vcenter` only a single character is measured as if it had not
-      // moved.
+      // The scripts of `\vcenter` follow the box where it stands.
       expect(
-        glyph(r'\vcenter{b}^2', '2').yEm,
-        closeTo(glyph('b^2', '2').yEm, 1e-9),
+        glyph(r'\vcenter{(}_2', '2').yEm,
+        lessThan(glyph('(_2', '2').yEm - 0.1),
       );
       expect(
         glyph(r'\vcenter{\frac{a}{b}}^2', '2').yEm,

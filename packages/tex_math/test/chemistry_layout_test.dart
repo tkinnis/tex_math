@@ -96,14 +96,14 @@ void main() {
         ('⋅', 1.50, 0.00, 1.0),
         ('1', 2.00, 0.00, 1.0),
         ('0', 2.50, 0.00, 1.0),
-        ('3', 3.00, 0.42, _script),
+        ('3', 3.00, 0.36, _script),
         ('k', 3.74, 0.00, 1.0),
         ('J', 4.26, 0.00, 1.0),
         ('m', 4.95, 0.00, 1.0),
         ('o', 5.78, 0.00, 1.0),
         ('l', 6.28, 0.00, 1.0),
-        ('−', 6.56, 0.44, _script),
-        ('1', 7.11, 0.44, _script),
+        ('−', 6.56, 0.36, _script),
+        ('1', 7.11, 0.36, _script),
       ]);
     });
 
@@ -167,21 +167,21 @@ void main() {
         ('S', 0.00, 0.00, 1.0),
         ('O', 0.56, 0.00, 1.0),
         ('4', 1.33, -0.25, _script),
-        ('2', 1.74, 0.47, _script),
-        ('−', 2.09, 0.47, _script),
+        ('2', 1.74, 0.36, _script),
+        ('−', 2.09, 0.36, _script),
       ]);
     });
 
     test('align the mass and atomic numbers of a nuclide on the right', () {
       expectDrawn(r'\ce{^{227}_{90}Th+}', const <_Placed>[
-        ('2', -0.03, 0.47, _script),
-        ('2', 0.32, 0.47, _script),
-        ('7', 0.67, 0.47, _script),
-        ('9', 0.32, -0.25, _script),
-        ('0', 0.67, -0.25, _script),
+        ('2', -0.03, 0.36, _script),
+        ('2', 0.32, 0.36, _script),
+        ('7', 0.67, 0.36, _script),
+        ('9', 0.32, -0.28, _script),
+        ('0', 0.67, -0.28, _script),
         ('T', 1.08, 0.00, 1.0),
         ('h', 1.80, 0.00, 1.0),
-        ('+', 2.36, 0.47, _script),
+        ('+', 2.36, 0.36, _script),
       ]);
     });
 
@@ -238,9 +238,9 @@ void main() {
     test('keep a slash in a superscript, and beside more in a subscript', () {
       expectDrawn(r'\ce{A^{1/2}}', const <_Placed>[
         ('A', 0.00, 0.00, 1.0),
-        ('1', 0.75, 0.47, _script),
-        ('/', 1.10, 0.47, _script),
-        ('2', 1.45, 0.47, _script),
+        ('1', 0.75, 0.36, _script),
+        ('/', 1.10, 0.36, _script),
+        ('2', 1.45, 0.36, _script),
       ]);
       expectDrawn(r'\ce{A_{1/2,3}}', const <_Placed>[
         ('A', 0.00, 0.00, 1.0),
@@ -289,11 +289,11 @@ void main() {
     test('keep a decimal number in a script together', () {
       expectDrawn(r'\ce{A^{12.34}}', const <_Placed>[
         ('A', 0.00, 0.00, 1.0),
-        ('1', 0.75, 0.47, _script),
-        ('2', 1.10, 0.47, _script),
-        ('.', 1.45, 0.47, _script),
-        ('3', 1.64, 0.47, _script),
-        ('4', 1.99, 0.47, _script),
+        ('1', 0.75, 0.36, _script),
+        ('2', 1.10, 0.36, _script),
+        ('.', 1.45, 0.36, _script),
+        ('3', 1.64, 0.36, _script),
+        ('4', 1.99, 0.36, _script),
       ]);
       expectDrawn(r'\ce{A_{12,5}}', const <_Placed>[
         ('A', 0.00, 0.00, 1.0),
@@ -429,14 +429,14 @@ void main() {
         ('O', 0.00, 0.00, 1.0),
         ('C', 0.78, 0.00, 1.0),
         ('O', 1.50, 0.00, 1.0),
-        ('∙', 2.32, 0.47, _script),
-        ('−', 2.71, 0.47, _script),
+        ('∙', 2.32, 0.36, _script),
+        ('−', 2.71, 0.36, _script),
       ]);
       expectDrawn(r'\ce{Fe^{II}2}', const <_Placed>[
         ('F', 0.00, 0.00, 1.0),
         ('e', 0.65, 0.00, 1.0),
-        ('I', 1.10, 0.47, _script),
-        ('I', 1.35, 0.47, _script),
+        ('I', 1.10, 0.36, _script),
+        ('I', 1.35, 0.36, _script),
         ('2', 1.66, -0.25, _script),
       ]);
     });
@@ -510,11 +510,11 @@ void main() {
         ('A', 0.00, 0.00, 1.0),
         ('F', 1.53, 0.72, _script),
         ('e', 1.99, 0.72, _script),
-        ('3', 2.30, 1.04, _scriptScript),
-        ('+', 2.55, 1.04, _scriptScript),
-        ('S', 1.30, -0.84, _script),
-        ('O', 1.69, -0.84, _script),
-        ('4', 2.24, -1.01, _scriptScript),
+        ('3', 2.30, 0.97, _scriptScript),
+        ('+', 2.55, 0.97, _scriptScript),
+        ('S', 1.30, -0.71, _script),
+        ('O', 1.69, -0.71, _script),
+        ('4', 2.24, -0.88, _scriptScript),
         ('2', 2.53, -0.51, _scriptScript),
         ('−', 2.78, -0.51, _scriptScript),
         ('B', 3.76, 0.00, 1.0),
@@ -645,7 +645,7 @@ void main() {
         'abbb',
       );
       expectDrawn(nestedNuclide(2), const <_Placed>[
-        ('2', -0.05, 0.84, _scriptScript),
+        ('2', -0.05, 0.79, _scriptScript),
         ('A', 0.24, 0.52, _script),
         ('A', 0.82, 0.00, 1.0),
       ]);

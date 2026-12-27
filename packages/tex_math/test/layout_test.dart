@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:test/test.dart';
 import 'package:tex_math/src/layout/box.dart';
@@ -178,6 +179,106 @@ void main() {
       expect(svg, contains('<path d="'));
       expect(svg, contains('data-codepoint="0x2061"'));
       expect(svg, isNot(contains('<text')));
+    });
+
+    /// The height of the last glyph of [tex], which is a script.
+    double scriptY(String tex, {TexMathOptions? options}) => engine
+        .render(tex, options: options ?? const TexMathOptions())
+        .displayList
+        .items
+        .whereType<GlyphItem>()
+        .last
+        .yEm;
+
+    test('sets the scripts of single characters on one line', () {
+      final MathConstants constants = bundledFont.mathTable!.constants;
+      final double sub = -constants.subscriptShiftDown / bundledFont.unitsPerEm;
+      final double sup = constants.superscriptShiftUp / bundledFont.unitsPerEm;
+      for (final String base in <String>[
+        'x',
+        'y',
+        'p',
+        'A',
+        '(',
+        r'\}',
+        r'\ell ',
+        r'\rangle ',
+        r'\smallint ',
+        '损',
+        '{y}',
+        r'\mathrm{p}',
+        r'{\bf p}',
+        r'\boldsymbol{p}',
+        r'\operatorname{p}',
+        r'\operatorname{\mathbf{p}}',
+        r'\mathop{p}\nolimits',
+        r'\hat{y}',
+        r'\vec{A}',
+        r'\bar{\hat{y}}',
+        r'\widehat{A}',
+        r'\overrightarrow{y}',
+        r'{\color{red} y}',
+        r'\textcolor{red}{y}',
+        r'\colorbox{yellow}{$y$}',
+        r'{\displaystyle y}',
+        r'\text{$y$}',
+        r'\phantom{y}',
+        r'\vphantom{A}',
+        r'\strut',
+        r'\smash{y}',
+        r'\rlap{y}',
+        r'\raise1em{y}',
+        r'\cramped{y}',
+        r'\pmb{y}',
+        r'\bbox[5px]{y}',
+        r'\not{y}',
+        r'\not\in ',
+        r'\href{https://example.org}{y}',
+        r'\mathchoice{y}{yy}{yy}{yy}',
+      ]) {
+        expect(scriptY('${base}_i'), closeTo(sub, 1e-9), reason: base);
+        expect(scriptY('$base^2'), closeTo(sup, 1e-9), reason: base);
+      }
+      expect(scriptY(r'\sideset{}{_i}{y}'), closeTo(sub, 1e-9));
+      expect(scriptY(r'\sideset{}{^2}{A}'), closeTo(sup, 1e-9));
+    });
+
+    test('sets the scripts of a box by its top and bottom', () {
+      final MathConstants constants = bundledFont.mathTable!.constants;
+      final double drop =
+          constants.subscriptBaselineDropMin / bundledFont.unitsPerEm;
+      for (final String base in <String>[
+        r'\text{y}',
+        r'\mathrm{py}',
+        '{xy}',
+        r'{\Large y}',
+        r'{\scriptstyle y}',
+        r'\underline{y}',
+        r'\hat{xy}',
+        r'\sqrt{y}',
+        r'\left(y\right)',
+        r'\big(',
+        r'\int',
+        r'\sum\nolimits',
+        r'\hat\sum',
+        r'\vcenter{(}',
+        r'\boxed{y}',
+        r'\not p',
+        r'\mathchoice{yy}{y}{y}{y}',
+      ]) {
+        final double depth = engine.render(base).displayList.metrics.depthEm;
+        expect(
+          scriptY('${base}_i'),
+          closeTo(-math.max(0.247, depth + drop), 1e-3),
+          reason: base,
+        );
+      }
+      expect(scriptY(r'\sideset{}{_i}\sum'), lessThan(-0.5));
+      // `\mbox` sets a formula larger than the script it stands in.
+      expect(
+        scriptY(r'x_{\mbox{$y$}_i}'),
+        lessThan(scriptY(r'x_{y_i}') - 0.05),
+      );
     });
 
     test('evaluates OpenType MathKern 4-corner kerning on scripts', () {

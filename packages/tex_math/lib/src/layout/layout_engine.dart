@@ -261,10 +261,7 @@ class _AppendixGLayoutEngine {
       case StyleNode():
         return _layoutSequence(
           node.children,
-          state.copyWith(
-            style: node.style,
-            fontScale: node.scaleEm ?? state.fontScale,
-          ),
+          _styledState(node, state),
           span: node.span,
           leadingImplicitClass: leadingImplicitClass,
         );
@@ -290,6 +287,17 @@ class _AppendixGLayoutEngine {
         );
     }
   }
+
+  _LayoutState _styledState(StyleNode node, _LayoutState state) => state
+      .copyWith(style: node.style, fontScale: node.scaleEm ?? state.fontScale);
+
+  /// Which of the four arguments of `\mathchoice` is drawn in [style].
+  int _mathChoiceIndex(TexMathStyle style) =>
+      switch (scriptLevelForStyle(style)) {
+        0 => isDisplayStyle(style) ? 0 : 1,
+        1 => 2,
+        _ => 3,
+      };
 
   /// Lays out [nodes] in a row, or in one row per line when `\\` breaks them.
   ///
@@ -1045,16 +1053,10 @@ class _AppendixGLayoutEngine {
           );
         case 'mathchoice':
           if (node.children.length == 4) {
-            final int idx;
-            switch (scriptLevelForStyle(state.style)) {
-              case 0:
-                idx = isDisplayStyle(state.style) ? 0 : 1;
-              case 1:
-                idx = 2;
-              default:
-                idx = 3;
-            }
-            return _layoutNode(node.children[idx], innerState);
+            return _layoutNode(
+              node.children[_mathChoiceIndex(state.style)],
+              innerState,
+            );
           }
           return KernBox(widthEm: 0.0, span: node.span);
         case 'textfraction':
@@ -1391,16 +1393,17 @@ class _AppendixGLayoutEngine {
               ? centerBox
               : _layoutNode(coreOpNode, state))
         : null;
-    final double refH = coreOpBox?.heightEm ?? centerBox.heightEm;
-    final double refD = coreOpBox?.depthEm ?? centerBox.depthEm;
+    final MathBox? dropBase = _isCharacter(node.children[1], state)
+        ? null
+        : coreOpBox ?? centerBox;
 
     MathBox layoutSide(MathNode sideNode) {
       if (sideNode is ScriptNode && _isEmptyNode(sideNode.base)) {
         return _layoutSideScriptsWithRef(
           subscript: sideNode.subscript,
           superscript: sideNode.superscript,
-          refHeightEm: refH,
-          refDepthEm: refD,
+          centerBox: coreOpBox ?? centerBox,
+          dropBase: dropBase,
           state: state,
           span: sideNode.span,
         );
@@ -1413,8 +1416,8 @@ class _AppendixGLayoutEngine {
               _layoutSideScriptsWithRef(
                 subscript: child.subscript,
                 superscript: child.superscript,
-                refHeightEm: refH,
-                refDepthEm: refD,
+                centerBox: coreOpBox ?? centerBox,
+                dropBase: dropBase,
                 state: state,
                 span: child.span,
               ),
@@ -1466,8 +1469,7 @@ class _AppendixGLayoutEngine {
         );
     final MathBox subDigit = digitIn(subState);
     final (double u, double v) = _computeSideScriptOffsets(
-      baseHeightEm: base.heightEm,
-      baseDepthEm: base.depthEm,
+      dropBase: _isCharacter(scripts.base, state) ? null : base,
       supBox: placedAs(
         heightEm: sup.heightEm,
         depthEm: math.max(digitIn(supState).depthEm, sup.depthEm),
@@ -1497,19 +1499,19 @@ class _AppendixGLayoutEngine {
   MathBox _layoutSideScriptsWithRef({
     required MathNode? subscript,
     required MathNode? superscript,
-    required double refHeightEm,
-    required double refDepthEm,
+    required MathBox centerBox,
+    required MathBox? dropBase,
     required _LayoutState state,
     required SourceSpan span,
   }) {
-    final MathBox phantomBase = KernBox(
-      widthEm: 0.0,
-      heightEm: refHeightEm,
-      depthEm: refDepthEm,
-      span: span,
-    );
     return _assembleSideScripts(
-      baseBox: phantomBase,
+      baseBox: KernBox(
+        widthEm: 0.0,
+        heightEm: centerBox.heightEm,
+        depthEm: centerBox.depthEm,
+        span: span,
+      ),
+      dropBase: dropBase,
       isLargeOp: false,
       subscriptNode: subscript,
       superscriptNode: superscript,
@@ -2189,7 +2191,11 @@ class _AppendixGLayoutEngine {
 
     return _assembleSideScripts(
       baseBox: coreBox,
-      baseMetrics: useLimits ? coreBox : _scriptBaseMetrics(node.base, coreBox),
+      dropBase: useLimits
+          ? coreBox
+          : _isCharacter(node.base, innerState)
+          ? null
+          : _unraised(node.base, coreBox),
       isLargeOp: !useLimits && baseOp != null && _isLargeOperator(baseOp),
       subscriptNode: useLimits ? null : node.subscript,
       superscriptNode: useLimits ? null : node.superscript,
@@ -2372,9 +2378,14 @@ class _AppendixGLayoutEngine {
     );
   }
 
+  /// How far a superscript is raised and a subscript lowered, by Appendix G
+  /// Rule 18.
+  ///
+  /// Beside a box, scripts follow the top and the bottom of [dropBase]. Beside
+  /// a single character, where it is `null`, they do not, so that the scripts
+  /// of `x_i + y_i` stand on one line.
   (double u, double v) _computeSideScriptOffsets({
-    required double baseHeightEm,
-    required double baseDepthEm,
+    required MathBox? dropBase,
     required MathBox? supBox,
     required MathBox? subBox,
     required _LayoutState state,
@@ -2401,13 +2412,17 @@ class _AppendixGLayoutEngine {
 
     double u = supBox != null
         ? math.max(
-            math.max(supMin, baseHeightEm - supDropMax),
+            dropBase == null
+                ? supMin
+                : math.max(supMin, dropBase.heightEm - supDropMax),
             supBox.depthEm + supBottomMin,
           )
         : 0.0;
     double v = subBox != null
         ? math.max(
-            math.max(subMin, baseDepthEm + subDropMin),
+            dropBase == null
+                ? subMin
+                : math.max(subMin, dropBase.depthEm + subDropMin),
             subBox.heightEm - subTopMax,
           )
         : 0.0;
@@ -2427,37 +2442,103 @@ class _AppendixGLayoutEngine {
     return (u, v);
   }
 
-  /// The box whose height and depth place the scripts of [base], which is laid
-  /// out as [box].
+  /// The part of [box], which [base] is laid out as, that places its scripts.
   ///
   /// Scripts beside a box that `\raise` moves stay where they would be if it had
-  /// not moved. So do those beside a single character in `\vcenter`.
-  MathBox _scriptBaseMetrics(MathNode base, MathBox box) {
-    if (base is MathGroupNode &&
-        box is VBox &&
-        (base.role == 'raise' ||
-            (base.role == 'vcenter' &&
-                _isSingleCharacter(base.children.first)))) {
-      return _scriptBaseMetrics(base.children.first, box.placements.first.box);
+  /// not moved.
+  MathBox _unraised(MathNode base, MathBox box) {
+    if (base is MathGroupNode && base.role == 'raise' && box is VBox) {
+      return _unraised(base.children.first, box.placements.first.box);
     }
     return box;
   }
 
-  bool _isSingleCharacter(MathNode node) => switch (node) {
-    SymbolNode(:final String value) => value.runes.length == 1,
-    TextNode(:final String text) => text.runes.length == 1,
-    MathGroupNode(:final String? role, :final List<MathNode> children) =>
-      (role == null || role == 'raise' || role == 'vcenter') &&
-          children.length == 1 &&
-          _isSingleCharacter(children.first),
-    _ => false,
-  };
+  /// Whether [node], laid out in [state], is one character at the size of the
+  /// scripts beside it.
+  ///
+  /// Accents, colours, links, and commands that hide a character or change the
+  /// room it takes leave it one. Text, a letter in `\vcenter`, a large operator,
+  /// a sized delimiter, and a character with a line over or under it are boxes.
+  bool _isCharacter(MathNode node, _LayoutState state) {
+    bool isOnlyCharacter(List<MathNode> children, _LayoutState state) =>
+        children.length == 1 && _isCharacter(children.single, state);
 
-  /// Sets scripts at the sides of [baseBox], placed by the height and depth of
-  /// [baseMetrics].
+    switch (node) {
+      case SymbolNode():
+        return node.value.runes.length == 1 &&
+            (!node.isNegated || notRemap.containsKey(node.value));
+      case OperatorNode(:final MathNode? body):
+        if (node.isLarge || node.isExtensible) {
+          return false;
+        }
+        return body == null
+            ? node.operatorName.runes.length == 1
+            : _isCharacter(body, state);
+      case AccentNode():
+        return !_isBarAccent(node) && _isCharacter(node.base, state);
+      case StyleNode():
+        final _LayoutState inner = _styledState(node, state);
+        return _scale(inner) == _scale(state) &&
+            isOnlyCharacter(node.children, inner);
+      case ColorNode():
+        return isOnlyCharacter(node.children, state);
+      case TextNode():
+        // Only the mathematics in dollars can be a character.
+        return node.children.length == 1 &&
+            node.children.single is! TextNode &&
+            (!isTextSizeBox(node.styleCommand) ||
+                scriptLevelForStyle(state.style) == 0) &&
+            _isCharacter(node.children.single, state);
+      case MathGroupNode():
+        return switch (node.role) {
+          null ||
+          'raise' ||
+          'smash' ||
+          'smash_t' ||
+          'smash_b' ||
+          'smash_tb' ||
+          'phantom' ||
+          'vphantom' ||
+          'hphantom' ||
+          'rlap' ||
+          'llap' ||
+          'clap' ||
+          'mathrlap' ||
+          'mathllap' ||
+          'mathclap' ||
+          'crampedrlap' ||
+          'crampedllap' ||
+          'crampedclap' ||
+          'cramped' ||
+          'pmb' ||
+          'bbox' ||
+          'not' ||
+          'href' ||
+          'class' ||
+          'cssId' ||
+          'style' ||
+          'data' => isOnlyCharacter(node.children, state),
+          // It holds a place in the row and no box.
+          'strut' => true,
+          'mathchoice' =>
+            node.children.length == 4 &&
+                _isCharacter(
+                  node.children[_mathChoiceIndex(state.style)],
+                  state,
+                ),
+          _ => false,
+        };
+      default:
+        return false;
+    }
+  }
+
+  /// Sets scripts at the sides of [baseBox], no further from the top and the
+  /// bottom of [dropBase] than the font allows. It is `null` when the scripts
+  /// belong to a character.
   MathBox _assembleSideScripts({
     required MathBox baseBox,
-    MathBox? baseMetrics,
+    required MathBox? dropBase,
     required bool isLargeOp,
     required MathNode? subscriptNode,
     required MathNode? superscriptNode,
@@ -2500,15 +2581,13 @@ class _AppendixGLayoutEngine {
     }
 
     final (double u, double v) = _computeSideScriptOffsets(
-      baseHeightEm: (baseMetrics ?? baseBox).heightEm,
-      baseDepthEm: (baseMetrics ?? baseBox).depthEm,
+      dropBase: dropBase,
       supBox: supBox,
       subBox: subBox,
       state: state,
     );
     final (double preU, double preV) = _computeSideScriptOffsets(
-      baseHeightEm: (baseMetrics ?? baseBox).heightEm,
-      baseDepthEm: (baseMetrics ?? baseBox).depthEm,
+      dropBase: dropBase,
       supBox: preSupBox,
       subBox: preSubBox,
       state: state,
@@ -2772,10 +2851,7 @@ class _AppendixGLayoutEngine {
 
     // Overline and underline (`U+2015` marker from parser) follow Appendix G
     // Rule 9 via OpenType `overbar*` / `underbar*` rule constants.
-    if (node.accent == '\u2015' ||
-        node.accent == '\u203E' ||
-        node.accent == 'overline' ||
-        node.accent == 'underline') {
+    if (_isBarAccent(node)) {
       final MathBox base = _layoutNode(
         node.base,
         node.isUnder
@@ -3983,6 +4059,12 @@ class _AppendixGLayoutEngine {
       span: node.span,
     );
   }
+
+  bool _isBarAccent(AccentNode node) =>
+      node.accent == '\u2015' ||
+      node.accent == '\u203E' ||
+      node.accent == 'overline' ||
+      node.accent == 'underline';
 
   bool _isHorizontalLimiterAccent(MathNode node) {
     if (node is AccentNode && node.accent.isNotEmpty) {
