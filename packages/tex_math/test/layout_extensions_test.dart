@@ -437,10 +437,13 @@ void main() {
           final String svg = result.toSvg();
           expect(svg.startsWith('<svg '), isTrue, reason: id);
           expect(svg.endsWith('</svg>'), isTrue, reason: id);
-          // Only this case has characters that the math font lacks.
+          // Only these cases have characters that the math font lacks.
           expect(
             svg.contains('<text'),
-            id == 'tier1_core/base/text_other_scripts',
+            const <String>[
+              'tier1_core/base/text_other_scripts',
+              'drawings/text_chinese',
+            ].contains(id),
             reason: id,
           );
           expect(svg, isNot(contains('NaN')), reason: id);
