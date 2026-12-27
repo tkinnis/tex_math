@@ -23,6 +23,7 @@ void main(List<String> args) {
     stdout.writeln('MathML: ${result.toMathMl()}');
     stdout.writeln('Spoken: ${result.toSpokenText()}');
     stdout.writeln(svg);
+    _renderTextOutsideMathFont(engine);
   } else {
     final MathNode tree = parseTex(source);
     stdout.writeln(
@@ -42,6 +43,23 @@ void main(List<String> args) {
     boundedEngine.parse(r'\sum_{i=1}^{n} x_i^2 + y_i^2');
   } on TexMathBudgetError catch (err) {
     stdout.writeln('Budget error (${err.budgetName}): ${err.message}');
+  }
+}
+
+/// Renders text that the math font has no glyphs for, giving its width.
+///
+/// The SVG names the viewer's serif font for it. Without `measureText` the
+/// width is an estimate.
+void _renderTextOutsideMathFont(TexMathEngine engine) {
+  final RenderResult result = engine.render(
+    r'\text{损失函数} = -\sum_i y_i \log p_i',
+    measureText: (TexMathTextRun run) => run.text.runes.length * 1.0,
+  );
+  for (final TextItem item in result.displayList.items.whereType<TextItem>()) {
+    stdout.writeln(
+      'Text outside the math font: ${item.run.text}, '
+      '${item.widthEm.toStringAsFixed(1)}em wide',
+    );
   }
 }
 

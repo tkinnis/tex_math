@@ -27,6 +27,27 @@ void main() {
       );
 
       await tester.scrollUntilVisible(
+        find.textContaining('Platform Text, Rows'),
+        200.0,
+        scrollable: showcaseScrollable,
+      );
+      final Finder platformTextCard = find.ancestor(
+        of: find.textContaining('Platform Text, Rows'),
+        matching: find.byType(Card),
+      );
+      expect(
+        find.descendant(of: platformTextCard, matching: find.byType(TexMath)),
+        findsNWidgets(2),
+      );
+      expect(
+        find.descendant(
+          of: platformTextCard,
+          matching: find.byType(TexMathErrorWidget),
+        ),
+        findsNothing,
+      );
+
+      await tester.scrollUntilVisible(
         find.byType(TexMathErrorWidget),
         200.0,
         scrollable: showcaseScrollable,

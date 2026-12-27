@@ -214,6 +214,24 @@ final class _ExampleHomePageState extends State<ExampleHomePage> {
           ),
         ),
         const SizedBox(height: 16.0),
+        const _ShowcaseCard(
+          title: 'Platform Text, Rows & Chemistry',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              TexMath(
+                r'\text{损失函数} = -\sum_i y_i \log p_i',
+                textStyle: displayStyle,
+              ),
+              SizedBox(height: 16.0),
+              TexMath(
+                r'\ce{CaCO3 ->[\Delta] CaO + CO2 ^} \\[6pt] \Delta H = \pu{178 kJ mol-1}',
+                textStyle: displayStyle,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16.0),
         _ShowcaseCard(
           title: 'Inline TexMathSpan Baseline Alignment',
           child: Text.rich(
