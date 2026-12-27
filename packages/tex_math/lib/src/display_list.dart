@@ -198,6 +198,16 @@ final class TexMathTextRun {
 
 /// Returns the advance width of [run] as a multiple of the font size it is
 /// drawn at, or null when it is not known and layout is to estimate it.
+///
+/// Pass one to `TexMathEngine.render` when the font that will draw the text is
+/// known. For a font with letters of equal width:
+///
+/// ```dart
+/// engine.render(
+///   r'\text{скорость} = \frac{s}{t}',
+///   measureText: (TexMathTextRun run) => run.text.runes.length * 0.6,
+/// );
+/// ```
 typedef TexMathTextMeasurer = double? Function(TexMathTextRun run);
 
 /// Positioned run of text that the math font has no glyphs for.
@@ -501,8 +511,10 @@ final class DisplayList {
   /// resolved [GlyphOutline] paths. A [TextItem] becomes a `<text>` element in
   /// the viewer's `serif` font, whose `textLength` makes it fill exactly the
   /// width that layout reserved: the document does not carry the glyphs of
-  /// that text, so its shapes depend on the viewer. Throws [TexMathBudgetError] when item count
-  /// exceeds [maxOutputItems] or serialized output exceeds [maxSvgLength].
+  /// that text, so its shapes depend on the viewer.
+  ///
+  /// Throws [TexMathBudgetError] when item count exceeds [maxOutputItems] or
+  /// serialized output exceeds [maxSvgLength].
   String toSvg({
     double fontSize = 16.0,
     int maxOutputItems = TexMathBudgets.defaultMaxOutputItems,
