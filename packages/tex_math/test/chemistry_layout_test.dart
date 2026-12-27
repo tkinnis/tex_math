@@ -570,6 +570,8 @@ void main() {
             'commands with one closing bracket': (int n) => '${r'\a[' * n}]',
             'primes': (int n) => 'A${"'" * n}',
             'crosses in a script': (int n) => 'A^{${'x1' * n}}',
+            'digits in a superscript': (int n) => 'A^{${'1' * n}}',
+            'digits in a subscript': (int n) => 'A_{${'1' * n}}',
           };
       Duration fastestOf(String input) {
         Duration best = const Duration(days: 1);

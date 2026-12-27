@@ -159,9 +159,12 @@ final RegExp _lowerCaseSymbolPattern = RegExp(r'^\\mathrm\{[a-z]\}$');
 final RegExp _oxidationPattern = RegExp(r'^[+-]?[IVX]+$');
 
 /// The parts of a script in braces: mathematics, a command, a fraction, a
-/// decimal number, letters, or any other character.
+/// decimal number, a whole number, letters, or any other character.
+///
+/// A whole number is one part, since every digit read on its own would scan
+/// the digits after it again for a slash and for a decimal mark.
 final RegExp _scriptPiecePattern = RegExp(
-  r'\$([^$]*)\$|(\\)|(\d+|[a-z])/(\d+)|(\d+[.,]\d+)|([A-Za-z]+)|.',
+  r'\$([^$]*)\$|(\\)|(\d+|[a-z])/(\d+)|(\d+[.,]\d+)|\d+|([A-Za-z]+)|.',
   dotAll: true,
 );
 
