@@ -158,6 +158,13 @@ final class _StudioWorkbenchPageState extends State<StudioWorkbenchPage> {
     r'\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}',
     r'\begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix}',
     r'\ce{CO2 + C -> 2CO}',
+    r'\hat\theta = \operatorname{arg\,min}_{\theta} L(\theta)',
+    r'\text{损失函数} = -\sum_i y_i \log p_i',
+    r'a = b \\ c = d',
+    r'\begin{array}{c:c} a & b \\ \hdashline c & d \end{array}',
+    r'\pu{1.2e3 kJ mol-1}',
+    r'\ce{A ->[H2O] B}',
+    r'\colorbox{yellow}{$z$} + 1',
     r'\undefinedcmd',
   ];
 

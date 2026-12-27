@@ -380,17 +380,17 @@ void main() {
   });
 
   group('Corpus loader & web asset locator', () {
-    test('loads all 378 .tex corpus entries from repository root', () {
+    test('loads all 401 .tex corpus entries from repository root', () {
       final StudioCorpusCatalog catalog = StudioCorpusLoader.load();
 
       expect(catalog.isFromDisk, isTrue);
-      expect(catalog.length, 378);
+      expect(catalog.length, 401);
       expect(catalog.availableTiers, canonicalCorpusTiers);
       expect(
         catalog
             .filter(acceptance: StudioCorpusAcceptanceFilter.accepted)
             .length,
-        337,
+        360,
       );
       expect(
         catalog.filter(acceptance: StudioCorpusAcceptanceFilter.refused).length,
@@ -406,7 +406,40 @@ void main() {
       expect(byTier['Tier 3']?.length, 35);
       expect(byTier['Stretchy']?.length, 25);
       expect(byTier['Notebooks']?.length, 25);
+      expect(byTier['Drawings']?.length, 23);
       expect(byTier['Errors']?.length, 41);
+    });
+
+    test('groups the drawings under one header, by name', () {
+      final StudioCorpusCatalog catalog = StudioCorpusLoader.load();
+      final List<StudioCorpusEntry> drawings = catalog.filter(tier: 'Drawings');
+
+      expect(drawings.map((StudioCorpusEntry e) => e.shortName), <String>[
+        'arrow_equilibrium',
+        'arrow_label_charge',
+        'arrow_label_formula',
+        'arrow_label_text_hydrate',
+        'box_color_math',
+        'box_raise_lower',
+        'box_rule',
+        'box_strut',
+        'box_vcenter',
+        'chemistry_script_letters',
+        'diagram_require_amscd',
+        'letters_script_calligraphic',
+        'operator_dots_between_plus',
+        'operator_limits_mathop',
+        'operator_limits_underset',
+        'operator_name_bold',
+        'operator_name_space',
+        'rows_extra_spacing',
+        'rows_without_environment',
+        'table_dashed_lines',
+        'text_chinese',
+        'unit_fraction',
+        'unit_powers',
+      ]);
+      expect(catalog.filter(query: 'drawings/'), drawings);
     });
 
     test('falls back cleanly to embedded presets outside repo root', () {
@@ -443,6 +476,13 @@ void main() {
               .resolveAssetFile(
                 '/mathjax/@mathjax/mathjax-newcm-font/js/svg/dynamic/calligraphic.js',
               )
+              ?.existsSync(),
+          isTrue,
+        );
+        // The arrows of a reaction are characters of this font.
+        expect(
+          server
+              .resolveAssetFile('/fonts/mathjax-mhchem-font-extension/svg.js')
               ?.existsSync(),
           isTrue,
         );
@@ -1415,6 +1455,48 @@ void main() {
         expect(find.byType(TexMathErrorWidget), findsNothing);
       },
     );
+
+    testWidgets('opens a drawing of the corpus with each of its preset chips', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final StudioCorpusCatalog catalog = StudioCorpusLoader.load();
+      await tester.pumpWidget(
+        TexMathStudioApp(
+          initialFont: loadedFont,
+          corpusCatalog: catalog,
+          webPaneControllerFactory: (StudioEngineKind kind, _) =>
+              _FakeWebPaneController(engineKind: kind),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final String name in <String>[
+        'operator_name_space',
+        'text_chinese',
+        'rows_without_environment',
+        'table_dashed_lines',
+        'unit_powers',
+        'arrow_label_formula',
+        'box_color_math',
+      ]) {
+        final String tex = catalog.entries
+            .singleWhere((StudioCorpusEntry e) => e.id == 'drawings/$name')
+            .tex;
+        final Finder chip = find.widgetWithText(ActionChip, tex);
+        await tester.ensureVisible(chip);
+        await tester.pumpAndSettle();
+        await tester.tap(chip);
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(TextField, tex), findsOneWidget);
+        expect(find.byType(TexMath), findsOneWidget, reason: name);
+        expect(find.byType(TexMathErrorWidget), findsNothing, reason: name);
+      }
+    });
 
     testWidgets(
       'invalidates _capturedPair on target, source, mode, and theme changes; '
