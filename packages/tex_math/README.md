@@ -200,19 +200,22 @@ The width is an estimate (1 em for a full-width character, 0.6 em for any other)
 ```dart
 import 'package:tex_math/tex_math.dart';
 
-/// Renders [source] for a viewer whose serif font sets Thai letters 0.5 em wide.
-String renderThai(TexMathEngine engine, String source) {
+/// Renders [source] for a viewer whose serif font sets Cyrillic letters 0.5 em
+/// wide.
+String renderRussian(TexMathEngine engine, String source) {
   return engine.renderToSvg(
     source,
     measureText: (TexMathTextRun run) {
-      final bool isThai = run.text.runes.every(
-        (int character) => character >= 0x0E00 && character <= 0x0E7F,
+      final bool isRussian = run.text.runes.every(
+        (int character) => character >= 0x0410 && character <= 0x044F,
       );
-      return isThai ? run.text.length * 0.5 : null;
+      return isRussian ? run.text.runes.length * 0.5 : null;
     },
   );
 }
 ```
+
+Counting characters works only for a script like Cyrillic, in which each has a width of its own: the vowel signs and tone marks of Thai, for example, add none.
 
 If you walk `DisplayList.items` yourself, draw each `TextItem` in a font that has its characters, with its baseline starting at (`xEm`, `yEm`), at the size `sizeEm`, and no wider than `widthEm`.
 
@@ -281,7 +284,7 @@ Including `autoload` in `packages` activates supported Tier 2 commands and envir
 
 Tested against a live MathJax `4.1.3` oracle across 401 corpus entries, `tex_math` achieves **100.0% feature support**: **360/360** valid expressions render into clean vector output (0 unsupported), and **41/41** malformed inputs are refused with matching error classes. Strict ±0.02em bounding-box matching against MathJax (94/360 accepted expressions, 135/401 overall) is tracked as a diagnostic comparison against JavaScript `.tfm` font tables. Of the other 266 expressions, 137 differ only in font metrics, since `tex_math` computes layout directly from OpenType `MATH` metrics, and 129 differ in more, such as the characters drawn or the number of rules.
 
-Native Dart AOT benchmarks on Apple M4 (`arm64`, macOS 15.6, Dart `3.13.5`) demonstrate microsecond layout and sub-millisecond cold font loading:
+Native Dart AOT benchmarks on Apple M4 (`arm64`, macOS 15.6, Dart `3.13.5`) demonstrate microsecond layout and sub-millisecond cold font loading. They were measured with `tex_math` 0.1.0 on its corpus of 352 cases:
 
 | Workload | Mean | Median (p50) | Scope |
 | :--- | ---: | ---: | :--- |

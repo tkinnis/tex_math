@@ -179,7 +179,7 @@ When comparing exact bounding boxes against MathJax 4.1.3, `Strict ±0.02em` act
 
 \* *Diagnostic `±0.02em` box parity vs. MathJax `.tfm` font tables (`Pass / Oracle Accepted`, or `—` for refusal-only rows).*
 
-Native Dart AOT benchmarks on Apple M4 (`arm64`, macOS 15.6, Dart `3.13.5`) pass every target budget with comfortable headroom—see [`doc/BENCHMARKS.md`](doc/BENCHMARKS.md) for all 13 workloads, memory telemetry, and charts:
+Native Dart AOT benchmarks on Apple M4 (`arm64`, macOS 15.6, Dart `3.13.5`) pass every target budget with comfortable headroom—see [`doc/BENCHMARKS.md`](doc/BENCHMARKS.md) for all 13 workloads, memory telemetry, and charts. They were measured with `tex_math` 0.1.0 on its corpus of 352 cases:
 
 | Benchmark | Mean | Median (p50) | p95 | Target |
 | :--- | ---: | ---: | ---: | :--- |

@@ -952,6 +952,11 @@ _HardwareInfo _collectHardwareInfo() {
   );
 }
 
+/// The version of the engine that the timings are measured with.
+String _engineVersion() => RegExp(r'^version: (\S+)$', multiLine: true)
+    .firstMatch(File('packages/tex_math/pubspec.yaml').readAsStringSync())!
+    .group(1)!;
+
 String _renderBenchmarksMarkdown({
   required _HardwareInfo hardware,
   required int corpusCaseCount,
@@ -1000,6 +1005,7 @@ String _renderBenchmarksMarkdown({
     ..writeln('| Logical Cores | `${hardware.cores}` |')
     ..writeln('| Memory | `${hardware.memory}` |')
     ..writeln('| Dart SDK | `${hardware.dartVersion}` |')
+    ..writeln('| `tex_math` | `${_engineVersion()}` |')
     ..writeln('| Corpus Cases | `$corpusCaseCount` |')
     ..writeln(
       '| Regression Threshold | `${toleranceMultiplier.toStringAsFixed(1)}x` baseline p50 |',

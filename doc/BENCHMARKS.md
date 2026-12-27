@@ -1,6 +1,6 @@
 # Benchmarks (Native AOT Baseline)
 
-These timings come from a self-compiled native AOT binary built with `dart compile exe tool/benchmark_suite.dart` and exercised against the pure-Dart engine across all 352 corpus cases.
+These timings come from a self-compiled native AOT binary built with `dart compile exe tool/benchmark_suite.dart` and exercised against the pure-Dart engine of `tex_math` 0.1.0 across the 352 cases that its corpus holds.
 
 Measurements cover one-time OpenType font decoding, cold font plus initial glyph decoding, inline expression layout, 50-equation notebook batch layout, warm and mixed-eviction LRU cache lookups, phase-split parse and layout timings, real CFF SVG serialization, `TexMathBudgets` input checks, and process RSS memory telemetry.
 
@@ -14,6 +14,7 @@ Measurements cover one-time OpenType font decoding, cold font plus initial glyph
 | Logical Cores | `10` |
 | Memory | `32 GiB` |
 | Dart SDK | `3.13.5` |
+| `tex_math` | `0.1.0` |
 | Corpus Cases | `352` |
 | Regression Threshold | `1.5x` baseline p50 |
 
