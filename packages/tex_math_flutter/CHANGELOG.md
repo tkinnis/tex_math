@@ -1,13 +1,27 @@
-## Unreleased
+## 0.2.0
+
+`TexMath` draws text such as Chinese in the platform's fonts, and draws the formulas that `tex_math` `0.2.0` fixes. That package's [changelog](https://pub.dev/packages/tex_math/changelog) lists them.
+
+### Breaking Changes
+
+- The sealed `DisplayItem`, which this package exports, has a new case: `TextItem`, for text that the math font has no glyphs for. Add `case TextItem():` to each `switch` over display items.
+- Some formulas that 0.1.0 drew are refused, and are shown by `TexMathErrorWidget` or your `errorBuilder`. The common ones are `\colorbox{yellow}{x^2}`, which needs dollars (`\colorbox{yellow}{$x^2$}`), and `\limits` after something that is not an operator.
+- The size of many formulas changes, because their spacing or their rows are fixed. If you have golden images of formulas, check them and record them again.
+
+### New Features
+
+- Text that the math font has no glyphs for is measured and drawn in the platform's fonts, by `TexMath`, `TexMathSpan`, and `TexMathIsolateLayouter`: `TexMath(r'\text{损失函数} = -\sum_i y_i \log p_i')`. `TexMath` measures it again when those fonts change, for example when a web font finishes loading. ([#5](https://github.com/tkinnis/tex_math/issues/5))
+- `measureTexMathTextRun` measures such text for a formula you lay out yourself: `engine.render(source, measureText: measureTexMathTextRun)`.
+- `TexMathIsolateLayouter.evictMeasuredText` and `TexMathPathCache.clearTextPainters` drop what depends on the platform's fonts. Call `evictMeasuredText` when those fonts change if you use a `TexMathIsolateLayouter` without a `TexMath` widget.
+
+### Fixes
 
 - Selecting and copying a formula covers the commands inside an operator name and the content of `\mathop{...}`.
-- Text that the math font has no glyphs for, such as Chinese, is measured and drawn in the platform's fonts by `TexMath` and `TexMathIsolateLayouter`. `TexMath` measures again when those fonts change, and drops the measured results of its `layouter`. Code that uses a `TexMathIsolateLayouter` without the widget calls `evictMeasuredText` itself. `measureTexMathTextRun` does the same for formulas you lay out yourself. `evictMeasuredText` and `TexMathPathCache.clearTextPainters` drop what depends on the platform's fonts.
+- The imports of `package:flutter/material.dart` pass the analyzer of Flutter 3.50 without a deprecation warning. Flutter 3.32 and later are supported, as before.
 
-## 0.1.1
+### Documentation
 
-- Scoped `package:flutter/material.dart` imports in `error_widget.dart`, `tex_math_widget.dart`, and `theme.dart` to `package:flutter/widgets.dart` plus targeted `show` clauses with deprecation ignores for Flutter 3.50+ analyzer compatibility while preserving Flutter 3.32–3.47+ `package:flutter/material.dart` type compatibility.
-- Removed the unused `package:flutter/material.dart` import from `selection_adapter.dart` and updated its doc comment reference.
-- Added live pub.dev version badges, `flutter pub add` install commands, and pub.dev package and API reference links across the repository README, package README, and API manual.
+- The README and the API manual link to pub.dev and show the install command.
 
 ## 0.1.0
 
