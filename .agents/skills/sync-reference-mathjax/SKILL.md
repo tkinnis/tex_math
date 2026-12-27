@@ -19,7 +19,7 @@ dart run tool/sync_reference.dart --check
 dart run tool/sync_reference.dart --check --json
 ```
 
-* `--verify` checks that [`REFERENCE.md`](../../../REFERENCE.md) matches `tool/oracle/package.json` (`mathjax`, `@mathjax/src`, `@mathjax/mathjax-newcm-font`, `katex`) and matches the SHA-256 digest of `tool/oracle/package-lock.json`.
+* `--verify` checks that [`REFERENCE.md`](../../../REFERENCE.md) matches `tool/oracle/package.json` (`mathjax`, `@mathjax/src`, `@mathjax/mathjax-newcm-font`, `@mathjax/mathjax-mhchem-font-extension`, `katex`) and matches the SHA-256 digest of `tool/oracle/package-lock.json`.
 * `--check` queries the npm registry for `mathjax` and `@jupyterlab/mathjax-extension` latest releases and compares them with [`REFERENCE.md`](../../../REFERENCE.md).
 
 ---
@@ -28,7 +28,7 @@ dart run tool/sync_reference.dart --check --json
 
 When adopting a new MathJax release:
 
-1. Update exact versions for `mathjax`, `@mathjax/src`, and `@mathjax/mathjax-newcm-font` in `tool/oracle/package.json`.
+1. Update exact versions for `mathjax`, `@mathjax/src`, `@mathjax/mathjax-newcm-font`, and `@mathjax/mathjax-mhchem-font-extension` in `tool/oracle/package.json`.
 2. Regenerate `tool/oracle/package-lock.json` and compute its SHA-256 digest:
    ```bash
    (cd tool/oracle && npm install)

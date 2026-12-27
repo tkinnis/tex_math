@@ -79,6 +79,7 @@ bool _verifyReference() {
     'mathjax',
     '@mathjax/src',
     '@mathjax/mathjax-newcm-font',
+    '@mathjax/mathjax-mhchem-font-extension',
     'katex',
   ];
 

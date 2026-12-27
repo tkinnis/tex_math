@@ -10,6 +10,7 @@ The reference table in [`REFERENCE.md`](../REFERENCE.md) records the pinned vers
 
 * **`mathjax` & `@mathjax/src`**: Pinned MathJax TeX input grammar, package definitions (`ts/input/tex/`), and SVG output engine, paired with exact upstream release tags and commit SHAs.
 * **`@mathjax/mathjax-newcm-font`**: MathJax New Computer Modern font tables and SVG glyph data used by the differential oracle.
+* **`@mathjax/mathjax-mhchem-font-extension`**: Glyphs of the arrows of `\ce`, used by the oracle and by the MathJax pane of the studio.
 * **`@jupyterlab/mathjax-extension`**: Pinned JupyterLab baseline tracking the 31 default TeX packages (`TEX_PACKAGES` in `packages/mathjax-extension/src/tex.ts`) plus preloaded `\require` extensions.
 * **`katex`**: Pinned side-by-side comparison reference used only inside `studio/` (not a parity target for `tex_math`).
 * **`NewCMMath-Regular.otf`**: Bundled default OpenType `MATH` font and its accompanying GUST Font License under `packages/tex_math_flutter/assets/fonts/`.
@@ -21,7 +22,7 @@ The reference table in [`REFERENCE.md`](../REFERENCE.md) records the pinned vers
 
 ### Integrity Verification (`--verify`)
 
-`tool/sync_reference.dart --verify` parses [`REFERENCE.md`](../REFERENCE.md), checks that `mathjax`, `@mathjax/src`, `@mathjax/mathjax-newcm-font`, and `katex` match the exact versions in `tool/oracle/package.json`, and verifies the computed SHA-256 digest of `tool/oracle/package-lock.json` against the documented hash:
+`tool/sync_reference.dart --verify` parses [`REFERENCE.md`](../REFERENCE.md), checks that `mathjax`, `@mathjax/src`, `@mathjax/mathjax-newcm-font`, `@mathjax/mathjax-mhchem-font-extension`, and `katex` match the exact versions in `tool/oracle/package.json`, and verifies the computed SHA-256 digest of `tool/oracle/package-lock.json` against the documented hash:
 
 ```bash
 dart run tool/sync_reference.dart --verify
@@ -67,7 +68,7 @@ flowchart LR
 
 ### Step 2: Update `tool/oracle/` Pins & Lockfile
 
-1. Update exact dependency versions in `tool/oracle/package.json` for `mathjax`, `@mathjax/src`, `@mathjax/mathjax-newcm-font` (and `katex` if updating the studio comparison reference).
+1. Update exact dependency versions in `tool/oracle/package.json` for `mathjax`, `@mathjax/src`, `@mathjax/mathjax-newcm-font`, `@mathjax/mathjax-mhchem-font-extension` (and `katex` if updating the studio comparison reference).
 2. Regenerate the lockfile and compute its SHA-256 digest:
 
 ```bash
@@ -81,7 +82,7 @@ shasum -a 256 tool/oracle/package-lock.json
 
 Update [`REFERENCE.md`](../REFERENCE.md) with:
 
-* Exact new version pins (`mathjax`, `@mathjax/src`, `@mathjax/mathjax-newcm-font`, `@jupyterlab/mathjax-extension`, `katex` if changed).
+* Exact new version pins (`mathjax`, `@mathjax/src`, `@mathjax/mathjax-newcm-font`, `@mathjax/mathjax-mhchem-font-extension`, `@jupyterlab/mathjax-extension`, `katex` if changed).
 * Upstream release tag names and commit SHAs.
 * Any updated package inventory lists or Tier 1/2/3 mappings.
 * The exact lowercase hex SHA-256 digest of `tool/oracle/package-lock.json`.

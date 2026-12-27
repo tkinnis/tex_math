@@ -196,16 +196,11 @@ Map<String, Object?> recordDrawing(DisplayList displayList) {
       : '$what#${color.toRadixString(16).padLeft(8, '0').toUpperCase()}';
   return switch (item) {
     GlyphItem() => (
-      colored(
-        item.codePoint == 0
-            ? 'glyph:${item.glyphId}'
-            : 'U+${item.codePoint.toRadixString(16).toUpperCase().padLeft(4, '0')}',
-        item.customColor,
-      ),
+      colored(_recordGlyph(item), item.customColor),
       <double>[item.xEm, item.yEm, item.scaleX, item.scaleY],
     ),
     RuleItem() => (
-      colored('rule', item.customColor),
+      colored(item.strokeWidthEm == null ? 'rule' : 'frame', item.customColor),
       <double>[item.xEm, item.yEm, item.widthEm, item.heightEm],
     ),
     TextItem() => (
@@ -217,6 +212,21 @@ Map<String, Object?> recordDrawing(DisplayList displayList) {
     ),
     AnchorItem() => null,
   };
+}
+
+/// Names the character of [item], followed by the glyph when it is not the
+/// character's own, as for a large operator or another design of a letter. A
+/// glyph without a character has only its own number.
+String _recordGlyph(GlyphItem item) {
+  if (item.codePoint == 0) {
+    return 'glyph:${item.glyphId}';
+  }
+  final String character =
+      'U+${item.codePoint.toRadixString(16).toUpperCase().padLeft(4, '0')}';
+  final int? own = defaultVerificationEngine().font?.glyphIdForCodePoint(
+    item.codePoint,
+  );
+  return item.glyphId == own ? character : '$character/${item.glyphId}';
 }
 
 /// Compares [displayList] with a [recorded] drawing and describes the first

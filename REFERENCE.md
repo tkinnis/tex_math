@@ -13,10 +13,11 @@ This document is the **single source of truth** for the upstream MathJax, Jupyte
 | `mathjax` | `4.1.3` | Pinned MathJax meta-package (`mathjax/MathJax` tag `4.1.3`, commit `0bfa580685ca72e4a3a37657ccd754a65c1a42c6`). |
 | `@mathjax/src` | `4.1.3` | Pinned MathJax 4 source (`mathjax/MathJax-src` tag `4.1.3`, commit `fb987178c2d279a99b0db5ea02e751691703955e`). |
 | `@mathjax/mathjax-newcm-font` | `4.1.3` | Pinned MathJax New Computer Modern math font tables and SVG paths. |
+| `@mathjax/mathjax-mhchem-font-extension` | `4.1.3` | Pinned MathJax glyphs for the arrows of `\ce` (Apache License 2.0). MathJax loads them on demand; without them it measures an arrow as unknown text. |
 | `@jupyterlab/mathjax-extension` | `4.6.6` | Stable JupyterLab baseline (`jupyterlab/jupyterlab@v4.6.6`, commit `8d57791d0254820dfa4a540e010105803e128bcd`, `mathjax-full@^3.2.2` loading `AllPackages.concat('require')`); pre-release `4.7.0-beta.2` (`main`, commit `c233d4b14d548fe55108a883aea5f9f52afe5594`) migrates to `@mathjax/src@^4.1.1`, `@mathjax/mathjax-tex-font`, and `@mathjax/mathjax-mhchem-font-extension`. |
 | `katex` | `0.19.1` | Side-by-side comparison reference inside `studio/` only (not an oracle target for `tex_math`). |
 | `NewCMMath-Regular.otf` | `8.1.1` | Default bundled OpenType `MATH` font (`GUST Font License 1.0`). |
-| `tool/oracle/package-lock.json` | `3d110f70c3092b628f34cd2b245c834b3acb398e60014c4f9c32549ec2abd24a` | SHA-256 digest of the pinned `tool/oracle/` npm dependency graph. |
+| `tool/oracle/package-lock.json` | `3a3488402b4060ddc93bd890c7723a2bfa91facfa9cf07360b297098e10aa989` | SHA-256 digest of the pinned `tool/oracle/` npm dependency graph. |
 
 ---
 

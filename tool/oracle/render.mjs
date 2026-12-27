@@ -6,6 +6,7 @@ import { liteAdaptor } from '@mathjax/src/mjs/adaptors/liteAdaptor.js';
 import { LiteElement } from '@mathjax/src/mjs/adaptors/lite/Element.js';
 import { RegisterHTMLHandler } from '@mathjax/src/mjs/handlers/html.js';
 import { MathJaxNewcmFont } from '@mathjax/mathjax-newcm-font/mjs/svg.js';
+import { MathJaxMhchemFontExtension } from '@mathjax/mathjax-mhchem-font-extension/mjs/svg.js';
 import { Loader, CONFIG as LOADERCONFIG } from '@mathjax/src/mjs/components/loader.js';
 import { Package } from '@mathjax/src/mjs/components/package.js';
 import { dependencies } from '@mathjax/src/components/mjs/dependencies.js';
@@ -221,6 +222,9 @@ mathjax.asyncLoad = async (name) => {
 const adaptor = liteAdaptor();
 RegisterHTMLHandler(adaptor);
 const sharedFont = new MathJaxNewcmFont();
+// The arrows and dashed bonds of \ce are characters of this extension, which
+// MathJax loads together with the mhchem package in a browser.
+sharedFont.addExtension(MathJaxMhchemFontExtension);
 
 function round6(value) {
   const rounded = Math.round(value * 1e6) / 1e6;
@@ -665,6 +669,9 @@ async function main() {
   Loader.preLoaded(
     'input/tex-base',
     ...preloadedPackages.map((pkg) => `[tex]/${pkg}`),
+    // A browser loads an extension by its file name, so \require{AMScd} finds
+    // amscd.js wherever file names ignore case.
+    '[tex]/AMScd',
   );
 
   const rawInput = await readStdin();
