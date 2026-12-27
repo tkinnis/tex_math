@@ -1637,7 +1637,9 @@ class _AppendixGLayoutEngine {
         variant: variant,
         isTextMode: state.isTextMode,
       );
-      final MathBox glyph = gid == 0
+      final MathBox glyph = node.command?.startsWith('mhchemlong') ?? false
+          ? _longChemicalArrow(cp, atomClass, state, node.span)
+          : gid == 0
           ? _characterRow(
               <int>[singleCp],
               resolve: (_) => (cp, gid),
@@ -1694,6 +1696,29 @@ class _AppendixGLayoutEngine {
       );
     }
     return symbolBox;
+  }
+
+  /// The pair of arrows [codePoint] of a reaction, drawn at least as long as
+  /// the single arrow of one if the font can lengthen it.
+  MathBox _longChemicalArrow(
+    int codePoint,
+    TexMathAtomClass atomClass,
+    _LayoutState state,
+    SourceSpan? span,
+  ) {
+    final double scale = _scale(state);
+    final GlyphMetrics single = font.metricsForGlyph(
+      font.glyphIdForCodePoint(0x27F6),
+    );
+    return buildHorizontalStretchyBox(
+      font: font,
+      mathTable: mathTable,
+      codePoint: codePoint,
+      targetWidthEm: ((single.xMax - single.xMin) / upem) * scale,
+      scale: scale,
+      atomClass: atomClass,
+      span: span,
+    );
   }
 
   MathBox _layoutOperatorNode(OperatorNode node, _LayoutState state) {

@@ -174,8 +174,19 @@ final RegExp _subscriptFractionPattern = RegExp(
   r'^([+-]?)(\d+|\$[a-z]\$|[a-z])/(\d+)(\$[a-z]\$|[a-z])?$',
 );
 
-/// What follows a single letter that names a species and is not a variable.
-final RegExp _namedIndexPattern = RegExp(r"\s*['*=]");
+/// A script whose lower-case letters are variables: each stands apart from the
+/// next one, with nothing but digits, signs, commas, points and parentheses
+/// around them. Letters of any other script are names, as in `n/2` or `(n)`.
+final RegExp _scriptFormulaPattern = RegExp(
+  r'^(?!\([a-z]+\)$)[0-9 +\-,.()]*[a-z](?:[0-9 +\-,.()]+[a-z])*[0-9 +\-,.()]*$',
+);
+
+/// The name of a shell or an element before a comma in a subscript, which is
+/// apart from the formula that may follow it.
+final RegExp _scriptNamePattern = RegExp(r'(?:[A-Z][a-z]{0,2}|i)(?=,)');
+
+/// What may stand after a state of aggregation at the end of a phrase.
+final RegExp _phaseEndPattern = RegExp(r'$|[\s,;)\]}]');
 
 /// The parts of a group in braces: mathematics, a Greek letter, any other
 /// command, or text.
@@ -773,14 +784,29 @@ final class _FormulaTranslator {
       ..subscript = tex;
   }
 
-  /// Translates the content of a script, where single letters are variables,
-  /// a dot in a superscript is a radical and `x` there is a neutral charge.
+  /// Translates the content of a script, where the letters of a formula are
+  /// variables, a dot in a superscript is a radical and `x` there is a neutral
+  /// charge.
   String _script(String content, {required bool isSuperscript}) {
     final StringBuffer out = StringBuffer();
     final _Brackets brackets = _Brackets(content);
-    final bool hasSigns = _signsPattern.hasMatch(content);
+    final String name = isSuperscript
+        ? ''
+        : _scriptNamePattern.matchAsPrefix(content)?.group(0) ?? '';
+    final bool isFormula =
+        content != (isSuperscript ? 'x' : 'i') &&
+        _scriptFormulaPattern.hasMatch(content.substring(name.length));
     int i = 0;
     while (i < content.length) {
+      if (!isSuperscript && content.codeUnitAt(i) == 0x28) {
+        final Match? phase = _phasePattern.matchAsPrefix(content, i);
+        if (phase != null &&
+            _phaseEndPattern.matchAsPrefix(content, phase.end) != null) {
+          out.write('\\mskip1mu ${_phase(phase.group(1)!)}');
+          i = phase.end;
+          continue;
+        }
+      }
       final Match piece = _scriptPiecePattern.matchAsPrefix(content, i)!;
       final String text = piece.group(0)!;
       i = piece.end;
@@ -796,10 +822,8 @@ final class _FormulaTranslator {
         out.write(
           _scriptLetters(
             letters,
-            content,
-            i,
+            isVariable: isFormula && piece.start >= name.length,
             isSuperscript: isSuperscript,
-            hasSigns: hasSigns,
           ),
         );
       } else {
@@ -824,24 +848,21 @@ final class _FormulaTranslator {
   }
 
   static String _scriptLetters(
-    String letters,
-    String content,
-    int end, {
+    String letters, {
+    required bool isVariable,
     required bool isSuperscript,
-    required bool hasSigns,
   }) {
-    if (isSuperscript &&
-        letters.codeUnits.every((int unit) => unit == 0x78) &&
-        !hasSigns) {
-      return r'{\times}' * letters.length;
+    if (isVariable) {
+      return '$letters ';
     }
-    final bool isVariable =
-        letters.length == 1 &&
-        letters.toLowerCase() == letters &&
-        (isSuperscript ||
-            (letters != 'i' &&
-                _namedIndexPattern.matchAsPrefix(content, end) == null));
-    return isVariable ? '$letters ' : '\\mathrm{$letters}';
+    int signs = 0;
+    while (isSuperscript &&
+        signs < letters.length &&
+        letters.codeUnitAt(signs) == 0x78) {
+      signs++;
+    }
+    final String names = letters.substring(signs);
+    return r'{\times}' * signs + (names.isEmpty ? '' : '\\mathrm{$names}');
   }
 
   ({String tex, int end}) _scriptCommand(_Brackets brackets, int start) {

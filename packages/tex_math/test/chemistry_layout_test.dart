@@ -252,6 +252,40 @@ void main() {
       ]);
     });
 
+    test('read a letter as a variable only in a script that is a formula', () {
+      const Map<String, String> drawn = <String, String>{
+        // Letters, each apart from the next by digits, signs and commas.
+        r'\ce{A^n}': 'A\u{1D45B}',
+        r'\ce{A_{2n+1}}': 'A2\u{1D45B}+1',
+        r'\ce{A^{n+1}}': 'A\u{1D45B}+1',
+        r'\ce{A_{(n-1)}}': 'A(\u{1D45B}\u22121)',
+        r'\ce{A_{n,m}}': 'A\u{1D45B},\u{1D45A}',
+        r'\ce{A_{i+1}}': 'A\u{1D456}+1',
+        r'\ce{A^{2x}}': 'A2\u{1D465}',
+        r'\ce{A_{Fe,n}}': 'AFe,\u{1D45B}',
+        // Any other sign in the script makes its letters upright names.
+        r'\ce{A^{n/2}}': 'An/2',
+        r'\ce{A_{1/n}}': 'A1/n',
+        r'\ce{A_{n1/2}}': 'An1/2',
+        r'\ce{A^{(n)}}': 'A(n)',
+        r'\ce{A^{n=1}}': 'An=1',
+        r'\ce{A_{n=1}}': 'An=1',
+        r'\ce{A^{Fe,n}}': 'AFe,n',
+        r'\ce{A_i}': 'Ai',
+        // A state of aggregation keeps its letters upright after a variable.
+        r'\ce{A_{n(m)}}': 'A\u{1D45B}(m)',
+        // The multiplication sign of a neutral charge.
+        r'\ce{A^x}': 'A\u00D7',
+        r'\ce{A^{xy}}': 'A\u00D7y',
+        // Dollars and a fraction hold variables whatever is around them.
+        r'\ce{A^{$n$/2}}': 'A\u{1D45B}/2',
+        r'\ce{A_{n/2}}': 'A\u{1D45B}2',
+      };
+      for (final MapEntry<String, String> entry in drawn.entries) {
+        expect(drawnText(entry.key), entry.value, reason: entry.key);
+      }
+    });
+
     test('keep a decimal number in a script together', () {
       expectDrawn(r'\ce{A^{12.34}}', const <_Placed>[
         ('A', 0.00, 0.00, 1.0),
@@ -544,6 +578,21 @@ void main() {
         widthOf(r'\ce{A <=>[abcdefgh] B}'),
         greaterThan(widthOf(r'\ce{A <=>[a] B}') + 0.5),
       );
+    });
+
+    test('draw a pair of arrows as long as a single one', () {
+      for (final (String arrow, String glyph, double end)
+          in const <(String, String, double)>[
+            ('->', '⟶', 2.77),
+            ('<=>', '⇌', 2.79),
+            ('<-->', '⇆', 2.79),
+          ]) {
+        expectDrawn('\\ce{A $arrow B}', <_Placed>[
+          ('A', 0.00, 0.00, 1.0),
+          (glyph, 1.03, 0.00, 1.0),
+          ('B', end, 0.00, 1.0),
+        ]);
+      }
     });
 
     test('draw each arrow with a glyph of the font', () {
